@@ -56,6 +56,8 @@ final class OutlinedLabel: SKLabelNode {
     override var fontSize: CGFloat { didSet { sync() } }
     override var horizontalAlignmentMode: SKLabelHorizontalAlignmentMode { didSet { sync() } }
     override var verticalAlignmentMode: SKLabelVerticalAlignmentMode { didSet { sync() } }
+    override var numberOfLines: Int { didSet { sync() } }
+    override var preferredMaxLayoutWidth: CGFloat { didSet { sync() } }
 
     func outline(width: CGFloat, color: UIColor) {
         outlineWidth = width; outlineColor = color
@@ -71,6 +73,8 @@ final class OutlinedLabel: SKLabelNode {
             c.text = text; c.fontName = fontName; c.fontSize = fontSize; c.fontColor = outlineColor
             c.horizontalAlignmentMode = horizontalAlignmentMode
             c.verticalAlignmentMode = verticalAlignmentMode
+            c.numberOfLines = numberOfLines; c.preferredMaxLayoutWidth = preferredMaxLayoutWidth
+            c.lineBreakMode = .byWordWrapping
             c.position = CGPoint(x: cos(a) * outlineWidth, y: sin(a) * outlineWidth)
             c.isHidden = outlineWidth <= 0
         }

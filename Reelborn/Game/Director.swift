@@ -32,11 +32,12 @@ final class Director {
     }
 
     func relayout() {
-        guard let v = view else { return }
-        if let s = v.scene as? BattleScene { s.size = v.bounds.size; s.safe = v.safeAreaInsets; s.layout() }
-        if let s = v.scene as? MapScene { s.safe = v.safeAreaInsets; s.size = v.bounds.size; s.layout() }
-        if let s = v.scene as? RewardScene { s.safe = v.safeAreaInsets; s.size = v.bounds.size; s.layout() }
+        guard let v = view, let s = v.scene as? SafeScene else { return }
+        s.safe = v.safeAreaInsets
+        v.scene?.size = v.bounds.size
+        s.layout()
     }
+
 
     /// Shows the scene for the run's current screen. Screens that have no scene yet
     /// (reward, shop, rest, forge, event, treasure) are resolved automatically for now.
@@ -56,9 +57,7 @@ final class Director {
                 present(RewardScene()); return
             case .rest: run.rest(heal: true)
             case .event(let id):
-                let before = run.screen
-                for k in 0..<4 where run.screen == before { run.choose(event: id, choice: k) }
-                if run.screen == before { run.leaveNode() }
+                present(EventScene(event: id)); return
             case .victory, .defeat: newRun()
             default: run.leaveNode()
             }
@@ -98,10 +97,18 @@ final class Director {
         guard let v = view else { return }
         scene.size = v.bounds.size
         scene.scaleMode = .resizeFill
-        if let b = scene as? BattleScene { b.safe = v.safeAreaInsets }
-        if let m = scene as? MapScene { m.safe = v.safeAreaInsets }
-        if let m = scene as? RewardScene { m.safe = v.safeAreaInsets }
+        (scene as? SafeScene)?.safe = v.safeAreaInsets
         if v.scene == nil { v.presentScene(scene) }
         else { v.presentScene(scene, transition: .crossFade(withDuration: 0.45)) }
     }
 }
+
+/// Scenes that lay themselves out inside the safe area.
+protocol SafeScene: AnyObject {
+    var safe: UIEdgeInsets { get set }
+    func layout()
+}
+extension BattleScene: SafeScene {}
+extension MapScene: SafeScene {}
+extension RewardScene: SafeScene {}
+extension EventScene: SafeScene {}

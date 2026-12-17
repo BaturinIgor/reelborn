@@ -46,6 +46,31 @@ enum Describe {
         return out
     }
 
+    static func outcome(_ o: Outcome) -> String {
+        switch o {
+        case .gold(let g): return Loc.t("out.gold", g)
+        case .hp(let h): return Loc.t("out.hp", h)
+        case .hpPercent(let p): return Loc.t("out.hpPercent", p)
+        case .maxHP(let m): return Loc.t("out.maxHP", m)
+        case .addSymbol(let id): return Loc.t("out.addSymbol", name(id))
+        case .addRandom(let r): return Loc.t("out.addRandom", Loc.t("rarity.\(r.rawValue)").lowercased())
+        case .addCurse: return Loc.t("out.addCurse")
+        case .removeRandom: return Loc.t("out.removeRandom")
+        case .removeCurses(let n): return Loc.t("out.removeCurses", n)
+        case .upgradeRandom(let n): return Loc.t("out.upgradeRandom", n)
+        case .duplicateRandom: return Loc.t("out.duplicateRandom")
+        case .arcanaRandom: return Loc.t("out.arcanaRandom")
+        case .allyRandom: return Loc.t("out.allyRandom")
+        case .fate(let f): return Loc.t("out.fate", f)
+        case .gamble(let c, let w, let l):
+            return Loc.t("out.gamble", Int(c * 100), outcomes(w), outcomes(l))
+        }
+    }
+
+    static func outcomes(_ list: [Outcome]) -> String {
+        list.isEmpty ? Loc.t("out.nothing") : list.map(outcome).joined(separator: ", ")
+    }
+
     static func rarityColor(_ r: Rarity) -> UIColor {
         switch r {
         case .common: return Theme.cream
