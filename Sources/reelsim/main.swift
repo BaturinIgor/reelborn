@@ -16,8 +16,7 @@ let runs = CommandLine.arguments.count > 1 ? Int(CommandLine.arguments[1]) ?? 20
 if CommandLine.arguments.count > 2, CommandLine.arguments[2] == "sweep" {
     print("hpScale dmgScale omen  win%  diedAct1  diedAct2  turns/run  bossTurns")
     let configs: [([Double], [Double])] = [
-        ([3.0, 2.6, 2.4], [1.0, 0.9, 0.85]), ([3.0, 2.6, 2.4], [1.1, 0.95, 0.9]), ([3.4, 2.9, 2.7], [1.0, 0.85, 0.8]),
-        ([3.4, 2.9, 2.7], [1.1, 0.95, 0.9]), ([2.8, 2.4, 2.2], [1.2, 1.0, 0.9]), ([3.8, 3.2, 3.0], [0.9, 0.8, 0.75])]
+        ([3.8, 3.1, 3.2], [0.9, 0.75, 0.9]), ([3.8, 3.0, 3.4], [0.9, 0.7, 0.95]), ([4.2, 3.3, 3.4], [0.85, 0.72, 0.9])]
     for (hp, dmg) in configs {
         Balance.enemyHP = hp; Balance.enemyDamage = dmg
         for omen in [0, 10] {
