@@ -82,7 +82,7 @@ public enum Catalog {
 
         // MARK: Dark
         add(.init("skull", tags: [.bone], rarity: .common, base: Effect(damage: 4, selfDamage: 1)))
-        add(.init("bone", tags: [.bone], rarity: .common, base: Effect(damage: 1),
+        add(.init("bone", tags: [.bone], rarity: .common, base: Effect(damage: 2),
                   rules: [.perOnReel(.tag(.bone), Effect(damage: 1))]))
         add(.init("mushroom", tags: [.nature, .poison], rarity: .common, base: Effect(heal: 1, poison: 1)))
         add(.init("spider_web", tags: [.nature], rarity: .uncommon, base: Effect(weaken: 3),
