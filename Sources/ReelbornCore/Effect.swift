@@ -19,7 +19,7 @@ public struct Effect: Codable, Equatable, Hashable {
 
     public static let none = Effect()
 
-    public var isEmpty: Bool { self == .none }
+    public var isEmpty: Bool { self == Effect.none }
 
     /// Rough "how good is this" number, used by bots and reward ranking.
     public var value: Double {
