@@ -55,7 +55,7 @@ public enum Resolver {
         let reelIDs = Set(cells.filter(active).map { def[$0]!.id })
         for c in cells {
             let d = def[c]!
-            guard active(c) else { eff[c] = .none; continue }
+            guard active(c) else { eff[c] = Effect.none; continue }
             var e = d.base.scaled(inst[c]!.levelMultiplier)
             e.fate = d.base.fate
             e.selfDamage = d.base.selfDamage
