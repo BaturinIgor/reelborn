@@ -1,0 +1,237 @@
+import SpriteKit
+import ReelbornCore
+
+/// The hero: one picture per mood (idle / windup / attack / hurt / block / victory / ultimate),
+/// swapped with a short cross-fade, plus a slow breathing scale. Never a frame-by-frame flipbook.
+final class HeroView: SKNode {
+    let art: String
+    let body = SKSpriteNode()
+    private let ghost = SKSpriteNode()
+    let height: CGFloat
+
+    init(hero: HeroDef, height: CGFloat) {
+        art = hero.art; self.height = height
+        super.init()
+        body.anchorPoint = CGPoint(x: 0.5, y: 0)
+        ghost.anchorPoint = body.anchorPoint
+        ghost.alpha = 0
+        addChild(body)
+        addChild(ghost)
+        pose("master", fade: 0)
+        let breathe = SKAction.sequence([.scaleY(to: 1.022, duration: 1.3), .scaleY(to: 1, duration: 1.3)])
+        breathe.timingMode = .easeInEaseOut
+        body.run(.repeatForever(breathe), withKey: "breathe")
+    }
+    required init?(coder: NSCoder) { fatalError() }
+
+    func texture(_ mood: String) -> SKTexture? {
+        Art.first(["\(art)_\(mood)", "hero_\(art)_\(mood)", "\(art)_master", "hero_\(art)_master"])
+    }
+
+    func pose(_ mood: String, fade: TimeInterval = 0.07) {
+        guard let t = texture(mood) else { return }
+        let size = CGSize(width: height * t.size().width / max(1, t.size().height), height: height)
+        if fade > 0, let old = body.texture {
+            ghost.texture = old; ghost.size = body.size; ghost.alpha = 1
+            ghost.run(.fadeOut(withDuration: fade))
+        }
+        body.texture = t
+        body.size = size
+    }
+
+    /// Wind up, lunge forward, strike, come back.
+    func attack(toward dx: CGFloat, impact: @escaping () -> Void) {
+        let hasWindup = Art.first(["\(art)_windup"]) != nil
+        run(.sequence([
+            .run { [weak self] in self?.pose(hasWindup ? "windup" : "master") },
+            .moveBy(x: -dx * 0.06, y: 0, duration: 0.09),
+            .run { [weak self] in self?.pose("attack", fade: 0.04) },
+            .moveBy(x: dx * 0.22, y: 0, duration: 0.07),
+            .run(impact),
+            .wait(forDuration: 0.16),
+            .moveBy(x: -dx * 0.16, y: 0, duration: 0.2),
+            .run { [weak self] in self?.pose("master", fade: 0.12) },
+        ]))
+    }
+
+    func hurt() {
+        pose("hurt", fade: 0.03)
+        FX.flash(body, color: Theme.damage)
+        run(.sequence([.moveBy(x: -10, y: 0, duration: 0.05), .moveBy(x: 10, y: 0, duration: 0.12),
+                       .wait(forDuration: 0.25), .run { [weak self] in self?.pose("master", fade: 0.15) }]))
+    }
+
+    func guardUp() {
+        pose("block", fade: 0.05)
+        run(.sequence([.wait(forDuration: 0.45), .run { [weak self] in self?.pose("master", fade: 0.15) }]))
+    }
+}
+
+/// One enemy: idle art (attack art for its strike), HP bar, intent and statuses above its head.
+final class EnemyView: SKNode {
+    let enemyID: Int
+    let def: EnemyDef
+    let body = SKSpriteNode()
+    let bar: BarNode
+    private let intentIcon = SKSpriteNode()
+    private let intentText = SKLabelNode()
+    private let statusRow = SKNode()
+    private let targetGlow: SKSpriteNode
+    let height: CGFloat
+    var shownHP: Int
+    var shownBlock = 0
+    private let u: CGFloat
+
+    init(state: EnemyState, height: CGFloat, unit: CGFloat) {
+        enemyID = state.id; def = state.def; self.height = height; u = unit
+        shownHP = state.hp
+        bar = BarNode(width: max(70 * unit, min(110 * unit, height * 0.75)), tint: Theme.damage)
+        targetGlow = Art.sprite("vfx_spark", side: height * 0.9)
+        super.init()
+        body.anchorPoint = CGPoint(x: 0.5, y: 0)
+        if let t = Art.first([def.art]) {
+            body.texture = t
+            body.size = CGSize(width: height * t.size().width / max(1, t.size().height), height: height)
+        } else if let t = Art.tex("enemy_ghoul") {
+            // Art not drawn yet (acts 2-3 waiting on Gemini): dark silhouette of a stand-in.
+            body.texture = t
+            body.size = CGSize(width: height * t.size().width / max(1, t.size().height), height: height)
+            body.color = .black; body.colorBlendFactor = 0.85
+        }
+        targetGlow.blendMode = .add
+        targetGlow.position = CGPoint(x: 0, y: height * 0.02)
+        targetGlow.yScale = 0.28
+        targetGlow.alpha = 0
+        targetGlow.zPosition = -1
+        addChild(targetGlow)
+        addChild(body)
+
+        bar.position = CGPoint(x: 0, y: height + 16 * unit)
+        bar.zPosition = 5
+        addChild(bar)
+        bar.set(state.hp, max: state.maxHP, animated: false)
+
+        intentIcon.position = CGPoint(x: -12 * unit, y: bar.position.y + 30 * unit)
+        intentIcon.zPosition = 6
+        addChild(intentIcon)
+        intentText.position = CGPoint(x: 12 * unit, y: intentIcon.position.y)
+        intentText.zPosition = 6
+        addChild(intentText)
+        statusRow.position = CGPoint(x: 0, y: bar.position.y - 22 * unit)
+        statusRow.zPosition = 6
+        addChild(statusRow)
+
+        let idle = SKAction.sequence([.scaleY(to: 1.03, duration: 1.1 + Double.random(in: 0...0.4)), .scaleY(to: 1, duration: 1.1)])
+        idle.timingMode = .easeInEaseOut
+        body.run(.repeatForever(idle))
+        update(state, animated: false)
+    }
+    required init?(coder: NSCoder) { fatalError() }
+
+    var headPoint: CGPoint { CGPoint(x: position.x, y: position.y + height * 0.62) }
+    var hitPoint: CGPoint { CGPoint(x: position.x, y: position.y + height * 0.45) }
+
+    func setTargeted(_ on: Bool) {
+        targetGlow.removeAllActions()
+        if on {
+            targetGlow.run(.repeatForever(.sequence([.fadeAlpha(to: 0.9, duration: 0.6), .fadeAlpha(to: 0.45, duration: 0.6)])))
+        } else { targetGlow.run(.fadeOut(withDuration: 0.15)) }
+    }
+
+    func update(_ s: EnemyState, animated: Bool) {
+        let it = s.intent
+        let icon: String
+        switch it.kind {
+        case .attack, .attackBlock, .drain: icon = "intent_attack"
+        case .block: icon = "intent_block"
+        case .buff: icon = "intent_buff"
+        case .heal: icon = "icon_heal"
+        case .curse, .hex: icon = "intent_debuff"
+        case .summon: icon = "icon_summon"
+        }
+        intentIcon.texture = Art.tex(icon)
+        intentIcon.size = CGSize(width: 30 * u, height: 30 * u)
+        var text = ""
+        switch it.kind {
+        case .attack, .attackBlock:
+            let act = s.def.act
+            let v = max(0, Int((Double(it.value + s.strength - s.weaken) * Balance.damage(act)).rounded()))
+            text = it.times > 1 ? "\(v)x\(it.times)" : "\(v)"
+        case .curse, .hex, .drain: text = "\(it.value)"
+        default: text = ""
+        }
+        Theme.set(intentText, text, size: 20 * u, color: it.kind == .attack || it.kind == .attackBlock ? Theme.damage : Theme.cream)
+        intentText.horizontalAlignmentMode = .left
+        intentText.verticalAlignmentMode = .center
+        intentText.position.x = 2 * u
+        intentIcon.position.x = text.isEmpty ? 0 : -14 * u
+        if animated {
+            intentIcon.run(.sequence([.scale(to: 1.35, duration: 0.1), .scale(to: 1, duration: 0.15)]))
+        }
+
+        statusRow.removeAllChildren()
+        var chips: [(String, Int, UIColor)] = []
+        if s.block > 0 { chips.append(("status_block", s.block, Theme.block)) }
+        if s.poison > 0 { chips.append(("status_poison", s.poison, Theme.poison)) }
+        if s.burn > 0 { chips.append(("status_burn", s.burn, Theme.burn)) }
+        if s.weaken > 0 { chips.append(("status_vulnerable", s.weaken, Theme.cream)) }
+        if s.strength > 0 { chips.append(("status_strength", s.strength, Theme.damage)) }
+        let w = 34 * u
+        for (i, c) in chips.enumerated() {
+            let n = SKNode()
+            n.position = CGPoint(x: (CGFloat(i) - CGFloat(chips.count - 1) / 2) * w, y: 0)
+            let ic = Art.sprite(c.0, side: 22 * u)
+            n.addChild(ic)
+            let l = Theme.label("\(c.1)", size: 13 * u, color: c.2, stroke: 3)
+            l.position = CGPoint(x: 8 * u, y: -8 * u)
+            n.addChild(l)
+            statusRow.addChild(n)
+        }
+        bar.set(shownHP, max: s.maxHP, animated: animated)
+    }
+
+    func takeHit(_ amount: Int) {
+        shownHP -= amount
+        bar.set(shownHP, max: bar.maxValue, animated: true)
+        FX.flash(body)
+        body.removeAction(forKey: "knock")
+        body.run(.sequence([.moveBy(x: 14 * u, y: 0, duration: 0.05), .moveBy(x: -14 * u, y: 0, duration: 0.16)]), withKey: "knock")
+    }
+
+    func heal(_ amount: Int) {
+        shownHP += amount
+        bar.set(shownHP, max: bar.maxValue, animated: true)
+    }
+
+    func strike(toward dx: CGFloat, impact: @escaping () -> Void) {
+        let idle = body.texture
+        let atk = Art.tex(def.art + "_attack")
+        let size = body.size
+        run(.sequence([
+            .moveBy(x: 10 * u, y: 0, duration: 0.1),
+            .run { [weak self] in
+                guard let self, let atk else { return }
+                self.body.texture = atk
+                self.body.size = CGSize(width: size.height * atk.size().width / max(1, atk.size().height), height: size.height)
+            },
+            .moveBy(x: -dx, y: 0, duration: 0.08),
+            .run(impact),
+            .wait(forDuration: 0.14),
+            .moveBy(x: dx - 10 * u, y: 0, duration: 0.2),
+            .run { [weak self] in self?.body.texture = idle; self?.body.size = size },
+        ]))
+    }
+
+    func die(in parent: SKNode) {
+        removeAllActions()
+        bar.run(.fadeOut(withDuration: 0.15))
+        intentIcon.run(.fadeOut(withDuration: 0.1)); intentText.run(.fadeOut(withDuration: 0.1)); statusRow.run(.fadeOut(withDuration: 0.1))
+        targetGlow.run(.fadeOut(withDuration: 0.1))
+        FX.flash(body, color: .white, duration: 0.3)
+        FX.burst(in: parent, at: hitPoint, count: 16, radius: height * 0.8, size: 34 * u, art: "vfx_ember")
+        FX.flipbook("vfx_enemy_death", in: parent, at: hitPoint, width: height * 1.6)
+        body.run(.sequence([.wait(forDuration: 0.12),
+                            .group([.fadeOut(withDuration: 0.4), .scaleY(to: 0.2, duration: 0.4), .scaleX(to: 1.2, duration: 0.4)]),
+                            .run { [weak self] in self?.isHidden = true }]))
+    }
+}

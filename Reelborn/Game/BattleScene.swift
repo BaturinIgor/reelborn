@@ -1,0 +1,847 @@
+import SpriteKit
+import ReelbornCore
+
+/// The fight: hero on the left, the machine in the middle, enemies on the right.
+/// Player: tap a column to hold it, swipe a column to nudge, Respin, then STRIKE.
+/// Every result plays out step by step: combos light up, each symbol pays out, the hero strikes,
+/// numbers fly, coins fly to the purse, then the enemies answer and the reel spins again.
+final class BattleScene: SKScene {
+    var safe = UIEdgeInsets.zero
+    private var battle: Battle { get { Director.shared.run.battle! } set { Director.shared.run.battle = newValue } }
+
+    private let stage = SKNode()          // shaken on big hits
+    private let hud = SKNode()
+    private var bg = SKSpriteNode()
+    private var reel: ReelView!
+    private var hero: HeroView!
+    private var enemyViews: [Int: EnemyView] = [:]
+    private var heroBar: BarNode!
+    private var blockChip = SKNode()
+    private var blockText = SKLabelNode()
+    private var goldText = SKLabelNode()
+    private var goldIcon = SKSpriteNode()
+    private var turnText = SKLabelNode()
+    private var preview = SKNode()
+    private var strikeButton: ButtonNode!
+    private var respinButton: ButtonNode!
+    private var respinCount = SKLabelNode()
+    private var nudgeCount = SKLabelNode()
+    private var ultButton: ButtonNode!
+    private var ultGlow = SKSpriteNode()
+    private var fateFrame = SKSpriteNode()
+    private var fateFill = SKSpriteNode()
+    private var fateMask = SKSpriteNode()
+    private var hint = SKLabelNode()
+
+    private var u: CGFloat = 1
+    private var area = CGRect.zero
+    private var busy = false
+    private var ended = false
+    private var built = false
+    private var shownHP = 0
+    private var shownBlock = 0
+    private var shownGold = 0
+    private var shownFate = 0
+    private var touchStart: CGPoint?
+    private var touchColumn: Int?
+
+    // MARK: Setup
+
+    override func didMove(to view: SKView) {
+        backgroundColor = .black
+        addChild(stage)
+        stage.addChild(hud)
+        hud.zPosition = 100
+        preloadArt()
+        layout()
+        if let shot = Director.shared.shot { runShot(shot) }
+    }
+
+    private func preloadArt() {
+        var names = ["machine_border", "machine_slot", "hold_lock", "spin_button_ready", "spin_button_idle", "btn_primary",
+                     "btn_disabled", "hpbar_frame", "hpbar_fill", "vfx_coin", "vfx_spark", "vfx_ember", "vfx_rays",
+                     "tile_highlight", "ult_meter_frame", "ult_meter_fill", "banner_victory", "banner_defeat"]
+        for v in ["vfx_slash", "vfx_fire_explosion", "vfx_lightning", "vfx_heal", "vfx_enemy_death", "vfx_ult_knight"] {
+            for i in 1...5 { names.append("\(v)_\(i)") }
+        }
+        names += battle.bag.map { Catalog.symbol($0.defID).art }
+        names += battle.enemies.flatMap { [$0.def.art, $0.def.art + "_attack"] }
+        Art.preload(names)
+    }
+
+    /// Builds (or rebuilds after a size change) every node from the current battle state.
+    func layout() {
+        guard size.width > 10 else { return }
+        stage.removeAllChildren()
+        hud.removeAllChildren()
+        stage.addChild(hud)
+        enemyViews = [:]
+
+        let l = max(safe.left, 12), r = max(safe.right, 12)
+        area = CGRect(x: l, y: max(safe.bottom, 6), width: size.width - l - r, height: size.height - max(safe.bottom, 6) - max(safe.top, 6))
+        u = min(area.height / 390, area.width / 760)
+
+        // Background (aspect fill).
+        let act = Director.shared.run.act
+        bg = SKSpriteNode(texture: Art.first(["bg_act\(act)_battle", "bg_act1_battle"]))
+        if let t = bg.texture {
+            let k = max(size.width / t.size().width, size.height / t.size().height)
+            bg.size = CGSize(width: t.size().width * k, height: t.size().height * k)
+        }
+        bg.position = CGPoint(x: size.width / 2, y: size.height / 2)
+        bg.zPosition = -100
+        stage.addChild(bg)
+
+        let topH = 44 * u
+        let controlsH = 64 * u
+        let b = battle
+        let box = CGSize(width: area.width * 0.52, height: area.height - topH - controlsH - 6 * u)
+        let cw = ReelView.cellWidth(cols: b.reel.cols, rows: b.reel.rows, fitting: box)
+        reel = ReelView(cols: b.reel.cols, rows: b.reel.rows, cellWidth: cw)
+        let fs = reel.frameSize
+        let sideW = area.width - fs.width
+        let heroW = sideW * 0.42
+        reel.position = CGPoint(x: area.minX + heroW + fs.width / 2, y: area.maxY - topH - fs.height / 2)
+        reel.zPosition = 10
+        stage.addChild(reel)
+        reel.show(b.reel)
+        reel.setHeld(b.held, animated: false)
+        reel.setSilenced(b.preview.silenced)
+
+        // Hero.
+        let floorY = area.minY + controlsH * 0.55
+        let heroH = min(area.height * 0.56, heroW * 1.25)
+        hero = HeroView(hero: b.heroDef, height: heroH)
+        hero.position = CGPoint(x: area.minX + 26 * u + (heroW - 26 * u) / 2, y: floorY)
+        hero.zPosition = 20
+        stage.addChild(hero)
+
+        // Enemies.
+        layoutEnemies(animated: false)
+
+        // Fate meter (left edge) and ultimate button.
+        fateFrame = Art.sprite("ult_meter_frame", height: min(area.height * 0.5, 190 * u))
+        fateFrame.position = CGPoint(x: area.minX + fateFrame.size.width / 2, y: area.maxY - topH - fateFrame.size.height / 2 - 4 * u)
+        fateFrame.zPosition = 31
+        hud.addChild(fateFrame)
+        let fillH = fateFrame.size.height * 1192 / 1207
+        fateFill = Art.sprite("ult_meter_fill", height: fillH)
+        let crop = SKCropNode()
+        fateMask = SKSpriteNode(color: .white, size: CGSize(width: fateFill.size.width * 1.3, height: fillH))
+        fateMask.anchorPoint = CGPoint(x: 0.5, y: 0)
+        fateMask.position = CGPoint(x: 0, y: -fillH / 2)
+        crop.maskNode = fateMask
+        crop.addChild(fateFill)
+        crop.position = fateFrame.position
+        crop.zPosition = 30
+        hud.addChild(crop)
+
+        let ultSide = min(controlsH * 1.25, 78 * u)
+        ultGlow = Art.sprite("vfx_rays", side: ultSide * 2.6)
+        ultGlow.blendMode = .add
+        ultGlow.alpha = 0
+        ultGlow.zPosition = 39
+        ultButton = ButtonNode(art: Art.has("ult_button_\(b.heroDef.art)") ? "ult_button_\(b.heroDef.art)" : "ult_button_knight", size: CGSize(width: ultSide, height: ultSide))
+        ultButton.position = CGPoint(x: area.minX + ultSide / 2 + 2 * u, y: area.minY + ultSide / 2)
+        ultButton.zPosition = 40
+        ultGlow.position = ultButton.position
+        ultButton.action = { [weak self] in self?.tapUltimate() }
+        hud.addChild(ultGlow)
+        hud.addChild(ultButton)
+
+        // Top bar: HP + block, turn, preview, gold.
+        heroBar = BarNode(width: min(200 * u, area.width * 0.24), tint: nil)
+        heroBar.position = CGPoint(x: area.minX + heroBar.calculateAccumulatedFrame().width / 2 + 4 * u, y: area.maxY - topH / 2)
+        hud.addChild(heroBar)
+        blockChip = SKNode()
+        let bIcon = Art.sprite("status_block", side: 30 * u)
+        blockChip.addChild(bIcon)
+        blockText = Theme.label("0", size: 15 * u, color: Theme.block, stroke: 3)
+        blockText.position = CGPoint(x: 0, y: -1 * u)
+        blockChip.addChild(blockText)
+        blockChip.position = CGPoint(x: heroBar.position.x + heroBar.calculateAccumulatedFrame().width / 2 + 18 * u, y: heroBar.position.y)
+        hud.addChild(blockChip)
+
+        goldIcon = Art.sprite("vfx_coin", side: 26 * u)
+        goldText = Theme.label("0", size: 20 * u, color: Theme.gold, stroke: 3.5)
+        goldText.horizontalAlignmentMode = .right
+        goldText.position = CGPoint(x: area.maxX - 4 * u, y: area.maxY - topH / 2)
+        hud.addChild(goldText)
+        hud.addChild(goldIcon)
+        turnText = Theme.label("", size: 15 * u, font: Theme.title, color: Theme.cream, stroke: 3)
+        turnText.position = CGPoint(x: blockChip.position.x + 70 * u, y: area.maxY - topH / 2)
+        hud.addChild(turnText)
+
+        preview = SKNode()
+        preview.position = CGPoint(x: reel.position.x, y: area.maxY - topH / 2)
+        hud.addChild(preview)
+
+        // Controls under the machine.
+        let cy = area.minY + controlsH / 2 - 2 * u
+        let spinSide = controlsH * 1.15
+        respinButton = ButtonNode(art: "spin_button_ready", disabledArt: "spin_button_idle", size: CGSize(width: spinSide, height: spinSide))
+        respinButton.position = CGPoint(x: reel.position.x - fs.width / 2 + spinSide * 0.55, y: cy)
+        respinButton.zPosition = 40
+        respinButton.action = { [weak self] in self?.tapRespin() }
+        hud.addChild(respinButton)
+        respinCount = Theme.label("", size: 16 * u, color: Theme.cream, stroke: 3)
+        respinCount.position = CGPoint(x: respinButton.position.x + spinSide * 0.42, y: cy - spinSide * 0.32)
+        respinCount.zPosition = 41
+        hud.addChild(respinCount)
+
+        let strikeW = min(190 * u, fs.width * 0.42)
+        strikeButton = ButtonNode(art: "btn_primary", disabledArt: "btn_disabled", size: CGSize(width: strikeW, height: strikeW * 294 / 780))
+        strikeButton.position = CGPoint(x: reel.position.x + fs.width / 2 - strikeW / 2, y: cy)
+        strikeButton.zPosition = 40
+        strikeButton.setCaption(Loc.t("strike"), size: 22 * u)
+        strikeButton.action = { [weak self] in self?.tapStrike() }
+        hud.addChild(strikeButton)
+
+        nudgeCount = Theme.label("", size: 13 * u, font: Theme.title, color: Theme.cream, stroke: 3)
+        nudgeCount.position = CGPoint(x: (respinButton.position.x + strikeButton.position.x - strikeW / 2 + spinSide * 0.5) / 2, y: cy + 9 * u)
+        hud.addChild(nudgeCount)
+        hint = Theme.label("", size: 11 * u, font: Theme.title, color: Theme.dim, stroke: 2.5)
+        hint.position = CGPoint(x: nudgeCount.position.x, y: cy - 11 * u)
+        hud.addChild(hint)
+
+        shownHP = b.hp; shownBlock = b.block; shownGold = Director.shared.run.gold + b.goldGained; shownFate = b.fate
+        refreshHUD(animated: false)
+        built = true
+    }
+
+    private func layoutEnemies(animated: Bool) {
+        let b = battle
+        let fs = reel.frameSize
+        let zoneMinX = reel.position.x + fs.width / 2 + 6 * u
+        let zone = CGRect(x: zoneMinX, y: area.minY, width: area.maxX - zoneMinX, height: area.height)
+        let alive = b.enemies.filter { $0.isAlive || enemyViews[$0.id] != nil }
+        let n = max(1, alive.count)
+        let floorY = area.minY + 64 * u * 0.55
+        for (i, e) in alive.enumerated() {
+            let tierK: CGFloat = e.def.tier == .boss ? 1.3 : e.def.tier == .elite ? 1.12 : 1
+            let h = min(area.height * 0.46, zone.width / CGFloat(n) * 1.25) * tierK * (n == 1 ? 1.15 : 1)
+            let view = enemyViews[e.id] ?? {
+                let v = EnemyView(state: e, height: h, unit: u)
+                v.zPosition = 20 + CGFloat(i)
+                stage.addChild(v)
+                enemyViews[e.id] = v
+                if animated { v.alpha = 0; v.run(.fadeIn(withDuration: 0.3)) }
+                return v
+            }()
+            let slot = zone.width / CGFloat(n)
+            let x = zone.minX + slot * (CGFloat(i) + 0.5)
+            let y = floorY + (i % 2 == 1 ? 14 * u : 0)
+            if animated { view.run(.move(to: CGPoint(x: x, y: y), duration: 0.25)) } else { view.position = CGPoint(x: x, y: y) }
+            view.zPosition = 20 + (i % 2 == 1 ? 0 : 2) + CGFloat(i) * 0.1
+        }
+        for (id, v) in enemyViews { v.setTargeted(id == b.target && b.enemies.first { $0.id == id }?.isAlive == true) }
+    }
+
+    // MARK: HUD
+
+    private func refreshHUD(animated: Bool) {
+        let b = battle
+        heroBar.set(shownHP, max: b.maxHP, animated: animated)
+        blockChip.isHidden = shownBlock <= 0
+        Theme.set(blockText, "\(shownBlock)", size: 15 * u, color: .white, stroke: 3)
+        Theme.set(goldText, "\(shownGold)", size: 20 * u, color: Theme.gold, stroke: 3.5)
+        goldText.horizontalAlignmentMode = .right
+        goldIcon.position = CGPoint(x: goldText.position.x - goldText.frame.width - 16 * u, y: goldText.position.y)
+        Theme.set(turnText, Loc.t("turn", b.turn), size: 15 * u, font: Theme.title, color: Theme.cream, stroke: 3)
+        let k = CGFloat(shownFate) / CGFloat(Battle.fateMax)
+        fateMask.removeAllActions()
+        if animated { fateMask.run(.scaleY(to: max(0.001, k), duration: 0.35)) } else { fateMask.yScale = max(0.001, k) }
+        refreshControls()
+    }
+
+    private func refreshControls() {
+        let b = battle
+        let canAct = !busy && !ended && b.phase == .player
+        strikeButton.isEnabled = canAct
+        respinButton.isEnabled = canAct && b.respinsLeft > 0
+        Theme.set(respinCount, b.respinsLeft > 0 ? "x\(b.respinsLeft)" : "", size: 16 * u, color: Theme.cream, stroke: 3)
+        Theme.set(nudgeCount, b.nudgesLeft > 0 ? "\(Loc.t("nudge")) x\(b.nudgesLeft)" : "", size: 13 * u, font: Theme.title, color: Theme.cream, stroke: 3)
+        let tutorial = Director.shared.run.stats.battlesWon == 0 && b.turn <= 2
+        Theme.set(hint, tutorial ? Loc.t("tip_controls") : "", size: 11 * u, font: Theme.title, color: Theme.dim, stroke: 2.5)
+        Theme.fit(hint, width: (strikeButton.position.x - strikeButton.size.width / 2) - (respinButton.position.x + respinButton.size.width / 2) - 8 * u)
+        ultButton.isEnabled = canAct && b.ultReady
+        ultGlow.removeAllActions()
+        if b.ultReady && !ended {
+            ultGlow.run(.repeatForever(.group([.rotate(byAngle: .pi, duration: 6),
+                                               .sequence([.fadeAlpha(to: 0.9, duration: 0.7), .fadeAlpha(to: 0.5, duration: 0.7)])])))
+        } else { ultGlow.alpha = 0 }
+        for (id, v) in enemyViews { v.setTargeted(id == b.target && b.enemies.first { $0.id == id }?.isAlive == true) }
+        refreshPreview()
+    }
+
+    /// Live "what this spin will do" chips above the machine.
+    private func refreshPreview() {
+        preview.removeAllChildren()
+        guard !busy, battle.phase == .player else { return }
+        let t = battle.preview.total
+        var chips: [(String, String, UIColor)] = []
+        if t.damage > 0 { chips.append(("intent_attack", "\(t.damage)", Theme.damage)) }
+        if t.aoe > 0 { chips.append(("vfx_fire_explosion_3", "\(t.aoe)", Theme.burn)) }
+        if t.block > 0 { chips.append(("status_block", "\(t.block)", Theme.block)) }
+        if t.heal > 0 { chips.append(("icon_heal", "\(t.heal)", Theme.heal)) }
+        if t.poison > 0 { chips.append(("status_poison", "\(t.poison)", Theme.poison)) }
+        if t.burn > 0 { chips.append(("status_burn", "\(t.burn)", Theme.burn)) }
+        if t.gold > 0 { chips.append(("vfx_coin", "\(t.gold)", Theme.gold)) }
+        if t.selfDamage > 0 { chips.append(("intent_debuff", "-\(t.selfDamage)", Theme.damage)) }
+        let w = 62 * u
+        for (i, c) in chips.enumerated() {
+            let n = SKNode()
+            n.position = CGPoint(x: (CGFloat(i) - CGFloat(chips.count - 1) / 2) * w, y: 0)
+            let ic = Art.sprite(c.0, side: 26 * u)
+            if c.0.hasPrefix("vfx_fire") { ic.blendMode = .add; Art.fit(ic, side: 34 * u) }
+            ic.position = CGPoint(x: -14 * u, y: 0)
+            n.addChild(ic)
+            let l = Theme.label(c.1, size: 19 * u, color: c.2, stroke: 3.5)
+            l.horizontalAlignmentMode = .left
+            l.position = CGPoint(x: 2 * u, y: 0)
+            n.addChild(l)
+            preview.addChild(n)
+        }
+        let combos = battle.preview.combos.count
+        if combos > 0 {
+            preview.run(.sequence([.scale(to: 1.08, duration: 0.08), .scale(to: 1, duration: 0.12)]))
+        }
+    }
+
+    // MARK: Input
+
+    override func touchesBegan(_ touches: Set<UITouch>, with event: UIEvent?) {
+        guard let t = touches.first else { return }
+        let p = t.location(in: self)
+        touchStart = p
+        touchColumn = reel.column(at: t.location(in: reel))
+        if let btn = button(at: p) { btn.press() }
+    }
+
+    override func touchesEnded(_ touches: Set<UITouch>, with event: UIEvent?) {
+        if ended { touchStart = nil; continueAfterEnd(); return }
+        guard let t = touches.first, let start = touchStart else { return }
+        let p = t.location(in: self)
+        defer { touchStart = nil; touchColumn = nil }
+        let dy = p.y - start.y
+        if let col = touchColumn, abs(dy) > reel.ch * 0.3, abs(dy) > abs(p.x - start.x) {
+            swipe(col: col, up: dy < 0)      // drag down = the symbol above comes in
+            return
+        }
+        guard hypot(p.x - start.x, p.y - start.y) < 24 * u else { return }
+        if let btn = button(at: p) {
+            guard btn.isEnabled else { Haptics.tap(); return }
+            Haptics.tap(); btn.action?(); return
+        }
+        if let col = touchColumn { tapColumn(col); return }
+        for (id, v) in enemyViews where v.contains(p) || v.body.contains(v.convert(p, from: self)) {
+            tapEnemy(id); return
+        }
+    }
+
+    private func button(at p: CGPoint) -> ButtonNode? {
+        for b in [strikeButton, respinButton, ultButton] { if let b, b.contains(p) { return b } }
+        return nil
+    }
+
+    private var canAct: Bool { !busy && !ended && battle.phase == .player }
+
+    private func tapColumn(_ c: Int) {
+        guard canAct else { return }
+        battle.toggleHold(c)
+        reel.setHeld(battle.held, animated: true)
+        Haptics.tap()
+        refreshControls()
+    }
+
+    private func swipe(col: Int, up: Bool) {
+        guard canAct, battle.nudgesLeft > 0 else { return }
+        let before = reel.currentIDs(col)
+        guard battle.nudge(col: col, up: up) else { return }
+        busy = true
+        refreshControls()
+        reel.nudge(col: col, up: up, to: battle.reel, previous: before) { [weak self] in
+            guard let self else { return }
+            self.busy = false
+            self.reel.setHeld(self.battle.held, animated: false)
+            self.reel.setSilenced(self.battle.preview.silenced)
+            self.refreshControls()
+        }
+        Haptics.tick()
+    }
+
+    private func tapEnemy(_ id: Int) {
+        guard canAct else { return }
+        battle.setTarget(id)
+        Haptics.tap()
+        refreshControls()
+    }
+
+    private func tapRespin() {
+        guard canAct else { return }
+        let cols = (0..<battle.reel.cols).filter { !battle.held.contains($0) }
+        guard battle.respin() else { return }
+        busy = true
+        refreshControls()
+        reel.spin(columns: cols, to: battle.reel, fillers: fillers(), fast: true) { [weak self] in
+            guard let self else { return }
+            self.busy = false
+            self.reel.setHeld(self.battle.held, animated: false)
+            self.reel.setSilenced(self.battle.preview.silenced)
+            self.refreshControls()
+            self.celebratePreview()
+        }
+    }
+
+    private func tapUltimate() {
+        guard canAct, battle.ultReady else { return }
+        let before = battle.reel
+        guard battle.armUltimate() else { return }
+        busy = true
+        shownFate = 0
+        refreshHUD(animated: true)
+        let center = CGPoint(x: size.width / 2, y: size.height / 2)
+        hero.pose("ultimate", fade: 0.05)
+        FX.bloom("vfx_rays", in: stage, at: hero.position + CGPoint(x: 0, y: hero.height * 0.5), side: hero.height * 2.4, z: 15, duration: 1.1, spin: 1.2)
+        let t = FX.flipbook("vfx_ult_\(battle.heroDef.art)", in: stage, at: CGPoint(x: hero.position.x + hero.height * 0.2, y: hero.position.y + hero.height * 0.55),
+                            width: hero.height * 1.5, z: 25, frameTime: 0.07)
+        FX.shout(Loc.t("ult_ready"), in: hud, at: center, size: 54 * u, color: Theme.fate, hold: 0.45, maxWidth: area.width * 0.8)
+        FX.shake(stage, strength: 6 * u)
+        Haptics.hit(0.8)
+        let changed = (0..<before.cols).filter { c in (0..<before.rows).contains { before.at(Cell(c, $0)) != battle.reel.at(Cell(c, $0)) } }
+        run(.sequence([.wait(forDuration: max(0.6, t)), .run { [weak self] in
+            guard let self else { return }
+            self.hero.pose("master", fade: 0.2)
+            self.reel.spin(columns: changed, to: self.battle.reel, fillers: self.fillers(), fast: true) {
+                self.busy = false
+                self.reel.setSilenced(self.battle.preview.silenced)
+                self.refreshControls()
+            }
+        }]))
+    }
+
+    private func fillers() -> [String] { battle.bag.map(\.defID) }
+
+    /// After a respin lands a combo, light it up right away so the player feels it before striking.
+    private func celebratePreview() {
+        let combos = battle.preview.combos
+        guard !combos.isEmpty else { return }
+        for combo in combos {
+            for c in combo.cells {
+                FX.bloom("tile_highlight", in: reel, at: reel.center(c), side: reel.cw * 1.15, z: 8, duration: 0.6, peak: 0.8)
+            }
+        }
+        Haptics.hit(0.4)
+    }
+
+    // MARK: Strike: the payoff
+
+    private func tapStrike() {
+        guard canAct else { return }
+        busy = true
+        refreshControls()
+        let before = battle
+        let result = before.preview
+        battle.commit()
+        let after = battle
+        play(result: result, before: before, after: after)
+    }
+
+    private func dominantVFX(_ r: SpinResult, reel: Reel) -> String {
+        var score: [String: Int] = [:]
+        for (cell, e) in r.perCell where e.damage + e.aoe > 0 {
+            let tags = Catalog.symbol(reel.at(cell).defID).tags
+            let v = e.damage + e.aoe
+            if tags.contains(.fire) || tags.contains(.explosive) { score["vfx_fire_explosion", default: 0] += v }
+            else if tags.contains(.lightning) { score["vfx_lightning", default: 0] += v }
+            else { score["vfx_slash", default: 0] += v }
+        }
+        return score.max { $0.value < $1.value }?.key ?? "vfx_slash"
+    }
+
+    private func play(result: SpinResult, before: Battle, after: Battle) {
+        var steps: [SKAction] = []
+        let reelNow = before.reel
+        let mega = result.combos.count >= 3 || result.combos.contains { $0.multiplier >= 5 }
+
+        // 1. Combos light up one after another.
+        for (i, combo) in result.combos.enumerated() {
+            steps.append(.run { [weak self] in
+                guard let self else { return }
+                for (j, c) in combo.cells.enumerated() {
+                    let p = self.reel.center(c)
+                    self.run(.sequence([.wait(forDuration: Double(j) * 0.04), .run {
+                        FX.bloom("tile_highlight", in: self.reel, at: p, side: self.reel.cw * 1.2, z: 8, duration: 0.55, peak: 0.95)
+                        self.reel.symbolSprite(c)?.run(.sequence([.scale(to: 1.28, duration: 0.08), .scale(to: 1, duration: 0.14)]))
+                        FX.burst(in: self.reel, at: p, count: 3, radius: self.reel.cw * 0.6, size: 18 * self.u, z: 45)
+                    }]))
+                }
+                let mid = combo.cells.map { self.reel.center($0) }.reduce(CGPoint.zero, +) / CGFloat(combo.cells.count)
+                let mult = combo.multiplier.truncatingRemainder(dividingBy: 1) == 0 ? "\(Int(combo.multiplier))" : String(format: "%.1f", combo.multiplier)
+                FX.number("x\(mult)", in: self.reel, at: mid, size: (30 + CGFloat(combo.cells.count) * 5) * self.u, color: Theme.gold, z: 50, rise: 30)
+                FX.shake(self.stage, strength: (2 + CGFloat(i) * 1.5) * self.u, duration: 0.2)
+                Haptics.hit(0.35 + 0.15 * CGFloat(i))
+            })
+            steps.append(.wait(forDuration: 0.34))
+        }
+        if result.combos.count >= 2 || mega {
+            steps.append(.run { [weak self] in
+                guard let self else { return }
+                let p = CGPoint(x: self.reel.position.x, y: self.reel.position.y)
+                if mega {
+                    FX.bloom("vfx_rays", in: self.stage, at: p, side: self.reel.frameSize.width * 1.5, z: 9, duration: 1.0, spin: 0.8)
+                    FX.burst(in: self.stage, at: p, count: 26, radius: self.reel.frameSize.width * 0.6, size: 30 * self.u, z: 60)
+                }
+                FX.shout(mega ? Loc.t("mega") : "\(Loc.t("combo")) x\(result.combos.count)", in: self.hud, at: CGPoint(x: p.x, y: p.y + self.reel.ch * 0.2),
+                         size: (mega ? 50 : 40) * self.u, color: mega ? Theme.fate : Theme.gold, hold: 0.35, maxWidth: self.reel.frameSize.width * 0.95)
+                FX.shake(self.stage, strength: (mega ? 9 : 5) * self.u, duration: 0.35)
+                Haptics.hit(mega ? 1 : 0.6)
+            })
+            steps.append(.wait(forDuration: mega ? 0.75 : 0.5))
+        }
+        for _ in result.setsFired {
+            steps.append(.run { [weak self] in
+                guard let self else { return }
+                FX.shout(Loc.t("set"), in: self.hud, at: self.reel.position, size: 40 * self.u, color: Theme.fate, hold: 0.3, maxWidth: self.reel.frameSize.width)
+            })
+            steps.append(.wait(forDuration: 0.45))
+        }
+
+        // 2. Each symbol pays out, left to right (the "counting" moment).
+        let paying = result.perCell.filter { !$0.value.isEmpty }.sorted { ($0.key.col, $0.key.row) < ($1.key.col, $1.key.row) }
+        if !paying.isEmpty {
+            steps.append(.run { [weak self] in
+                guard let self else { return }
+                for (k, item) in paying.enumerated() {
+                    let e = item.value
+                    let (text, color): (String, UIColor) =
+                        e.damage + e.aoe > 0 ? ("\(e.damage + e.aoe)", Theme.damage) :
+                        e.block > 0 ? ("\(e.block)", Theme.block) :
+                        e.heal > 0 ? ("+\(e.heal)", Theme.heal) :
+                        e.gold > 0 ? ("\(e.gold)", Theme.gold) :
+                        e.poison > 0 ? ("\(e.poison)", Theme.poison) :
+                        e.burn > 0 ? ("\(e.burn)", Theme.burn) :
+                        e.selfDamage > 0 ? ("-\(e.selfDamage)", Theme.damage) : ("", Theme.cream)
+                    guard !text.isEmpty else { continue }
+                    let p = self.reel.center(item.key)
+                    self.run(.sequence([.wait(forDuration: Double(k) * 0.045), .run {
+                        self.reel.symbolSprite(item.key)?.run(.sequence([.scale(to: 1.15, duration: 0.05), .scale(to: 1, duration: 0.09)]))
+                        FX.number(text, in: self.reel, at: CGPoint(x: p.x, y: p.y + self.reel.ch * 0.18), size: 17 * self.u, color: color, z: 48, rise: 22)
+                    }]))
+                }
+                Haptics.tick()
+            })
+            steps.append(.wait(forDuration: min(0.9, 0.12 + Double(paying.count) * 0.045)))
+        }
+
+        // 3. Hero strikes, then every event plays in order.
+        let vfx = dominantVFX(result, reel: reelNow)
+        let total = result.total
+        let bigHit = total.damage + total.aoe >= 25
+        var heroStruck = false
+        for ev in after.events {
+            switch ev {
+            case .combo, .setBonus, .ultimate: continue
+            case .selfHurt(let n):
+                steps.append(.run { [weak self] in
+                    guard let self else { return }
+                    self.shownHP -= n; self.refreshHUD(animated: true); self.hero.hurt()
+                    FX.number("-\(n)", in: self.stage, at: self.heroHead, size: 24 * self.u, color: Theme.damage)
+                })
+                steps.append(.wait(forDuration: 0.3))
+            case .playerGain(let block, let heal, let gold, let fate):
+                steps.append(.run { [weak self] in
+                    guard let self else { return }
+                    if block > 0 {
+                        self.shownBlock += block; self.hero.guardUp()
+                        FX.number("+\(block)", in: self.stage, at: self.heroHead, size: 24 * self.u, color: Theme.block)
+                        FX.bloom("status_block", in: self.stage, at: self.heroChest, side: self.hero.height * 0.8, z: 26, duration: 0.5, peak: 0.6)
+                    }
+                    if heal > 0 {
+                        self.shownHP += heal
+                        FX.flipbook("vfx_heal", in: self.stage, at: self.heroChest, width: self.hero.height * 1.6, z: 26)
+                        FX.number("+\(heal)", in: self.stage, at: self.heroHead + CGPoint(x: 20 * self.u, y: 0), size: 24 * self.u, color: Theme.heal, delay: 0.1)
+                    }
+                    if gold > 0 {
+                        let from = self.reel.position
+                        let to = self.goldIcon.position
+                        let n = min(14, max(3, gold / 2))
+                        var left = gold
+                        FX.coins(in: self.hud, from: from, to: to, count: n, side: 24 * self.u) {
+                            let step = max(1, Int((Double(left) / Double(max(1, n))).rounded(.up)))
+                            let add = min(left, step); left -= add
+                            self.shownGold += add
+                            self.refreshHUD(animated: false)
+                            self.goldIcon.run(.sequence([.scale(to: 1.3, duration: 0.05), .scale(to: 1, duration: 0.08)]))
+                            Haptics.tick()
+                        }
+                    }
+                    if fate > 0 { self.shownFate = min(Battle.fateMax, self.shownFate + fate) }
+                    self.refreshHUD(animated: true)
+                })
+                steps.append(.wait(forDuration: block + heal + gold > 0 ? 0.3 : 0.05))
+            case .hit(let id, let amount, let blocked, let aoe):
+                let first = !heroStruck
+                heroStruck = true
+                steps.append(.run { [weak self] in
+                    guard let self, let v = self.enemyViews[id] else { return }
+                    let doHit = {
+                        let p = v.hitPoint
+                        if aoe { FX.flipbook("vfx_fire_explosion", in: self.stage, at: p, width: v.height * 1.7, z: 60) }
+                        else { FX.flipbook(vfx, in: self.stage, at: p, width: v.height * (vfx == "vfx_lightning" ? 1.9 : 1.6), z: 60) }
+                        v.takeHit(amount)
+                        let size = min(64, 22 + CGFloat(amount) * 0.9) * self.u
+                        FX.number("\(amount)", in: self.stage, at: v.headPoint, size: size, color: Theme.damage, z: 85)
+                        if blocked > 0 { FX.number(Loc.t("blocked", blocked), in: self.stage, at: v.headPoint + CGPoint(x: 0, y: 30 * self.u), size: 14 * self.u, color: Theme.block, z: 85, delay: 0.1) }
+                        FX.burst(in: self.stage, at: p, count: min(14, 4 + amount / 3), radius: v.height * 0.5, size: 22 * self.u, z: 62)
+                        FX.shake(self.stage, strength: min(14, 2 + CGFloat(amount) * 0.25) * self.u)
+                        Haptics.hit(min(1, 0.3 + CGFloat(amount) / 40))
+                        if bigHit && first {
+                            // Hit-stop: freeze a heartbeat so the big number lands.
+                            self.stage.isPaused = true
+                            DispatchQueue.main.asyncAfter(deadline: .now() + 0.07) { self.stage.isPaused = false }
+                            FX.bloom("vfx_rays", in: self.stage, at: p, side: v.height * 2.6, z: 58, duration: 0.6, spin: 0.6)
+                        }
+                    }
+                    if first { self.hero.attack(toward: v.position.x - self.hero.position.x, impact: doHit) } else { doHit() }
+                })
+                steps.append(.wait(forDuration: first ? 0.42 : 0.16))
+            case .statusApplied(let id, let poison, let burn, let weaken):
+                steps.append(.run { [weak self] in
+                    guard let self, let v = self.enemyViews[id] else { return }
+                    if poison > 0 { FX.number("+\(poison)", in: self.stage, at: v.headPoint + CGPoint(x: -18 * self.u, y: -10 * self.u), size: 16 * self.u, color: Theme.poison) }
+                    if burn > 0 { FX.flipbook("vfx_fire_explosion", in: self.stage, at: v.hitPoint, width: v.height, z: 60); FX.number("+\(burn)", in: self.stage, at: v.headPoint + CGPoint(x: 18 * self.u, y: -10 * self.u), size: 16 * self.u, color: Theme.burn) }
+                    if weaken > 0 { FX.number("-\(weaken)", in: self.stage, at: v.headPoint, size: 16 * self.u, color: Theme.cream) }
+                    if let s = self.battle.enemies.first(where: { $0.id == id }) { v.update(s, animated: false) }
+                })
+                steps.append(.wait(forDuration: 0.15))
+            case .allyAct(let ally, let twice):
+                steps.append(.run { [weak self] in
+                    guard let self else { return }
+                    let s = Art.sprite(Art.has("ally_\(ally.rawValue)_attack") ? "ally_\(ally.rawValue)_attack" : "ally_\(ally.rawValue)", height: self.hero.height * 0.7)
+                    s.position = self.hero.position + CGPoint(x: self.hero.height * 0.45, y: s.size.height / 2)
+                    s.zPosition = 22; s.alpha = 0
+                    self.stage.addChild(s)
+                    s.run(.sequence([.group([.fadeIn(withDuration: 0.1), .moveBy(x: 30 * self.u, y: 0, duration: 0.15)]),
+                                     .wait(forDuration: 0.35), .fadeOut(withDuration: 0.2), .removeFromParent()]))
+                    if twice { FX.shout("x2", in: self.hud, at: s.position + CGPoint(x: 0, y: s.size.height * 0.6), size: 26 * self.u, hold: 0.2, maxWidth: 200) }
+                })
+                steps.append(.wait(forDuration: 0.25))
+            case .evolved(_, let into):
+                steps.append(.run { [weak self] in
+                    guard let self else { return }
+                    let p = self.reel.position
+                    FX.flipbook("vfx_evolve", in: self.stage, at: p, width: self.reel.frameSize.width * 0.6, z: 70)
+                    FX.bloom("vfx_rays", in: self.stage, at: p, side: self.reel.frameSize.width, z: 64, duration: 1.0, spin: 0.8)
+                    let s = Art.sprite(Catalog.symbol(into).art, side: self.reel.cw * 1.6)
+                    s.position = p; s.zPosition = 72; s.setScale(0.1)
+                    self.stage.addChild(s)
+                    s.run(.sequence([.scale(to: 1.1, duration: 0.25), .scale(to: 1, duration: 0.1), .wait(forDuration: 0.6),
+                                     .group([.fadeOut(withDuration: 0.25), .scale(to: 0.5, duration: 0.25)]), .removeFromParent()]))
+                    FX.shout(Loc.t("evolved"), in: self.hud, at: p + CGPoint(x: 0, y: self.reel.cw * 1.1), size: 34 * self.u, color: Theme.gold, hold: 0.6, maxWidth: self.reel.frameSize.width)
+                    Haptics.hit(0.9)
+                })
+                steps.append(.wait(forDuration: 1.2))
+            case .burnTick(let id, let amount), .poisonTick(let id, let amount):
+                let isBurn: Bool = { if case .burnTick = ev { return true } else { return false } }()
+                steps.append(.run { [weak self] in
+                    guard let self, let v = self.enemyViews[id] else { return }
+                    v.takeHit(amount)
+                    FX.number("\(amount)", in: self.stage, at: v.headPoint, size: 22 * self.u, color: isBurn ? Theme.burn : Theme.poison)
+                })
+                steps.append(.wait(forDuration: 0.3))
+            case .enemyDied(let id):
+                steps.append(.run { [weak self] in
+                    guard let self, let v = self.enemyViews[id] else { return }
+                    v.die(in: self.stage)
+                    FX.shake(self.stage, strength: 7 * self.u)
+                    Haptics.hit(0.9)
+                })
+                steps.append(.wait(forDuration: 0.4))
+            case .overkill:
+                steps.append(.run { [weak self] in
+                    guard let self else { return }
+                    FX.shout(Loc.t("overkill"), in: self.hud, at: CGPoint(x: self.size.width * 0.72, y: self.size.height * 0.6), size: 34 * self.u, color: Theme.damage, hold: 0.4, maxWidth: self.area.width * 0.4)
+                })
+                steps.append(.wait(forDuration: 0.3))
+            case .enemyAttack(let id, let amount, let blocked):
+                steps.append(.run { [weak self] in
+                    guard let self, let v = self.enemyViews[id] else { return }
+                    v.strike(toward: v.position.x - self.hero.position.x - self.hero.height * 0.5) {
+                        self.shownBlock = max(0, self.shownBlock - blocked)
+                        self.shownHP -= amount
+                        if amount > 0 {
+                            self.hero.hurt()
+                            FX.flipbook("vfx_slash", in: self.stage, at: self.heroChest, width: self.hero.height * 1.4, z: 60, rotation: .pi)
+                            FX.number("-\(amount)", in: self.stage, at: self.heroHead, size: min(56, 24 + CGFloat(amount)) * self.u, color: Theme.damage)
+                            FX.shake(self.stage, strength: min(12, 3 + CGFloat(amount) * 0.3) * self.u)
+                            Haptics.hit(0.7)
+                        } else {
+                            self.hero.guardUp()
+                        }
+                        if blocked > 0 { FX.number(Loc.t("blocked", blocked), in: self.stage, at: self.heroHead + CGPoint(x: 0, y: 28 * self.u), size: 15 * self.u, color: Theme.block, delay: 0.08) }
+                        self.refreshHUD(animated: true)
+                    }
+                })
+                steps.append(.wait(forDuration: 0.6))
+            case .enemyBlock(let id, let amount):
+                steps.append(.run { [weak self] in
+                    guard let self, let v = self.enemyViews[id] else { return }
+                    FX.bloom("status_block", in: self.stage, at: v.hitPoint, side: v.height * 0.7, z: 40, duration: 0.5, peak: 0.7)
+                    FX.number("+\(amount)", in: self.stage, at: v.headPoint, size: 20 * self.u, color: Theme.block)
+                })
+                steps.append(.wait(forDuration: 0.35))
+            case .enemyBuff(let id, let amount):
+                steps.append(.run { [weak self] in
+                    guard let self, let v = self.enemyViews[id] else { return }
+                    FX.bloom("status_strength", in: self.stage, at: v.hitPoint, side: v.height * 0.6, z: 40, duration: 0.5, peak: 0.7)
+                    FX.number("+\(amount)", in: self.stage, at: v.headPoint, size: 20 * self.u, color: Theme.damage)
+                })
+                steps.append(.wait(forDuration: 0.35))
+            case .enemyHeal(let id, let amount):
+                steps.append(.run { [weak self] in
+                    guard let self, let v = self.enemyViews[id] else { return }
+                    v.heal(amount)
+                    FX.flipbook("vfx_heal", in: self.stage, at: v.hitPoint, width: v.height * 1.4, z: 40)
+                    FX.number("+\(amount)", in: self.stage, at: v.headPoint, size: 20 * self.u, color: Theme.heal)
+                })
+                steps.append(.wait(forDuration: 0.4))
+            case .cursesAdded(let n):
+                steps.append(.run { [weak self] in
+                    guard let self else { return }
+                    FX.shout(Loc.t("curses", n), in: self.hud, at: self.reel.position, size: 28 * self.u, color: Theme.fate, hold: 0.4, maxWidth: self.reel.frameSize.width)
+                })
+                steps.append(.wait(forDuration: 0.45))
+            case .hexed:
+                steps.append(.run { [weak self] in
+                    guard let self else { return }
+                    FX.bloom("icon_hex", in: self.stage, at: self.reel.position, side: self.reel.ch * 2, z: 60, duration: 0.7, peak: 0.9)
+                    FX.shout(Loc.t("hexed"), in: self.hud, at: self.reel.position, size: 30 * self.u, color: Theme.fate, hold: 0.35, maxWidth: self.reel.frameSize.width)
+                })
+                steps.append(.wait(forDuration: 0.45))
+            case .fateDrained(let n):
+                steps.append(.run { [weak self] in
+                    guard let self else { return }
+                    self.shownFate = max(0, self.shownFate - n); self.refreshHUD(animated: true)
+                    FX.number(Loc.t("drained", n), in: self.hud, at: self.fateFrame.position, size: 16 * self.u, color: Theme.fate)
+                })
+                steps.append(.wait(forDuration: 0.3))
+            case .summoned:
+                steps.append(.run { [weak self] in self?.layoutEnemies(animated: true) })
+                steps.append(.wait(forDuration: 0.35))
+            case .phase2(let id):
+                steps.append(.run { [weak self] in
+                    guard let self, let v = self.enemyViews[id] else { return }
+                    FX.flash(v.body, color: Theme.damage, duration: 0.6)
+                    FX.bloom("vfx_rays", in: self.stage, at: v.hitPoint, side: v.height * 2.4, z: 15, duration: 1.0, spin: -0.8, peak: 0.8)
+                    FX.shout(Loc.t("phase2"), in: self.hud, at: CGPoint(x: self.size.width / 2, y: self.size.height * 0.62), size: 44 * self.u, color: Theme.damage, hold: 0.6, maxWidth: self.area.width * 0.8)
+                    FX.shake(self.stage, strength: 10 * self.u, duration: 0.5)
+                    Haptics.hit(1)
+                })
+                steps.append(.wait(forDuration: 1.0))
+            }
+        }
+
+        // 4. Settle: true values, new intents, new spin (or the end).
+        steps.append(.run { [weak self] in self?.settle(after: after) })
+        run(.sequence(steps), withKey: "play")
+    }
+
+    private var heroHead: CGPoint { hero.position + CGPoint(x: 0, y: hero.height * 0.95) }
+    private var heroChest: CGPoint { hero.position + CGPoint(x: 0, y: hero.height * 0.5) }
+
+    private func settle(after: Battle) {
+        let b = battle
+        shownHP = b.hp; shownBlock = b.block; shownFate = b.fate
+        shownGold = Director.shared.run.gold + b.goldGained
+        for e in b.enemies {
+            if let v = enemyViews[e.id] {
+                if e.isAlive { v.shownHP = e.hp; v.update(e, animated: true) }
+            }
+        }
+        refreshHUD(animated: true)
+        switch b.phase {
+        case .won: end(won: true)
+        case .lost: end(won: false)
+        case .player:
+            reel.setHeld([], animated: true)
+            reel.spin(columns: Array(0..<b.reel.cols), to: b.reel, fillers: fillers()) { [weak self] in
+                guard let self else { return }
+                self.busy = false
+                self.reel.setSilenced(self.battle.preview.silenced)
+                self.refreshHUD(animated: false)
+                self.celebratePreview()
+            }
+        }
+    }
+
+    // MARK: End of battle
+
+    private func end(won: Bool) {
+        ended = true
+        busy = false
+        refreshControls()
+        let center = CGPoint(x: size.width / 2, y: size.height * 0.55)
+        if won {
+            hero.pose("victory", fade: 0.15)
+            FX.bloom("vfx_rays", in: hud, at: center, side: area.width * 0.9, z: 10, duration: 2.2, spin: 1.2, peak: 0.85)
+            FX.burst(in: hud, at: center, count: 40, radius: area.width * 0.45, size: 34 * u, z: 12)
+            Haptics.hit(1)
+        } else {
+            hero.pose("hurt", fade: 0.2)
+            hero.run(.fadeAlpha(to: 0.5, duration: 0.6))
+        }
+        let banner = Art.sprite(won ? "banner_victory" : "banner_defeat", width: min(area.width * 0.6, 460 * u))
+        banner.position = center + CGPoint(x: 0, y: area.height * 0.4)
+        banner.zPosition = 120
+        hud.addChild(banner)
+        let drop = SKAction.move(to: center, duration: 0.45)
+        drop.timingFunction = { t in
+            // easeOutBack
+            let c1: Float = 1.6, c3 = c1 + 1
+            return 1 + c3 * pow(t - 1, 3) + c1 * pow(t - 1, 2)
+        }
+        banner.run(drop)
+        let title = Theme.label(Loc.t(won ? "victory" : "defeat"), size: 40 * u, font: Theme.title, color: won ? Theme.gold : Theme.damage, stroke: 5)
+        Theme.fit(title, width: banner.size.width * 0.55)
+        title.zPosition = 1
+        title.position = CGPoint(x: 0, y: banner.size.height * 0.02)
+        banner.addChild(title)
+        let tap = Theme.label(Loc.t("tap"), size: 15 * u, font: Theme.title, color: Theme.cream, stroke: 3)
+        tap.position = CGPoint(x: center.x, y: center.y - banner.size.height * 0.62)
+        tap.zPosition = 121
+        tap.alpha = 0
+        hud.addChild(tap)
+        tap.run(.sequence([.wait(forDuration: 1.0), .repeatForever(.sequence([.fadeAlpha(to: 1, duration: 0.6), .fadeAlpha(to: 0.4, duration: 0.6)]))]))
+        run(.wait(forDuration: 1.0)) { [weak self] in self?.readyToLeave = true }
+    }
+
+    private var readyToLeave = false
+
+    override func touchesCancelled(_ touches: Set<UITouch>, with event: UIEvent?) { touchStart = nil; touchColumn = nil }
+
+    override func touchesMoved(_ touches: Set<UITouch>, with event: UIEvent?) {}
+
+    // A tap anywhere after the banner continues.
+    override func update(_ currentTime: TimeInterval) {}
+
+    func continueAfterEnd() {
+        guard readyToLeave else { return }
+        readyToLeave = false
+        Director.shared.battleEnded()
+    }
+
+    // MARK: Screenshot mode (CI)
+
+    private func runShot(_ name: String) {
+        switch name {
+        case "strike":
+            run(.wait(forDuration: 1.2)) { [weak self] in self?.tapStrike() }
+        default: break
+        }
+    }
+}
+
+// Point maths used by the scene.
+func + (a: CGPoint, b: CGPoint) -> CGPoint { CGPoint(x: a.x + b.x, y: a.y + b.y) }
+func / (a: CGPoint, k: CGFloat) -> CGPoint { CGPoint(x: a.x / k, y: a.y / k) }

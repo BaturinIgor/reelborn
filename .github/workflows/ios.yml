@@ -1,0 +1,69 @@
+name: iOS app
+on:
+  push:
+    branches-ignore: [ci-out, ci-ios]
+    paths: [Reelborn/**, Sources/**, Package.swift, .github/workflows/ios.yml]
+  workflow_dispatch:
+    inputs:
+      runner: { description: "macOS runner", default: "macos-15" }
+permissions:
+  contents: write
+concurrency:
+  group: ios-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  build:
+    runs-on: ${{ inputs.runner || 'macos-15' }}
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - name: Xcode
+        run: |
+          XC=$(ls -d /Applications/Xcode_26*.app 2>/dev/null | sort -V | tail -1)
+          [ -z "$XC" ] && XC=$(ls -d /Applications/Xcode_16*.app | sort -V | tail -1)
+          echo "Using $XC"; sudo xcode-select -s "$XC"; xcodebuild -version
+          brew list xcodegen >/dev/null 2>&1 || brew install xcodegen
+      - name: Generate project
+        working-directory: Reelborn
+        run: xcodegen generate
+      - name: Pick simulator
+        run: |
+          SIM=$(xcrun simctl list devices available -j | python3 -c "import json,sys; d=json.load(sys.stdin)['devices']; c=[(k,x) for k,v in sorted(d.items(), reverse=True) if 'iOS' in k for x in v if x['name'].startswith('iPhone')]; p=[x for k,x in c if 'Pro Max' in x['name']] or [x for k,x in c]; print(p[0]['udid'])")
+          echo "SIM=$SIM" >> $GITHUB_ENV
+          xcrun simctl list devices available | grep "$SIM"
+      - name: Build
+        working-directory: Reelborn
+        run: |
+          set -o pipefail
+          mkdir -p /tmp/out
+          xcodebuild build -project Reelborn.xcodeproj -scheme Reelborn -configuration Debug \
+            -destination "id=$SIM" -derivedDataPath /tmp/dd CODE_SIGNING_ALLOWED=NO 2>&1 | tee /tmp/out/build_full.log | grep -E "error:|warning: unre|BUILD" | tee /tmp/out/build.log
+      - name: Screenshots
+        run: |
+          APP=$(find /tmp/dd/Build/Products -name "Reelborn.app" -maxdepth 3 | head -1)
+          xcrun simctl boot "$SIM" || true
+          xcrun simctl bootstatus "$SIM" -b
+          xcrun simctl install "$SIM" "$APP"
+          BID=$(/usr/libexec/PlistBuddy -c "Print CFBundleIdentifier" "$APP/Info.plist")
+          for seed in 3 11; do
+            xcrun simctl terminate "$SIM" "$BID" 2>/dev/null || true
+            xcrun simctl launch "$SIM" "$BID" -seed $seed -shot strike
+            for t in 2 4 6 9; do
+              sleep $([ $t = 2 ] && echo 2 || echo $((t - prev)))
+              prev=$t
+              xcrun simctl io "$SIM" screenshot /tmp/out/s${seed}_t${t}.png
+            done
+            prev=0
+          done
+          xcrun simctl spawn "$SIM" log show --last 3m --predicate 'process == "Reelborn"' --style compact > /tmp/out/app.log 2>/dev/null || true
+      - name: Publish to ci-ios branch
+        if: always()
+        env:
+          TOKEN: ${{ github.token }}
+        run: |
+          mkdir -p /tmp/out; cd /tmp/out
+          echo "${GITHUB_SHA} ${GITHUB_REF_NAME} $(date -u)" > commit.txt
+          git init -q && git checkout -qb ci-ios
+          git config user.name ci && git config user.email ci@users.noreply.github.com
+          git add -A && git commit -qm "iOS CI ${GITHUB_SHA}"
+          git push -qf "https://x-access-token:${TOKEN}@github.com/${GITHUB_REPOSITORY}" ci-ios

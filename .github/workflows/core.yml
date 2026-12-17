@@ -1,7 +1,8 @@
 name: Core tests
 on:
   push:
-    branches-ignore: [ci-out]
+    branches-ignore: [ci-out, ci-ios]
+    paths: [Sources/**, Tests/**, Package.swift, .github/workflows/core.yml]
   workflow_dispatch:
 permissions:
   contents: write

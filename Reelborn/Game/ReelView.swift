@@ -1,0 +1,217 @@
+import SpriteKit
+import ReelbornCore
+
+/// The magic machine: Igor's frame (border 9-sliced so it fits 5x3 up to 6x4), one drawn slot per
+/// cell, and a cropped strip per column that spins.
+final class ReelView: SKNode {
+    // Frame geometry in texture pixels (machine_frame 1094x697, window 855x469 for 5x3).
+    private static let tex = CGSize(width: 1094, height: 697)
+    private static let cellPx = CGSize(width: 171, height: 156.33)
+    private static let border = (l: 110.0, r: 129.0, t: 137.0, b: 91.0)
+
+    let cols: Int
+    let rows: Int
+    let cw: CGFloat
+    let ch: CGFloat
+    private(set) var frameSize = CGSize.zero
+    private(set) var window = CGRect.zero
+
+    private var strips: [SKNode] = []
+    private var cells: [[SKSpriteNode]] = []      // [col][row] current visible symbol sprites
+    private var locks: [SKSpriteNode] = []
+    private let symbolSide: CGFloat
+
+    /// Size of the whole machine for a given cell width.
+    static func frameSize(cols: Int, rows: Int, cellWidth cw: CGFloat) -> CGSize {
+        let ch = cw * cellPx.height / cellPx.width
+        let bx = (border.l + border.r) / cellPx.width
+        let by = (border.t + border.b) / cellPx.height
+        return CGSize(width: cw * (CGFloat(cols) + bx), height: ch * (CGFloat(rows) + by))
+    }
+
+    /// Largest cell width so the machine fits `box`.
+    static func cellWidth(cols: Int, rows: Int, fitting box: CGSize) -> CGFloat {
+        let one = frameSize(cols: cols, rows: rows, cellWidth: 1)
+        return min(box.width / one.width, box.height / one.height)
+    }
+
+    init(cols: Int, rows: Int, cellWidth: CGFloat) {
+        self.cols = cols; self.rows = rows; cw = cellWidth
+        ch = cellWidth * Self.cellPx.height / Self.cellPx.width
+        symbolSide = min(cw, ch) * 0.84
+        super.init()
+        build()
+    }
+    required init?(coder: NSCoder) { fatalError() }
+
+    private func build() {
+        let b = Self.border
+        let k = cw / Self.cellPx.width                     // points per texture pixel
+        frameSize = Self.frameSize(cols: cols, rows: rows, cellWidth: cw)
+        let l = CGFloat(b.l) * k, r = CGFloat(b.r) * k, t = CGFloat(b.t) * (ch / Self.cellPx.height), bt = CGFloat(b.b) * (ch / Self.cellPx.height)
+        window = CGRect(x: -frameSize.width / 2 + l, y: -frameSize.height / 2 + bt,
+                        width: frameSize.width - l - r, height: frameSize.height - t - bt)
+
+        let well = SKSpriteNode(color: UIColor(red: 0.06, green: 0.07, blue: 0.11, alpha: 1), size: window.insetBy(dx: -4, dy: -4).size)
+        well.position = CGPoint(x: window.midX, y: window.midY)
+        well.zPosition = 0
+        addChild(well)
+
+        // Border: natural 5x3 size, centre stretched by scale (centerRect keeps the ornaments).
+        let base = Self.frameSize(cols: 5, rows: 3, cellWidth: cw)
+        let border = SKSpriteNode(texture: Art.tex("machine_border"), size: base)
+        border.centerRect = CGRect(x: b.l / Self.tex.width, y: b.b / Self.tex.height,
+                                   width: (Self.tex.width - b.l - b.r) / Self.tex.width,
+                                   height: (Self.tex.height - b.t - b.b) / Self.tex.height)
+        border.xScale = frameSize.width / base.width
+        border.yScale = frameSize.height / base.height
+        border.position = .zero
+        border.zPosition = 30
+        addChild(border)
+
+        for c in 0..<cols {
+            for r in 0..<rows {
+                let slot = SKSpriteNode(texture: Art.tex("machine_slot"), size: CGSize(width: cw, height: ch))
+                slot.position = center(Cell(c, r))
+                slot.zPosition = 1
+                addChild(slot)
+            }
+            let crop = SKCropNode()
+            let mask = SKSpriteNode(color: .white, size: CGSize(width: cw, height: ch * CGFloat(rows)))
+            mask.position = CGPoint(x: colX(c), y: window.midY)
+            crop.maskNode = mask
+            crop.zPosition = 5
+            let strip = SKNode()
+            crop.addChild(strip)
+            addChild(crop)
+            strips.append(strip)
+            cells.append([])
+
+            let lock = Art.sprite("hold_lock", side: cw * 0.62)
+            lock.position = CGPoint(x: colX(c), y: window.minY + ch * 0.12)
+            lock.zPosition = 40
+            lock.alpha = 0
+            addChild(lock)
+            locks.append(lock)
+        }
+    }
+
+    func colX(_ c: Int) -> CGFloat { window.minX + (CGFloat(c) + 0.5) * cw }
+    func rowY(_ r: Int) -> CGFloat { window.maxY - (CGFloat(r) + 0.5) * ch }
+    func center(_ cell: Cell) -> CGPoint { CGPoint(x: colX(cell.col), y: rowY(cell.row)) }
+
+    /// Column under a point in this node's space (nil outside the window).
+    func column(at p: CGPoint) -> Int? {
+        guard window.insetBy(dx: 0, dy: -ch * 0.3).contains(p) else { return nil }
+        let c = Int((p.x - window.minX) / cw)
+        return (0..<cols).contains(c) ? c : nil
+    }
+
+    func symbolSprite(_ c: Cell) -> SKSpriteNode? { cells[safe: c.col]?[safe: c.row] }
+
+    private func makeSymbol(_ defID: String) -> SKSpriteNode {
+        let def = Catalog.symbol(defID)
+        let s = SKSpriteNode(texture: Art.first([def.art, "sym_wild"]))
+        Art.fit(s, side: symbolSide)
+        return s
+    }
+
+    /// Put the column's strip back to exactly `ids` (top to bottom), extra items at given row indices.
+    private func fill(_ c: Int, _ items: [(Int, String)]) {
+        let strip = strips[c]
+        strip.removeAllActions()
+        strip.removeAllChildren()
+        strip.position = .zero
+        var visible = Array(repeating: SKSpriteNode(), count: rows)
+        for it in items {
+            let s = makeSymbol(it.1)
+            s.position = CGPoint(x: colX(c), y: rowY(it.0))
+            strip.addChild(s)
+            if (0..<rows).contains(it.0) { visible[it.0] = s }
+        }
+        cells[c] = visible
+    }
+
+    func show(_ reel: Reel) {
+        for c in 0..<cols { fill(c, (0..<rows).map { ($0, reel.at(Cell(c, $0)).defID) }) }
+    }
+
+    /// Spin `columns` from what is shown now to `reel`. Columns stop left to right with a bounce.
+    func spin(columns: [Int], to reel: Reel, fillers: [String], fast: Bool = false, done: @escaping () -> Void) {
+        guard !columns.isEmpty else { done(); return }
+        var finished = 0
+        for (i, c) in columns.enumerated() {
+            let old = (0..<rows).map { r -> String in
+                (cells[c][safe: r]?.userData?["id"] as? String) ?? fillers.randomElement() ?? "sword" }
+            let k = max(rows + 2, (fast ? 5 : 8) + i * 2)
+            var items: [(Int, String)] = (0..<rows).map { ($0, reel.at(Cell(c, $0)).defID) }
+            for j in rows..<k { items.append((j, fillers.randomElement() ?? "sword")) }
+            for (j, id) in old.enumerated() { items.append((k + j, id)) }
+            fill(c, items)
+            for r in 0..<rows { cells[c][r].userData = ["id": reel.at(Cell(c, r)).defID] }
+            let strip = strips[c]
+            let dist = CGFloat(k) * ch
+            strip.position = CGPoint(x: 0, y: dist)
+            let t = (fast ? 0.32 : 0.5) + Double(i) * (fast ? 0.07 : 0.12)
+            let fall = SKAction.moveTo(y: -ch * 0.16, duration: t)
+            fall.timingFunction = { x in 1 - pow(1 - x, 2.6) }
+            let back = SKAction.moveTo(y: 0, duration: 0.14)
+            back.timingMode = .easeOut
+            strip.run(.sequence([fall, back, .run { [weak self] in
+                guard let self else { return }
+                self.fill(c, (0..<self.rows).map { ($0, reel.at(Cell(c, $0)).defID) })
+                for r in 0..<self.rows { self.cells[c][r].userData = ["id": reel.at(Cell(c, r)).defID] }
+                self.cells[c].forEach { $0.run(.sequence([.scale(to: 1.12, duration: 0.06), .scale(to: 1, duration: 0.1)])) }
+                Haptics.tick()
+                finished += 1
+                if finished == columns.count { done() }
+            }]))
+        }
+    }
+
+    /// One-step nudge animation. `up = true`: the symbol above slides in from the top.
+    func nudge(col c: Int, up: Bool, to reel: Reel, previous: [String], done: @escaping () -> Void) {
+        var items: [(Int, String)] = (0..<rows).map { ($0, reel.at(Cell(c, $0)).defID) }
+        if up { items.append((rows, previous[rows - 1])) } else { items.append((-1, previous[0])) }
+        fill(c, items)
+        for r in 0..<rows { cells[c][r].userData = ["id": reel.at(Cell(c, r)).defID] }
+        let strip = strips[c]
+        strip.position = CGPoint(x: 0, y: up ? ch : -ch)
+        let move = SKAction.moveTo(y: up ? -ch * 0.08 : ch * 0.08, duration: 0.2)
+        move.timingMode = .easeOut
+        strip.run(.sequence([move, .moveTo(y: 0, duration: 0.1), .run { [weak self] in
+            guard let self else { return }
+            self.fill(c, (0..<self.rows).map { ($0, reel.at(Cell(c, $0)).defID) })
+            for r in 0..<self.rows { self.cells[c][r].userData = ["id": reel.at(Cell(c, r)).defID] }
+            done()
+        }]))
+    }
+
+    func currentIDs(_ c: Int) -> [String] { (0..<rows).map { (cells[c][safe: $0]?.userData?["id"] as? String) ?? "sword" } }
+
+    func remember(_ reel: Reel) {
+        for c in 0..<cols { for r in 0..<rows { cells[c][safe: r]?.userData = ["id": reel.at(Cell(c, r)).defID] } }
+    }
+
+    func setHeld(_ held: Set<Int>, animated: Bool) {
+        for c in 0..<cols {
+            let on = held.contains(c)
+            let lock = locks[c]
+            lock.removeAllActions()
+            if animated {
+                lock.run(on ? .group([.fadeIn(withDuration: 0.12), .sequence([.scale(to: 1.25, duration: 0.08), .scale(to: 1, duration: 0.12)])])
+                            : .fadeOut(withDuration: 0.12))
+            } else { lock.alpha = on ? 1 : 0 }
+            for s in cells[c] { s.color = Theme.gold; s.colorBlendFactor = on ? 0.18 : 0 }
+        }
+    }
+
+    /// Dim curse-silenced cells in the live preview.
+    func setSilenced(_ cells: Set<Cell>) {
+        for c in 0..<cols { for r in 0..<rows {
+            guard let s = self.cells[c][safe: r] else { continue }
+            let off = cells.contains(Cell(c, r))
+            s.alpha = off ? 0.45 : 1
+        } }
+    }
+}

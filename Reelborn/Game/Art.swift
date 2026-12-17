@@ -1,0 +1,72 @@
+import SpriteKit
+import UIKit
+
+/// Igor's Gemini art, packed by tools/pack_art.py into the bundle folder "Art" (png or jpg by name).
+enum Art {
+    private static var cache: [String: SKTexture] = [:]
+    private static var missing: Set<String> = []
+
+    static func has(_ name: String) -> Bool { tex(name) != nil }
+
+    static func tex(_ name: String) -> SKTexture? {
+        if let t = cache[name] { return t }
+        if missing.contains(name) { return nil }
+        for ext in ["png", "jpg"] {
+            if let path = Bundle.main.path(forResource: name, ofType: ext, inDirectory: "Art"),
+               let img = UIImage(contentsOfFile: path) {
+                let t = SKTexture(image: img)
+                t.filteringMode = .linear
+                cache[name] = t
+                return t
+            }
+        }
+        missing.insert(name)
+        return nil
+    }
+
+    /// First texture that exists among `names`.
+    static func first(_ names: [String]) -> SKTexture? {
+        for n in names { if let t = tex(n) { return t } }
+        return nil
+    }
+
+    /// A sprite sized so its longer side is `side` (keeps the aspect ratio).
+    static func sprite(_ name: String, side: CGFloat) -> SKSpriteNode {
+        let s = SKSpriteNode(texture: tex(name))
+        fit(s, side: side)
+        return s
+    }
+
+    static func sprite(_ name: String, width: CGFloat) -> SKSpriteNode {
+        let s = SKSpriteNode(texture: tex(name))
+        if let t = s.texture { s.size = CGSize(width: width, height: width * t.size().height / max(1, t.size().width)) }
+        return s
+    }
+
+    static func sprite(_ name: String, height: CGFloat) -> SKSpriteNode {
+        let s = SKSpriteNode(texture: tex(name))
+        if let t = s.texture { s.size = CGSize(width: height * t.size().width / max(1, t.size().height), height: height) }
+        return s
+    }
+
+    static func fit(_ s: SKSpriteNode, side: CGFloat) {
+        guard let t = s.texture else { s.size = CGSize(width: side, height: side); return }
+        let sz = t.size()
+        let k = side / max(sz.width, sz.height)
+        s.size = CGSize(width: sz.width * k, height: sz.height * k)
+    }
+
+    /// Frames name_1 ... name_n that exist.
+    static func frames(_ name: String) -> [SKTexture] {
+        var out: [SKTexture] = []
+        var i = 1
+        while let t = tex("\(name)_\(i)") { out.append(t); i += 1 }
+        return out
+    }
+
+    /// Load every texture up front so the first combo never stutters.
+    static func preload(_ names: [String]) {
+        let ts = names.compactMap { tex($0) }
+        SKTexture.preload(ts) {}
+    }
+}
