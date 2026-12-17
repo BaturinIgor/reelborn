@@ -32,7 +32,7 @@ enum Theme {
         let p = NSMutableParagraphStyle(); p.alignment = .center
         l.attributedText = NSAttributedString(string: text, attributes: [
             .font: f, .foregroundColor: color, .strokeColor: strokeColor,
-            .strokeWidth: -stroke * 100 / max(size, 1), .paragraphStyle: p,
+            .strokeWidth: -min(7, stroke * 40 / max(size, 1)), .paragraphStyle: p,
         ])
     }
 

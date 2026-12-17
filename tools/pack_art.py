@@ -25,7 +25,22 @@ PER_NAME = {"machine_gear_big": 420, "machine_gear_small": 300, "spin_button_idl
             "chest_open": 420, "chest_closed": 420, "ult_meter_frame": 600, "ult_meter_fill": 600}
 UI_SMALL = ("icon_", "node_", "intent_", "status_", "map_", "talent_")
 
+def despill(im):
+    """Remove the magenta key fringe: near transparent edges pull min(R,B) down to G.
+    Fully transparent pixels get black RGB so texture filtering never bleeds pink."""
+    import numpy as np
+    from scipy.ndimage import binary_dilation
+    a = np.asarray(im).astype(np.int16).copy()
+    alpha = a[..., 3]
+    edge = binary_dilation(alpha < 160, iterations=3) & (alpha > 0)
+    r, g, b = a[..., 0], a[..., 1], a[..., 2]
+    excess = np.clip(np.minimum(r, b) - g, 0, None) * edge
+    a[..., 0] = r - excess; a[..., 2] = b - excess
+    a[alpha == 0, :3] = 0
+    return Image.fromarray(a.astype(np.uint8), "RGBA")
+
 def save(im, name, maxside):
+    if im.mode == "RGBA": im = despill(im)
     w, h = im.size
     k = min(1.0, maxside / max(w, h))
     if k < 1: im = im.resize((max(1, round(w * k)), max(1, round(h * k))), Image.LANCZOS)
@@ -52,6 +67,7 @@ frame = Image.open(os.path.join(SRC, "machine", "machine_frame.png")).convert("R
 WIN = (110, 137, 965, 606)          # inner window of the 1094x697 frame
 border = frame.copy()
 border.paste((0, 0, 0, 0), WIN)
+border = despill(border)
 border.save(os.path.join(OUT, "machine_border.png"), optimize=True)
 cw = (WIN[2] - WIN[0]) / 5; ch = (WIN[3] - WIN[1]) / 3
 slot = frame.crop((WIN[0] + int(cw * 2), WIN[1] + int(ch), WIN[0] + int(cw * 3), WIN[1] + int(ch * 2)))

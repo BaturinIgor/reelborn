@@ -24,9 +24,15 @@ final class ReelView: SKNode {
     /// Size of the whole machine for a given cell width.
     static func frameSize(cols: Int, rows: Int, cellWidth cw: CGFloat) -> CGSize {
         let ch = cw * cellPx.height / cellPx.width
-        let bx = (border.l + border.r) / cellPx.width
-        let by = (border.t + border.b) / cellPx.height
-        return CGSize(width: cw * (CGFloat(cols) + bx), height: ch * (CGFloat(rows) + by))
+        let kb = borderScale(cols: cols, rows: rows, cellWidth: cw)
+        return CGSize(width: cw * CGFloat(cols) + (border.l + border.r) * kb,
+                      height: ch * CGFloat(rows) + (border.t + border.b) * kb)
+    }
+
+    /// Points per border texture pixel. The frame art is drawn for 5x3; a smaller reel gets a
+    /// proportionally thinner border so the 9-slice never has to shrink (corners would overlap).
+    static func borderScale(cols: Int, rows: Int, cellWidth cw: CGFloat) -> CGFloat {
+        cw / cellPx.width * min(1, CGFloat(cols) / 5, CGFloat(rows) / 3)
     }
 
     /// Largest cell width so the machine fits `box`.
@@ -46,9 +52,9 @@ final class ReelView: SKNode {
 
     private func build() {
         let b = Self.border
-        let k = cw / Self.cellPx.width                     // points per texture pixel
+        let k = Self.borderScale(cols: cols, rows: rows, cellWidth: cw)   // points per border pixel
         frameSize = Self.frameSize(cols: cols, rows: rows, cellWidth: cw)
-        let l = CGFloat(b.l) * k, r = CGFloat(b.r) * k, t = CGFloat(b.t) * (ch / Self.cellPx.height), bt = CGFloat(b.b) * (ch / Self.cellPx.height)
+        let l = CGFloat(b.l) * k, r = CGFloat(b.r) * k, t = CGFloat(b.t) * k, bt = CGFloat(b.b) * k
         window = CGRect(x: -frameSize.width / 2 + l, y: -frameSize.height / 2 + bt,
                         width: frameSize.width - l - r, height: frameSize.height - t - bt)
 
@@ -58,7 +64,7 @@ final class ReelView: SKNode {
         addChild(well)
 
         // Border: natural 5x3 size, centre stretched by scale (centerRect keeps the ornaments).
-        let base = Self.frameSize(cols: 5, rows: 3, cellWidth: cw)
+        let base = CGSize(width: Self.tex.width * k, height: Self.tex.height * k)
         let border = SKSpriteNode(texture: Art.tex("machine_border"), size: base)
         border.centerRect = CGRect(x: b.l / Self.tex.width, y: b.b / Self.tex.height,
                                    width: (Self.tex.width - b.l - b.r) / Self.tex.width,
