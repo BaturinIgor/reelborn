@@ -55,7 +55,10 @@ final class Director {
                 present(BattleScene()); return
             case .reward:
                 present(RewardScene()); return
-            case .rest: run.rest(heal: true)
+            case .rest: present(RestScene()); return
+            case .forge: present(ForgeScene()); return
+            case .shop: present(ShopScene()); return
+            case .treasure(let a, let g): present(TreasureScene(arcana: a, gold: g)); return
             case .event(let id):
                 present(EventScene(event: id)); return
             case .victory, .defeat: newRun()

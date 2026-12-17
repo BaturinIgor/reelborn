@@ -268,8 +268,7 @@ public struct RunState: Codable, Equatable {
     public mutating func rest(heal: Bool, upgrade instance: Int? = nil, trainAlly: Int? = nil) {
         guard screen == .rest else { return }
         if heal {
-            let pct = (omenLevel >= 3 ? 25 : 30) + bonus.restHealBonus
-            hp = min(maxHP, hp + maxHP * pct / 100)
+            hp = min(maxHP, hp + restHealAmount)
         } else if let id = instance, let k = bag.firstIndex(where: { $0.id == id }) {
             bag[k].level = 2
         } else if let a = trainAlly, allies.indices.contains(a) {
@@ -277,6 +276,9 @@ public struct RunState: Codable, Equatable {
         }
         leaveNode()
     }
+
+    /// HP the campfire's "rest" option restores.
+    public var restHealAmount: Int { maxHP * ((omenLevel >= 3 ? 25 : 30) + bonus.restHealBonus) / 100 }
 
     public var canExpandColumns: Bool { cols < Self.maxCols }
     public var canExpandRows: Bool { rows < Self.maxRows }
