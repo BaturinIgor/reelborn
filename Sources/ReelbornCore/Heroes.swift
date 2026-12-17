@@ -25,15 +25,15 @@ public enum Heroes {
     /// Balance knob used by reelsim's hero sweep.
     public static var hpOffset: [HeroID: Int] = [:]
     public static let all: [HeroDef] = [
-        HeroDef(id: .knight, maxHP: 72, startingBag: ["sword", "sword", "sword", "sword", "shield", "shield", "shield", "potion", "war_banner"],
+        HeroDef(id: .knight, maxHP: 62, startingBag: ["sword", "sword", "sword", "sword", "shield", "shield", "shield", "potion", "war_banner"],
                 startingGold: 60, ultimate: .oath, art: "knight"),
-        HeroDef(id: .witch, maxHP: 58, startingBag: ["fireball", "fireball", "fireball", "poison", "poison", "candle", "candle", "mushroom", "moon"],
+        HeroDef(id: .witch, maxHP: 65, startingBag: ["fireball", "fireball", "fireball", "poison", "poison", "candle", "candle", "mushroom", "moon"],
                 startingGold: 60, ultimate: .coven, art: "witch"),
-        HeroDef(id: .rogue, maxHP: 62, startingBag: ["dagger", "dagger", "dagger", "dagger", "clover", "horseshoe", "gold_nugget", "gold_nugget", "shield"],
+        HeroDef(id: .rogue, maxHP: 67, startingBag: ["dagger", "dagger", "dagger", "dagger", "clover", "horseshoe", "gold_nugget", "gold_nugget", "shield"],
                 startingGold: 90, ultimate: .allIn, art: "rogue"),
-        HeroDef(id: .necromancer, maxHP: 68, startingBag: ["bone", "bone", "bone", "bone", "skull", "skull", "spider_web", "mushroom", "candle"],
+        HeroDef(id: .necromancer, maxHP: 83, startingBag: ["bone", "bone", "bone", "bone", "skull", "skull", "spider_web", "mushroom", "tombstone"],
                 startingGold: 60, ultimate: .harvest, art: "necromancer"),
-        HeroDef(id: .alchemist, maxHP: 58, startingBag: ["potion", "potion", "bomb", "mortar", "ice_shard", "poison", "gold_nugget", "gold_nugget", "shield"],
+        HeroDef(id: .alchemist, maxHP: 48, startingBag: ["potion", "potion", "bomb", "mortar", "ice_shard", "poison", "gold_nugget", "gold_nugget", "shield"],
                 startingGold: 75, ultimate: .magnumOpus, art: "alchemist"),
     ]
     public static func hero(_ id: HeroID) -> HeroDef { all.first { $0.id == id }! }
