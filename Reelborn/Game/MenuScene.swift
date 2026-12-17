@@ -21,6 +21,8 @@ class MenuScene: SKScene, SafeScene {
     /// Subclasses: background art and title key.
     var backgroundArt: [String] { ["bg_menu"] }
     var titleKey: String { "" }
+    /// HP and gold in the top bar (off on title, meta and end screens).
+    var showsRunBar: Bool { true }
     func build() {}
 
     override func didMove(to view: SKView) {
@@ -53,6 +55,7 @@ class MenuScene: SKScene, SafeScene {
         let title = Theme.label(Loc.t(titleKey), size: 28 * u, font: Theme.title, color: Theme.gold)
         title.position = CGPoint(x: area.midX, y: y)
         stage.addChild(title)
+        guard showsRunBar else { build(); animateIn = false; return }
         let heart = Art.sprite("icon_heal", side: 26 * u)
         heart.position = CGPoint(x: area.minX + 16 * u, y: y)
         stage.addChild(heart)

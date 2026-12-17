@@ -178,6 +178,7 @@ final class TreasureScene: MenuScene {
                                             .rotate(toAngle: 0, duration: 0.1), .wait(forDuration: 1.0)])))
             let tip = Theme.label(Loc.t("treasure.tap"), size: 15 * u, font: Theme.title, color: Theme.cream, stroke: 3)
             tip.position = CGPoint(x: area.midX, y: area.minY + 22 * u)
+            tip.name = "tip"
             stage.addChild(tip)
             let b = ButtonNode(art: "btn_disabled", size: CGSize(width: side, height: side))
             b.alpha = 0.001
@@ -194,6 +195,7 @@ final class TreasureScene: MenuScene {
         opened = true
         locked = true
         buttons.forEach { $0.removeFromParent() }; buttons = []
+        stage.childNode(withName: "tip")?.removeFromParent()
         c.removeAllActions(); c.zRotation = 0
         c.texture = Art.tex("chest_open")
         Haptics.hit(1)

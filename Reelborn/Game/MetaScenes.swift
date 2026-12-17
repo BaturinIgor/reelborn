@@ -3,6 +3,7 @@ import ReelbornCore
 
 /// The hero's constellation: 10 stars joined by lines. Learned stars shine, the next one pulses.
 final class ConstellationScene: MenuScene {
+    override var showsRunBar: Bool { false }
     var hero: HeroID
     private var selected: String?
     init(hero: HeroID) { self.hero = hero; super.init(size: .zero) }
@@ -20,10 +21,6 @@ final class ConstellationScene: MenuScene {
     ]
 
     override func build() {
-        // Replace the HP/gold bar with stardust.
-        stage.children.filter { $0 is OutlinedLabel && ($0 as! OutlinedLabel).position.y > area.maxY - 30 * u && $0.position.x != area.midX
-            || (($0 as? SKSpriteNode)?.texture == Art.tex("icon_heal")) || (($0 as? SKSpriteNode)?.texture == Art.tex("vfx_coin")) }
-            .forEach { $0.removeFromParent() }
         let p = Store.profile
         let dust = Theme.label("\(p.stardust)", size: 18 * u, color: Theme.fate)
         dust.horizontalAlignmentMode = .left
@@ -129,6 +126,7 @@ final class ConstellationScene: MenuScene {
 
 /// Codex: everything met so far. Unseen entries are silhouettes. Tap one for details.
 final class CodexScene: MenuScene {
+    override var showsRunBar: Bool { false }
     enum Tab: Int { case symbols, enemies, arcana }
     private var tab = Tab.symbols
     private var detail: String?
@@ -136,8 +134,6 @@ final class CodexScene: MenuScene {
     override var titleKey: String { "codex.title" }
 
     override func build() {
-        stage.children.filter { (($0 as? SKSpriteNode)?.texture == Art.tex("icon_heal")) || (($0 as? SKSpriteNode)?.texture == Art.tex("vfx_coin"))
-            || ($0 is OutlinedLabel && $0.position.x != area.midX) }.forEach { $0.removeFromParent() }
         let p = Store.profile
         let tabs: [(Tab, String)] = [(.symbols, "codex.symbols"), (.enemies, "codex.enemies"), (.arcana, "codex.arcana")]
         for (i, (t, key)) in tabs.enumerated() {

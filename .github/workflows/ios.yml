@@ -61,6 +61,7 @@ jobs:
           TOKEN: ${{ github.token }}
         run: |
           mkdir -p /tmp/out; cd /tmp/out
+          find . -name "*.png" -exec sips -Z 1434 {} \; >/dev/null 2>&1 || true
           echo "${GITHUB_SHA} ${GITHUB_REF_NAME} $(date -u)" > commit.txt
           git init -q && git checkout -qb ci-ios
           git config user.name ci && git config user.email ci@users.noreply.github.com

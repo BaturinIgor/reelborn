@@ -3,13 +3,11 @@ import ReelbornCore
 
 /// Title screen: logo, Continue / New run, constellation, codex.
 final class HomeScene: MenuScene {
+    override var showsRunBar: Bool { false }
     override var backgroundArt: [String] { ["bg_menu"] }
     override var titleKey: String { "" }
 
     override func build() {
-        // No HP/gold bar on the title screen.
-        stage.children.filter { $0 is OutlinedLabel || ($0 as? SKSpriteNode)?.texture == Art.tex("icon_heal") || ($0 as? SKSpriteNode)?.texture == Art.tex("vfx_coin") }
-            .forEach { $0.removeFromParent() }
         let logo = Art.sprite("logo", width: min(area.width * 0.5, 420 * u))
         logo.position = CGPoint(x: area.midX, y: area.maxY - logo.size.height / 2 - 6 * u)
         logo.zPosition = 5
@@ -138,6 +136,7 @@ final class HeroSelectScene: MenuScene {
 
 /// End of a run: banner, numbers, stardust and anything newly unlocked.
 final class RunEndScene: MenuScene {
+    override var showsRunBar: Bool { false }
     let summary: RunSummary
     let earned: (stardust: Int, milestones: [Milestone], heroes: [HeroID])
     init(summary: RunSummary, earned: (stardust: Int, milestones: [Milestone], heroes: [HeroID])) {
