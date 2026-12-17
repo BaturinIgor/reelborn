@@ -22,6 +22,7 @@ jobs:
         run: |
           set -o pipefail
           swift run -c release reelsim 200 2>&1 | tee sim.txt
+          swift run -c release reelsim 80 sweep 2>&1 | tee sweep.txt
       - name: Publish logs to the ci-out branch
         if: always()
         shell: bash
@@ -29,7 +30,7 @@ jobs:
           TOKEN: ${{ github.token }}
         run: |
           mkdir -p /tmp/out
-          cp -f build.log test.log sim.txt /tmp/out/ 2>/dev/null || true
+          cp -f build.log test.log sim.txt sweep.txt /tmp/out/ 2>/dev/null || true
           echo "${GITHUB_SHA} ${GITHUB_REF_NAME} $(date -u)" > /tmp/out/commit.txt
           cd /tmp/out
           git init -q && git checkout -qb ci-out

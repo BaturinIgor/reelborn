@@ -1,4 +1,9 @@
 import ReelbornCore
+#if canImport(Glibc)
+import Glibc
+#else
+import Darwin
+#endif
 
 extension String {
     func padding(_ n: Int) -> String { count >= n ? self : self + String(repeating: " ", count: n - count) }
@@ -6,6 +11,26 @@ extension String {
 
 // Balance and run-length report. Usage: reelsim [runsPerHero]
 let runs = CommandLine.arguments.count > 1 ? Int(CommandLine.arguments[1]) ?? 200 : 200
+
+// Sweep mode: reelsim 120 sweep  → tries several enemy HP/damage scales at omen 0 and 10.
+if CommandLine.arguments.count > 2, CommandLine.arguments[2] == "sweep" {
+    print("hpScale dmgScale omen  win%  diedAct1  diedAct2  turns/run  bossTurns")
+    for (hp, dmg) in [(2.0, 1.2), (2.2, 1.3), (2.4, 1.4), (2.6, 1.5), (2.4, 1.6), (2.8, 1.4)] {
+        Balance.enemyHP = hp; Balance.enemyDamage = dmg; Balance.enemyBlock = hp * 0.8; Balance.enemyHeal = hp
+        for omen in [0, 10] {
+            var wins = 0, d1 = 0, d2 = 0, turns = 0, total = 0
+            for hero in HeroID.allCases { for i in 0..<runs {
+                var run = RunState(hero: hero, seed: UInt64(i * 7919 + omen * 104_729 + 17), omen: omen)
+                var rng = SeededRNG(seed: UInt64(i * 31 + 5))
+                Bot(skill: 0.8).playRun(&run, rng: &rng)
+                total += 1; turns += run.stats.turns
+                if run.screen == .victory { wins += 1 } else if run.act == 1 { d1 += 1 } else if run.act == 2 { d2 += 1 }
+            } }
+            print("\(hp)     \(dmg)      \(omen)    \(wins * 100 / total)%   \(d1 * 100 / total)%       \(d2 * 100 / total)%       \(turns / total)")
+        }
+    }
+    exit(0)
+}
 // Time model for a human: each turn (spin, hold, nudge, watch the combo) and each non-battle screen.
 let secondsPerTurn = 10.0
 let secondsPerNode = 22.0
