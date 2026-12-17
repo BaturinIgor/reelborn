@@ -9,7 +9,7 @@ let package = Package(
         .executable(name: "reelsim", targets: ["reelsim"]),
     ],
     targets: [
-        .target(name: "ReelbornCore"),
+        .target(name: "ReelbornCore", linkerSettings: [.linkedLibrary("m", .when(platforms: [.linux]))]),
         .executableTarget(name: "reelsim", dependencies: ["ReelbornCore"]),
         .testTarget(name: "ReelbornCoreTests", dependencies: ["ReelbornCore"]),
     ]
