@@ -15,8 +15,11 @@ let runs = CommandLine.arguments.count > 1 ? Int(CommandLine.arguments[1]) ?? 20
 // Sweep mode: reelsim 120 sweep  → tries several enemy HP/damage scales at omen 0 and 10.
 if CommandLine.arguments.count > 2, CommandLine.arguments[2] == "sweep" {
     print("hpScale dmgScale omen  win%  diedAct1  diedAct2  turns/run  bossTurns")
-    for (hp, dmg) in [(2.0, 1.2), (2.2, 1.3), (2.4, 1.4), (2.6, 1.5), (2.4, 1.6), (2.8, 1.4)] {
-        Balance.enemyHP = hp; Balance.enemyDamage = dmg; Balance.enemyBlock = hp * 0.8; Balance.enemyHeal = hp
+    let configs: [([Double], [Double])] = [
+        ([3.0, 2.6, 2.4], [1.0, 0.9, 0.85]), ([3.0, 2.6, 2.4], [1.1, 0.95, 0.9]), ([3.4, 2.9, 2.7], [1.0, 0.85, 0.8]),
+        ([3.4, 2.9, 2.7], [1.1, 0.95, 0.9]), ([2.8, 2.4, 2.2], [1.2, 1.0, 0.9]), ([3.8, 3.2, 3.0], [0.9, 0.8, 0.75])]
+    for (hp, dmg) in configs {
+        Balance.enemyHP = hp; Balance.enemyDamage = dmg
         for omen in [0, 10] {
             var wins = 0, d1 = 0, d2 = 0, turns = 0, total = 0
             for hero in HeroID.allCases { for i in 0..<runs {
