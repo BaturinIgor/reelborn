@@ -1,0 +1,38 @@
+name: Core tests
+on:
+  push:
+    branches-ignore: [ci-out]
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    container: swift:5.10
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build and test
+        shell: bash
+        run: |
+          set -o pipefail
+          swift build -c release 2>&1 | tee build.log
+          swift test 2>&1 | tee test.log
+      - name: Balance simulation
+        shell: bash
+        run: |
+          set -o pipefail
+          swift run -c release reelsim 200 2>&1 | tee sim.txt
+      - name: Publish logs to the ci-out branch
+        if: always()
+        shell: bash
+        env:
+          TOKEN: ${{ github.token }}
+        run: |
+          mkdir -p /tmp/out
+          cp -f build.log test.log sim.txt /tmp/out/ 2>/dev/null || true
+          echo "${GITHUB_SHA} ${GITHUB_REF_NAME} $(date -u)" > /tmp/out/commit.txt
+          cd /tmp/out
+          git init -q && git checkout -qb ci-out
+          git config user.name "ci" && git config user.email "ci@users.noreply.github.com"
+          git add -A && git commit -qm "CI ${GITHUB_SHA}"
+          git push -qf "https://x-access-token:${TOKEN}@github.com/${GITHUB_REPOSITORY}" ci-out

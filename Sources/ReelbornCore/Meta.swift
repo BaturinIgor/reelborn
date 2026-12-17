@@ -1,0 +1,180 @@
+/// One node of a hero's constellation (meta talents bought with stardust).
+public struct Talent: Codable, Equatable, Identifiable {
+    public var id: String
+    public var cost: Int
+    /// Talents unlock in order along the constellation; this one needs `requires` first.
+    public var requires: String?
+    public var bonus: RunStartBonus
+    public var art: String
+}
+
+public enum Constellation {
+    /// 10 stars per hero. Same shape for everyone; the hero-specific bits are the symbol and the ally.
+    public static func talents(for hero: HeroID) -> [Talent] {
+        let h = hero.rawValue
+        func t(_ n: Int, _ cost: Int, _ b: (inout RunStartBonus) -> Void) -> Talent {
+            var bonus = RunStartBonus(); b(&bonus)
+            return Talent(id: "\(h)_\(n)", cost: cost, requires: n == 1 ? nil : "\(h)_\(n - 1)", bonus: bonus, art: "talent_k_\(((n - 1) % 8) + 1)")
+        }
+        let sig: String = ["knight": "longsword", "witch": "candle", "rogue": "horseshoe", "necromancer": "skull", "alchemist": "emerald"][h]!
+        let ally: AllyID = ["knight": .swordsman, "witch": .battlemage, "rogue": .archer, "necromancer": .battlemage, "alchemist": .priestess][h]!
+        return [
+            t(1, 20) { $0.maxHP = 5 },
+            t(2, 30) { $0.gold = 40 },
+            t(3, 45) { $0.fate = 30 },
+            t(4, 60) { $0.extraSymbols = [sig] },
+            t(5, 80) { $0.maxHP = 8 },
+            t(6, 100) { $0.shopDiscount = 0.1 },
+            t(7, 130) { $0.restHealBonus = 10 },
+            t(8, 160) { $0.removeStarting = 1 },
+            t(9, 200) { $0.ally = ally },
+            t(10, 260) { $0.arcana = [.fool] },
+        ]
+    }
+}
+
+/// The 22 major arcana are the game's milestones: each one is a goal with a stardust prize.
+public enum Milestone: String, Codable, CaseIterable {
+    case fool, magician, highPriestess, empress, emperor, hierophant, lovers, chariot, strength, hermit, wheel
+    case justice, hangedMan, death, temperance, devil, tower, star, moon, sun, judgement, world
+
+    public var reward: Int { 25 + 10 * (Milestone.allCases.firstIndex(of: self) ?? 0) }
+    public var art: String { "milestone_\(rawValue)" }
+}
+
+public struct RunSummary: Codable, Equatable {
+    public var hero: HeroID
+    public var omen: Int
+    public var won: Bool
+    public var act: Int
+    public var floor: Int
+    public var stats: RunStats
+    public var allies: Int
+    public var finalHP: Int
+    public var daily: String?
+
+    public init(run: RunState, daily: String? = nil) {
+        hero = run.hero; omen = run.omenLevel; won = run.screen == .victory; act = run.act
+        floor = run.currentFloor; stats = run.stats; allies = run.allies.count; finalHP = run.hp; self.daily = daily
+    }
+
+    /// Stardust earned. Every run gives something, so a loss still moves the constellation.
+    public var stardust: Int {
+        let s = stats
+        let base = 2 * s.nodesVisited + 4 * s.elitesWon + 20 * s.bossesWon + (won ? 40 : 0)
+        return Int((Double(base) * (1 + 0.1 * Double(omen))).rounded())
+    }
+
+    public var score: Int {
+        stats.damage / 10 + 50 * stats.bossesWon + 15 * stats.elitesWon + 5 * stats.battlesWon + (won ? 500 : 0) + omen * 40
+    }
+}
+
+public struct Profile: Codable, Equatable {
+    public var stardust = 0
+    public var talents: Set<String> = []
+    public var unlockedHeroes: Set<HeroID> = [.knight]
+    /// Highest omen beaten per hero; the next one unlocks.
+    public var omenBeaten: [HeroID: Int] = [:]
+    public var milestones: Set<Milestone> = []
+    public var codexSymbols: Set<String> = []
+    public var codexEnemies: Set<String> = []
+    public var codexArcana: Set<ArcanaID> = []
+    public var runs = 0
+    public var wins = 0
+    public var totalKills = 0
+    public var totalUltimates = 0
+    public var winsByHero: Set<HeroID> = []
+    public var dailyBest: [String: Int] = [:]
+    public var bestScore = 0
+    public init() {}
+
+    public func maxOmen(for hero: HeroID) -> Int { min(20, (omenBeaten[hero] ?? -1) + 1) }
+
+    public func runBonus(for hero: HeroID) -> RunStartBonus {
+        var b = RunStartBonus()
+        for t in Constellation.talents(for: hero) where talents.contains(t.id) {
+            b.maxHP += t.bonus.maxHP; b.gold += t.bonus.gold; b.fate += t.bonus.fate
+            b.extraSymbols += t.bonus.extraSymbols; b.arcana += t.bonus.arcana
+            if let a = t.bonus.ally { b.ally = a }
+            b.shopDiscount += t.bonus.shopDiscount; b.restHealBonus += t.bonus.restHealBonus
+            b.removeStarting += t.bonus.removeStarting
+        }
+        return b
+    }
+
+    @discardableResult
+    public mutating func buy(talent id: String, hero: HeroID) -> Bool {
+        guard let t = Constellation.talents(for: hero).first(where: { $0.id == id }), !talents.contains(id),
+              stardust >= t.cost, t.requires.map { talents.contains($0) } ?? true else { return false }
+        stardust -= t.cost
+        talents.insert(id)
+        return true
+    }
+
+    /// Record a finished run. Returns what was newly earned so the UI can celebrate each one.
+    public mutating func record(_ s: RunSummary, arcanaSeen: [ArcanaID] = []) -> (stardust: Int, milestones: [Milestone], heroes: [HeroID]) {
+        runs += 1
+        if s.won { wins += 1; winsByHero.insert(s.hero); omenBeaten[s.hero] = max(omenBeaten[s.hero] ?? -1, s.omen) }
+        totalKills += s.stats.kills
+        totalUltimates += s.stats.ultimates
+        codexSymbols.formUnion(s.stats.symbolsOwned)
+        codexEnemies.formUnion(s.stats.enemiesMet)
+        codexArcana.formUnion(arcanaSeen)
+        bestScore = max(bestScore, s.score)
+        if let d = s.daily { dailyBest[d] = max(dailyBest[d] ?? 0, s.score) }
+
+        var newM: [Milestone] = []
+        func check(_ m: Milestone, _ ok: Bool) { if ok && !milestones.contains(m) { milestones.insert(m); newM.append(m) } }
+        check(.fool, true)
+        check(.magician, s.stats.combos >= 30)
+        check(.highPriestess, s.stats.evolutions >= 1)
+        check(.empress, codexSymbols.count >= 25)
+        check(.emperor, s.stats.elitesWon >= 3)
+        check(.hierophant, s.stats.bossesWon >= 1)
+        check(.lovers, s.allies >= 3)
+        check(.chariot, s.stats.oneTurnWins >= 1)
+        check(.strength, s.stats.biggestHit >= 100)
+        check(.hermit, s.stats.nodesVisited >= 20)
+        check(.wheel, runs >= 10)
+        check(.justice, s.stats.cursesRemoved >= 3)
+        check(.hangedMan, !s.won && s.act == 3)
+        check(.death, totalKills >= 300)
+        check(.temperance, s.won && s.finalHP <= 10)
+        check(.devil, codexEnemies.count >= 20)
+        check(.tower, totalUltimates >= 25)
+        check(.star, s.stats.combos >= 80)
+        check(.moon, s.stats.bossesWon >= 2)
+        check(.sun, s.won)
+        check(.judgement, s.won && s.omen >= 10)
+        check(.world, winsByHero.count >= HeroID.allCases.count)
+
+        var newH: [HeroID] = []
+        func unlock(_ h: HeroID, _ ok: Bool) { if ok && !unlockedHeroes.contains(h) { unlockedHeroes.insert(h); newH.append(h) } }
+        unlock(.witch, s.stats.bossesWon >= 1 || runs >= 3)
+        unlock(.rogue, s.stats.bossesWon >= 2 || runs >= 6)
+        unlock(.necromancer, wins >= 1 || runs >= 10)
+        unlock(.alchemist, wins >= 2 || runs >= 15)
+
+        let earned = s.stardust + newM.reduce(0) { $0 + $1.reward }
+        stardust += earned
+        return (earned, newM, newH)
+    }
+}
+
+/// Daily run: same seed, hero and omen for everyone that day.
+public struct DailyRun: Codable, Equatable {
+    public var key: String
+    public var seed: UInt64
+    public var hero: HeroID
+    public var omen: Int
+
+    public init(year: Int, month: Int, day: Int) {
+        func pad(_ v: Int) -> String { v < 10 ? "0\(v)" : "\(v)" }
+        key = "\(year)-\(pad(month))-\(pad(day))"
+        seed = SeededRNG.dailySeed(year: year, month: month, day: day)
+        var r = SeededRNG(seed: seed)
+        hero = HeroID.allCases[r.int(HeroID.allCases.count)]
+        omen = 2 + r.int(5)
+    }
+}

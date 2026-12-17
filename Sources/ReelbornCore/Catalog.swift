@@ -1,0 +1,116 @@
+/// All symbol definitions. Numbers are first-pass balance; `reelsim` checks them.
+public enum Catalog {
+    public static let symbols: [SymbolDef] = {
+        var s: [SymbolDef] = []
+        func add(_ d: SymbolDef) { s.append(d) }
+
+        // MARK: Weapons
+        add(.init("sword", tags: [.blade], rarity: .common, base: Effect(damage: 3),
+                  evolve: EvolveRule(partner: .tag(.fire), times: 3, into: "flame_sword")))
+        add(.init("longsword", family: "sword", tags: [.blade], rarity: .uncommon, base: Effect(damage: 5),
+                  hero: .knight))
+        add(.init("dagger", tags: [.blade], rarity: .common, base: Effect(damage: 2),
+                  rules: [.perNeighbor(.id("dagger"), Effect(damage: 2))]))
+        add(.init("spear", tags: [.blade], rarity: .common, base: Effect(damage: 2, aoe: 1),
+                  evolve: EvolveRule(partner: .tag(.lightning), times: 3, into: "thunder_spear")))
+        add(.init("mace", tags: [.blunt], rarity: .uncommon, base: Effect(damage: 4, weaken: 1), hero: .knight))
+        add(.init("gauntlet", tags: [.blunt], rarity: .uncommon, base: Effect(damage: 1),
+                  rules: [.buffNeighbors(.tag(.blade), Effect(damage: 1)), .buffNeighbors(.tag(.blunt), Effect(damage: 1))],
+                  hero: .knight))
+        add(.init("arrow", tags: [.arrow], rarity: .common, base: Effect(damage: 2),
+                  rules: [.perOnReel(.id("arrow"), Effect(damage: 1))]))
+        add(.init("feather", tags: [.arrow, .nature], rarity: .uncommon, base: Effect(fate: 1),
+                  rules: [.multiplyNeighbors(.tag(.arrow), 2)]))
+
+        // MARK: Defence
+        add(.init("shield", tags: [.shield], rarity: .common, base: Effect(block: 3),
+                  evolve: EvolveRule(partner: .id("lion_crest"), times: 3, into: "aegis")))
+        add(.init("tower_shield", family: "shield", tags: [.shield], rarity: .uncommon, base: Effect(block: 6), hero: .knight))
+        add(.init("great_helm", tags: [.shield], rarity: .uncommon, base: Effect(block: 2),
+                  rules: [.perNeighbor(.tag(.shield), Effect(block: 2))], hero: .knight))
+        add(.init("lion_crest", tags: [.holy, .banner], rarity: .rare, base: Effect(fate: 2),
+                  rules: [.buffNeighbors(.tag(.shield), Effect(block: 2)), .buffNeighbors(.tag(.blade), Effect(damage: 2))]))
+        add(.init("war_banner", tags: [.banner], rarity: .uncommon, base: Effect(fate: 1),
+                  rules: [.buffNeighbors(.any, Effect(damage: 1))]))
+        add(.init("war_horn", tags: [.banner], rarity: .rare, base: Effect(fate: 3),
+                  rules: [.multiplyNeighbors(.tag(.blade), 1.5), .extraHold]))
+
+        // MARK: Elements
+        add(.init("fireball", tags: [.fire], rarity: .common, base: Effect(damage: 2, burn: 2)))
+        add(.init("lightning", tags: [.lightning], rarity: .common, base: Effect(aoe: 2)))
+        add(.init("ice_shard", tags: [.ice], rarity: .common, base: Effect(damage: 1, weaken: 2)))
+        add(.init("poison", tags: [.poison], rarity: .common, base: Effect(poison: 3)))
+        add(.init("rune_stone", tags: [.rune], rarity: .uncommon, base: Effect(fate: 2),
+                  rules: [.multiplyNeighbors(.tag(.lightning), 2)]))
+        add(.init("candle", tags: [.fire, .holy], rarity: .common, base: Effect(heal: 1),
+                  rules: [.buffNeighbors(.tag(.fire), Effect(burn: 2))]))
+        add(.init("bomb", tags: [.explosive], rarity: .uncommon, base: Effect(aoe: 4),
+                  rules: [.perNeighbor(.tag(.fire), Effect(aoe: 4))]))
+
+        // MARK: Light & stars
+        add(.init("sun", tags: [.holy, .celestial], rarity: .uncommon, base: Effect(heal: 2),
+                  rules: [.perOnReel(.tag(.celestial), Effect(block: 1, heal: 1))]))
+        add(.init("moon", tags: [.celestial], rarity: .uncommon, base: Effect(fate: 3),
+                  rules: [.setOnReel(["sun", "star"], Effect(aoe: 6, fate: 10))]))
+        add(.init("star", tags: [.celestial, .luck], rarity: .uncommon, base: Effect(fate: 4),
+                  rules: [.perOnReel(.tag(.celestial), Effect(fate: 2))]))
+        add(.init("potion", tags: [.potion], rarity: .common, base: Effect(heal: 3)))
+
+        // MARK: Luck & riches
+        add(.init("clover", tags: [.luck, .nature], rarity: .uncommon, base: Effect(gold: 1),
+                  rules: [.multiplyNeighbors(.any, 1.5)]))
+        add(.init("horseshoe", tags: [.luck], rarity: .common, base: Effect(gold: 1, fate: 1),
+                  rules: [.perNeighbor(.tag(.luck), Effect(gold: 2))]))
+        add(.init("gold_nugget", tags: [.gold], rarity: .common, base: Effect(gold: 2)))
+        add(.init("ruby", tags: [.gem], rarity: .uncommon, base: Effect(gold: 2),
+                  rules: [.buffNeighbors(.tag(.fire), Effect(damage: 2)), .setOnReel(["ruby", "emerald", "sapphire"], Effect(gold: 10, fate: 5))]))
+        add(.init("emerald", tags: [.gem], rarity: .uncommon, base: Effect(gold: 2),
+                  rules: [.buffNeighbors(.tag(.poison), Effect(poison: 2))]))
+        add(.init("sapphire", tags: [.gem], rarity: .uncommon, base: Effect(gold: 2),
+                  rules: [.buffNeighbors(.tag(.ice), Effect(weaken: 2))]))
+        add(.init("crown", tags: [.gold, .holy], rarity: .rare, base: Effect(gold: 3),
+                  rules: [.perOnReel(.tag(.gem), Effect(damage: 2, gold: 2))]))
+        add(.init("key", tags: [.tool], rarity: .common, base: Effect(gold: 1),
+                  rules: [.cleanseNeighbors, .perNeighbor(.tag(.curse), Effect(gold: 3))]))
+        add(.init("eye", tags: [.rune], rarity: .uncommon, base: Effect(fate: 2),
+                  rules: [.cleanseNeighbors, .extraNudge]))
+        add(.init("hourglass", tags: [.tool, .rune], rarity: .rare, base: Effect(fate: 2),
+                  rules: [.extraHold, .extraNudge]))
+        add(.init("anvil", tags: [.tool], rarity: .uncommon, base: Effect(block: 1),
+                  rules: [.buffNeighbors(.tag(.blade), Effect(damage: 2)), .buffNeighbors(.tag(.blunt), Effect(damage: 2))]))
+
+        // MARK: Dark
+        add(.init("skull", tags: [.bone], rarity: .common, base: Effect(damage: 4, selfDamage: 1)))
+        add(.init("bone", tags: [.bone], rarity: .common, base: Effect(damage: 1),
+                  rules: [.perOnReel(.tag(.bone), Effect(damage: 1))]))
+        add(.init("mushroom", tags: [.nature, .poison], rarity: .common, base: Effect(heal: 1, poison: 1)))
+        add(.init("spider_web", tags: [.nature], rarity: .uncommon, base: Effect(weaken: 3),
+                  rules: [.perNeighbor(.tag(.poison), Effect(poison: 2))]))
+
+        // MARK: Special
+        add(.init("wild", tags: [.wild], rarity: .rare, base: Effect(fate: 2)))
+        add(.init("curse_chain", tags: [.curse], rarity: .common, base: .none, rules: [.silenceNeighbors]))
+        add(.init("curse_eye", tags: [.curse], rarity: .common, base: Effect(selfDamage: 3)))
+
+        // MARK: Evolved (art needed: prompts in the art list)
+        add(.init("flame_sword", family: "sword", tags: [.blade, .fire], rarity: .rare,
+                  base: Effect(damage: 6, burn: 3), evolvedOnly: true))
+        add(.init("thunder_spear", family: "spear", tags: [.blade, .lightning], rarity: .rare,
+                  base: Effect(damage: 3, aoe: 4), evolvedOnly: true))
+        add(.init("aegis", family: "shield", tags: [.shield, .holy], rarity: .rare,
+                  base: Effect(block: 9, heal: 1), evolvedOnly: true))
+        return s
+    }()
+
+    public static let byID: [String: SymbolDef] = Dictionary(uniqueKeysWithValues: symbols.map { ($0.id, $0) })
+
+    public static func symbol(_ id: String) -> SymbolDef {
+        guard let d = byID[id] else { preconditionFailure("unknown symbol \(id)") }
+        return d
+    }
+
+    /// Symbols that can show up in rewards and shops for this hero.
+    public static func rewardPool(for hero: HeroID) -> [SymbolDef] {
+        symbols.filter { !$0.isCurse && !$0.evolvedOnly && ($0.hero == nil || $0.hero == hero) }
+    }
+}
