@@ -54,7 +54,8 @@ public enum Catalog {
                   rules: [.setOnReel(["sun", "star"], Effect(aoe: 6, fate: 10))]))
         add(.init("star", tags: [.celestial, .luck], rarity: .uncommon, base: Effect(fate: 4),
                   rules: [.perOnReel(.tag(.celestial), Effect(fate: 2))]))
-        add(.init("potion", tags: [.potion], rarity: .common, base: Effect(heal: 3)))
+        add(.init("potion", tags: [.potion], rarity: .common, base: Effect(heal: 3),
+                  evolve: EvolveRule(partner: .tag(.gem), times: 3, into: "elixir")))
 
         // MARK: Luck & riches
         add(.init("clover", tags: [.luck, .nature], rarity: .uncommon, base: Effect(gold: 1),
@@ -87,6 +88,37 @@ public enum Catalog {
         add(.init("spider_web", tags: [.nature], rarity: .uncommon, base: Effect(weaken: 3),
                   rules: [.perNeighbor(.tag(.poison), Effect(poison: 2))]))
 
+        // MARK: Hero symbols (art: prompts 179–182 in reelborn-prompts-v1.md)
+        add(.init("cauldron", tags: [.potion, .poison], rarity: .uncommon, base: Effect(poison: 2),
+                  rules: [.buffNeighbors(.tag(.poison), Effect(poison: 2))], hero: .witch))
+        add(.init("black_cat", tags: [.luck, .nature], rarity: .uncommon, base: Effect(fate: 3),
+                  rules: [.perOnReel(.tag(.fire), Effect(damage: 1))], hero: .witch))
+        add(.init("voodoo_doll", tags: [.rune], rarity: .rare, base: Effect(weaken: 2),
+                  rules: [.cleanseNeighbors, .perOnReel(.tag(.curse), Effect(damage: 5))], hero: .witch))
+        add(.init("crystal_ball", tags: [.rune, .celestial], rarity: .rare, base: Effect(fate: 4),
+                  rules: [.extraNudge, .extraHold], hero: .witch))
+        add(.init("lockpick", tags: [.tool], rarity: .common, base: Effect(gold: 2), rules: [.extraNudge], hero: .rogue))
+        add(.init("smoke_bomb", tags: [.explosive], rarity: .uncommon, base: Effect(block: 4, weaken: 2), hero: .rogue))
+        add(.init("throwing_knives", family: "dagger", tags: [.blade], rarity: .uncommon, base: Effect(damage: 2),
+                  rules: [.perOnReel(.id("dagger"), Effect(damage: 1))], hero: .rogue))
+        add(.init("loaded_dice", tags: [.luck], rarity: .rare, base: Effect(gold: 3, fate: 3),
+                  rules: [.perNeighbor(.tag(.luck), Effect(gold: 2))], hero: .rogue))
+        add(.init("tombstone", tags: [.bone], rarity: .uncommon, base: Effect(block: 4),
+                  rules: [.perNeighbor(.tag(.bone), Effect(block: 2))], hero: .necromancer))
+        add(.init("soul_lantern", tags: [.bone, .holy], rarity: .uncommon, base: Effect(heal: 2),
+                  rules: [.perOnReel(.tag(.bone), Effect(fate: 1))], hero: .necromancer))
+        add(.init("raven", tags: [.nature, .bone], rarity: .common, base: Effect(damage: 2),
+                  rules: [.perNeighbor(.tag(.bone), Effect(damage: 2))], hero: .necromancer))
+        add(.init("bone_wand", tags: [.bone, .rune], rarity: .rare, base: Effect(aoe: 3),
+                  rules: [.buffNeighbors(.tag(.bone), Effect(damage: 2))], hero: .necromancer))
+        add(.init("mortar", tags: [.tool, .potion], rarity: .common, base: Effect(heal: 1),
+                  rules: [.buffNeighbors(.tag(.potion), Effect(heal: 2))], hero: .alchemist))
+        add(.init("fire_flask", tags: [.potion, .fire, .explosive], rarity: .uncommon, base: Effect(aoe: 3, burn: 2), hero: .alchemist))
+        add(.init("philter", tags: [.potion, .gem], rarity: .uncommon, base: Effect(gold: 3),
+                  rules: [.perNeighbor(.tag(.gem), Effect(gold: 2))], hero: .alchemist))
+        add(.init("transmutation_circle", tags: [.rune, .gold], rarity: .rare, base: Effect(fate: 3),
+                  rules: [.multiplyNeighbors(.tag(.potion), 1.5)], hero: .alchemist))
+
         // MARK: Special
         add(.init("wild", tags: [.wild], rarity: .rare, base: Effect(fate: 2)))
         add(.init("curse_chain", tags: [.curse], rarity: .common, base: .none, rules: [.silenceNeighbors]))
@@ -99,6 +131,8 @@ public enum Catalog {
                   base: Effect(damage: 3, aoe: 4), evolvedOnly: true))
         add(.init("aegis", family: "shield", tags: [.shield, .holy], rarity: .rare,
                   base: Effect(block: 9, heal: 1), evolvedOnly: true))
+        add(.init("elixir", family: "potion", tags: [.potion, .gem, .holy], rarity: .rare,
+                  base: Effect(heal: 7, gold: 3), evolvedOnly: true))
         return s
     }()
 
