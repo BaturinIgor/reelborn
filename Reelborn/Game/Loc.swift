@@ -9,7 +9,7 @@ enum Loc {
     }()
 
     static func t(_ key: String, _ args: CVarArg...) -> String {
-        let s = table[lang]?[key] ?? table["en"]?[key] ?? key
+        let s = table[lang]?[key] ?? Names.table[lang]?[key] ?? table["en"]?[key] ?? Names.table["en"]?[key] ?? key
         return args.isEmpty ? s : String(format: s, arguments: args)
     }
 

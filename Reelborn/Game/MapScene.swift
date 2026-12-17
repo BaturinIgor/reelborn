@@ -144,7 +144,7 @@ final class MapScene: SKScene {
         guard !busy, let p = touches.first?.location(in: self) else { return }
         let hit = nodeSprites.filter { avail($0.key) && hypot($0.value.position.x - p.x, $0.value.position.y - p.y) < 34 * u }
             .min { hypot($0.value.position.x - p.x, $0.value.position.y - p.y) < hypot($1.value.position.x - p.x, $1.value.position.y - p.y) }
-        guard let (id, s) = hit else { return }
+        guard let id = hit?.key, let s = hit?.value else { return }
         busy = true
         Haptics.tap()
         s.removeAllActions()

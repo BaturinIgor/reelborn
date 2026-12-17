@@ -48,8 +48,8 @@ enum Theme {
 /// (Attributed text with a stroke renders clipped on iOS 18+, so plain labels are stacked instead.)
 final class OutlinedLabel: SKLabelNode {
     private var copies: [SKLabelNode] = []
-    private var width: CGFloat = 0
-    private var color: UIColor = Theme.ink
+    private var outlineWidth: CGFloat = 0
+    private var outlineColor: UIColor = Theme.ink
 
     override var text: String? { didSet { sync() } }
     override var fontName: String? { didSet { sync() } }
@@ -58,7 +58,7 @@ final class OutlinedLabel: SKLabelNode {
     override var verticalAlignmentMode: SKLabelVerticalAlignmentMode { didSet { sync() } }
 
     func outline(width: CGFloat, color: UIColor) {
-        self.width = width; self.color = color
+        outlineWidth = width; outlineColor = color
         if copies.isEmpty {
             for _ in 0..<8 { let c = SKLabelNode(); c.zPosition = -0.1; copies.append(c); addChild(c) }
         }
@@ -68,11 +68,11 @@ final class OutlinedLabel: SKLabelNode {
     private func sync() {
         for (i, c) in copies.enumerated() {
             let a = CGFloat(i) * .pi / 4
-            c.text = text; c.fontName = fontName; c.fontSize = fontSize; c.fontColor = color
+            c.text = text; c.fontName = fontName; c.fontSize = fontSize; c.fontColor = outlineColor
             c.horizontalAlignmentMode = horizontalAlignmentMode
             c.verticalAlignmentMode = verticalAlignmentMode
-            c.position = CGPoint(x: cos(a) * width, y: sin(a) * width)
-            c.isHidden = width <= 0
+            c.position = CGPoint(x: cos(a) * outlineWidth, y: sin(a) * outlineWidth)
+            c.isHidden = outlineWidth <= 0
         }
     }
 }

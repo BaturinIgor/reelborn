@@ -35,6 +35,7 @@ final class Director {
         guard let v = view else { return }
         if let s = v.scene as? BattleScene { s.size = v.bounds.size; s.safe = v.safeAreaInsets; s.layout() }
         if let s = v.scene as? MapScene { s.safe = v.safeAreaInsets; s.size = v.bounds.size; s.layout() }
+        if let s = v.scene as? RewardScene { s.safe = v.safeAreaInsets; s.size = v.bounds.size; s.layout() }
     }
 
     /// Shows the scene for the run's current screen. Screens that have no scene yet
@@ -51,7 +52,8 @@ final class Director {
                 return
             case .battle:
                 present(BattleScene()); return
-            case .reward: run.takeReward(symbol: run.reward?.symbols.first)
+            case .reward:
+                present(RewardScene()); return
             case .rest: run.rest(heal: true)
             case .event(let id):
                 let before = run.screen
@@ -98,6 +100,7 @@ final class Director {
         scene.scaleMode = .resizeFill
         if let b = scene as? BattleScene { b.safe = v.safeAreaInsets }
         if let m = scene as? MapScene { m.safe = v.safeAreaInsets }
+        if let m = scene as? RewardScene { m.safe = v.safeAreaInsets }
         if v.scene == nil { v.presentScene(scene) }
         else { v.presentScene(scene, transition: .crossFade(withDuration: 0.45)) }
     }
