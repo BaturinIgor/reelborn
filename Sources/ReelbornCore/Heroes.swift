@@ -22,6 +22,8 @@ public enum UltimateKind: String, Codable {
 }
 
 public enum Heroes {
+    /// Balance knob used by reelsim's hero sweep.
+    public static var hpOffset: [HeroID: Int] = [:]
     public static let all: [HeroDef] = [
         HeroDef(id: .knight, maxHP: 72, startingBag: ["sword", "sword", "sword", "sword", "shield", "shield", "shield", "potion", "war_banner"],
                 startingGold: 60, ultimate: .oath, art: "knight"),

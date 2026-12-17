@@ -107,7 +107,7 @@ public struct RunState: Codable, Equatable {
         var mapRNG = r.fork()
         self.map = ActMap.generate(act: 1, rng: &mapRNG)
         self.rng = r
-        maxHP = h.maxHP + bonus.maxHP - (omen >= 7 ? 5 : 0)
+        maxHP = h.maxHP + (Heroes.hpOffset[hero] ?? 0) + bonus.maxHP - (omen >= 7 ? 5 : 0)
         hp = maxHP
         gold = h.startingGold + bonus.gold
         fate = bonus.fate

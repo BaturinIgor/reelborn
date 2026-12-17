@@ -12,6 +12,28 @@ extension String {
 // Balance and run-length report. Usage: reelsim [runsPerHero]
 let runs = CommandLine.arguments.count > 1 ? Int(CommandLine.arguments[1]) ?? 200 : 200
 
+// Hero mode: reelsim 150 heroes → win% per hero for several max-HP offsets at omen 0.
+if CommandLine.arguments.count > 2, CommandLine.arguments[2] == "heroes" {
+    print("hero         " + [-15, -10, -5, 0, 5, 10, 15].map { "\($0)".padding(6) }.joined())
+    for hero in HeroID.allCases {
+        var line = hero.rawValue.padding(13)
+        for off in [-15, -10, -5, 0, 5, 10, 15] {
+            Heroes.hpOffset = [hero: off]
+            var wins = 0
+            for i in 0..<runs {
+                var run = RunState(hero: hero, seed: UInt64(i * 7919 + 17), omen: 0)
+                var rng = SeededRNG(seed: UInt64(i * 31 + 5))
+                Bot(skill: 0.8).playRun(&run, rng: &rng)
+                if run.screen == .victory { wins += 1 }
+            }
+            line += "\(wins * 100 / runs)%".padding(6)
+        }
+        print(line)
+    }
+    Heroes.hpOffset = [:]
+    exit(0)
+}
+
 // Sweep mode: reelsim 120 sweep  → tries several enemy HP/damage scales at omen 0 and 10.
 if CommandLine.arguments.count > 2, CommandLine.arguments[2] == "sweep" {
     print("hpScale dmgScale omen  win%  diedAct1  diedAct2  turns/run  bossTurns")
