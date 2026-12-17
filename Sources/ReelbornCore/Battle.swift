@@ -1,0 +1,418 @@
+public struct EnemyState: Codable, Equatable, Identifiable {
+    public var id: Int
+    public var defID: String
+    public var hp: Int
+    public var maxHP: Int
+    public var block = 0
+    public var poison = 0
+    public var burn = 0
+    public var weaken = 0
+    public var strength = 0
+    public var step = 0
+    public var inPhase2 = false
+    public var intent: Intent
+
+    public var isAlive: Bool { hp > 0 }
+    public var def: EnemyDef { Bestiary.enemy(defID) }
+}
+
+/// Everything the UI needs to animate one commit, in order. This is where the dopamine is timed.
+public enum BattleEvent: Codable, Equatable {
+    case combo(Combo)
+    case setBonus(String)
+    case hit(enemy: Int, amount: Int, blocked: Int, aoe: Bool)
+    case statusApplied(enemy: Int, poison: Int, burn: Int, weaken: Int)
+    case playerGain(block: Int, heal: Int, gold: Int, fate: Int)
+    case selfHurt(Int)
+    case allyAct(AllyID, twice: Bool)
+    case evolved(instance: Int, into: String)
+    case burnTick(enemy: Int, amount: Int)
+    case poisonTick(enemy: Int, amount: Int)
+    case enemyDied(Int)
+    case enemyAttack(enemy: Int, amount: Int, blocked: Int)
+    case enemyBlock(enemy: Int, amount: Int)
+    case enemyBuff(enemy: Int, amount: Int)
+    case enemyHeal(enemy: Int, amount: Int)
+    case cursesAdded(Int)
+    case hexed(Int)
+    case summoned(Int)
+    case fateDrained(Int)
+    case phase2(enemy: Int)
+    case ultimate(UltimateKind)
+    case overkill(Int)
+}
+
+/// Global tuning knobs, set from `reelsim` runs (target: normal fights 3–5 turns, bosses 8–12).
+public enum Balance {
+    /// Index = act - 1. Later acts already have bigger base numbers, so their scale is lower.
+    public static var enemyHP = [3.8, 3.1, 3.2]
+    public static var enemyDamage = [0.9, 0.75, 0.9]
+    public static func hp(_ act: Int) -> Double { enemyHP[max(0, min(2, act - 1))] }
+    public static func damage(_ act: Int) -> Double { enemyDamage[max(0, min(2, act - 1))] }
+    public static func block(_ act: Int) -> Double { hp(act) * 0.8 }
+    public static func heal(_ act: Int) -> Double { hp(act) }
+}
+
+public enum BattlePhase: String, Codable { case player, won, lost }
+
+/// Difficulty modifiers from the chosen omen level (0–20).
+public struct OmenModifiers: Codable, Equatable {
+    public var enemyHP: Double = 1
+    public var enemyDamage: Double = 1
+    public var eliteHP: Double = 1
+    public var bossHP: Double = 1
+    public init() {}
+    public init(level: Int) {
+        enemyHP = 1 + 0.02 * Double(level)
+        enemyDamage = 1 + 0.02 * Double(level)
+        if level >= 2 { eliteHP = 1.10 }
+        if level >= 4 { bossHP = 1.10 }
+        if level >= 8 { enemyDamage += 0.10 }
+        if level >= 12 { eliteHP += 0.10 }
+        if level >= 16 { bossHP += 0.15 }
+    }
+}
+
+public struct Battle: Codable, Equatable {
+    public var hero: HeroID
+    public var reel: Reel
+    /// Run bag plus temporary curses for this battle.
+    public var bag: [SymbolInstance]
+    public var enemies: [EnemyState]
+    public var hp: Int
+    public var maxHP: Int
+    public var block = 0
+    public var fate: Int
+    public var goldGained = 0
+    public var turn = 0
+    public var respinsLeft = 0
+    public var nudgesLeft = 0
+    public var held: Set<Int> = []
+    public var phase: BattlePhase = .player
+    public var target = 0
+    public var arcana: Set<ArcanaID>
+    public var allies: [AllyInstance]
+    public var omen: OmenModifiers
+    public var pendingHex = 0
+    public var ultArmed: UltimateKind?
+    public var evolvedInto: [Int: String] = [:]
+    public var evolveProgress: [Int: Int] = [:]
+    public var events: [BattleEvent] = []
+    public var damageDealt = 0
+    public var biggestHit = 0
+    public var combosMade = 0
+    public var ultimatesUsed = 0
+    public var rng: SeededRNG
+    var nextEnemyID = 0
+    var nextInstanceID: Int
+
+    public static let fateMax = 100
+
+    public init(hero: HeroID, bag: [SymbolInstance], encounter: Encounter, hp: Int, maxHP: Int, fate: Int,
+                cols: Int, rows: Int, arcana: Set<ArcanaID>, allies: [AllyInstance], omen: OmenModifiers, rng: SeededRNG) {
+        self.hero = hero; self.bag = bag; self.hp = hp; self.maxHP = maxHP; self.fate = fate
+        self.reel = Reel(cols: cols, rows: rows); self.arcana = arcana; self.allies = allies; self.omen = omen; self.rng = rng
+        self.enemies = []
+        nextInstanceID = (bag.map(\.id).max() ?? 0) + 10_000
+        for id in encounter.enemies { addEnemy(id) }
+        target = enemies.first?.id ?? 0
+        for i in bag where Catalog.symbol(i.defID).evolve != nil { evolveProgress[i.id] = i.evolveProgress }
+        startTurn()
+    }
+
+    // MARK: Queries
+
+    public var ultReady: Bool { fate >= Self.fateMax && ultArmed == nil }
+    public var aliveEnemies: [EnemyState] { enemies.filter(\.isAlive) }
+    public var heroDef: HeroDef { Heroes.hero(hero) }
+
+    public func modifiers() -> ResolveModifiers {
+        var m = ResolveModifiers()
+        if arcana.contains(.magician) { m.lineBonus += 1 }
+        if arcana.contains(.empress) { m.tagMultiplier[.nature] = 1.5; m.tagMultiplier[.potion] = 1.5 }
+        if arcana.contains(.emperor) { m.tagMultiplier[.shield] = 1.5 }
+        if arcana.contains(.chariot) { m.tagMultiplier[.blade] = (m.tagMultiplier[.blade] ?? 1) * 1.3 }
+        if arcana.contains(.strength) { m.tagFlat[.blade] = Effect(damage: 1); m.tagFlat[.blunt] = Effect(damage: 1) }
+        if arcana.contains(.hermit), bag.filter({ !$0.temporary }).count <= 12 { m.globalMultiplier *= 1.25 }
+        if arcana.contains(.tower) { m.tagMultiplier[.explosive] = 2 }
+        if arcana.contains(.star) { m.fateMultiplier = 1.5 }
+        switch ultArmed {
+        case .coven?: m.tagMultiplier[.fire] = (m.tagMultiplier[.fire] ?? 1) * 3; m.tagMultiplier[.poison] = (m.tagMultiplier[.poison] ?? 1) * 3
+        case .harvest?: m.tagMultiplier[.bone] = (m.tagMultiplier[.bone] ?? 1) * 3
+        case .magnumOpus?: m.globalMultiplier *= 1.5
+        default: break
+        }
+        return m
+    }
+
+    /// What the current reel would do if committed now (the UI shows this live while the player holds/nudges).
+    public var preview: SpinResult { Resolver.resolve(reel, mods: modifiers()) }
+
+    // MARK: Player actions
+
+    public mutating func toggleHold(_ col: Int) {
+        guard phase == .player, col >= 0, col < reel.cols else { return }
+        if held.contains(col) { held.remove(col) } else if held.count < reel.cols - 1 { held.insert(col) }
+    }
+
+    /// Respin every column that is not held.
+    @discardableResult
+    public mutating func respin() -> Bool {
+        guard phase == .player, respinsLeft > 0 else { return false }
+        respinsLeft -= 1
+        reel.spin(columns: (0..<reel.cols).filter { !held.contains($0) }, bag: bag, rng: &rng)
+        applyHex()
+        return true
+    }
+
+    @discardableResult
+    public mutating func nudge(col: Int, up: Bool) -> Bool {
+        guard phase == .player, nudgesLeft > 0, reel.nudge(col: col, up: up) else { return false }
+        nudgesLeft -= 1
+        return true
+    }
+
+    public mutating func setTarget(_ enemyID: Int) {
+        if enemies.contains(where: { $0.id == enemyID && $0.isAlive }) { target = enemyID }
+    }
+
+    /// Spend a full Fate meter. Some ultimates change the reel right away so the player sees it.
+    @discardableResult
+    public mutating func armUltimate() -> Bool {
+        guard phase == .player, ultReady else { return false }
+        fate = 0
+        ultimatesUsed += 1
+        let kind = heroDef.ultimate
+        ultArmed = kind
+        events = [.ultimate(kind)]
+        switch kind {
+        case .allIn:
+            var tries = 0
+            while Resolver.resolve(reel, mods: modifiers()).combos.isEmpty && tries < 5 {
+                reel.spin(columns: (0..<reel.cols).filter { !held.contains($0) }, bag: bag.filter { !Catalog.symbol($0.defID).isCurse }, rng: &rng)
+                tries += 1
+            }
+        case .magnumOpus:
+            for c in reel.cells where Catalog.symbol(reel.at(c).defID).isCurse {
+                nextInstanceID += 1
+                reel.replace(c, with: SymbolInstance(id: nextInstanceID, defID: "potion", temporary: true))
+            }
+        default: break
+        }
+        return true
+    }
+
+    /// Lock in the reel: the symbols fire, allies act, then enemies act.
+    public mutating func commit() {
+        guard phase == .player else { return }
+        events = []
+        let result = preview
+        var total = result.total
+        switch ultArmed {
+        case .oath?: total.damage *= 2; total.aoe *= 2; total.block += 20
+        case .allIn?: total.gold *= 3
+        default: break
+        }
+        for combo in result.combos { events.append(.combo(combo)) }
+        for s in result.setsFired { events.append(.setBonus(s)) }
+        combosMade += result.combos.count
+
+        // Player side.
+        let selfHurt = arcana.contains(.justice) ? 0 : total.selfDamage
+        if selfHurt > 0 { hp -= selfHurt; events.append(.selfHurt(selfHurt)) }
+        block += total.block
+        let healed = min(maxHP - hp, total.heal)
+        hp += max(0, healed)
+        goldGained += total.gold
+        fate = min(Self.fateMax, fate + total.fate)
+        events.append(.playerGain(block: total.block, heal: max(0, healed), gold: total.gold, fate: total.fate))
+
+        // Damage.
+        let before = damageDealt
+        if total.damage > 0 { hitTarget(total.damage) }
+        if total.aoe > 0 { hitAll(total.aoe) }
+        applyStatus(poison: total.poison, burn: total.burn, weaken: total.weaken)
+
+        // Squad.
+        var comboTags = Set<Tag>()
+        for combo in result.combos { for c in combo.cells { comboTags.formUnion(Catalog.symbol(reel.at(c).defID).tags) } }
+        for a in allies where !aliveEnemies.isEmpty {
+            let e = a.id.effect(level: a.level)
+            let twice = comboTags.contains(a.id.comboTag)
+            events.append(.allyAct(a.id, twice: twice))
+            for _ in 0..<(twice ? 2 : 1) {
+                if e.damage > 0 { hitTarget(e.damage) }
+                if e.aoe > 0 { hitAll(e.aoe) }
+                block += e.block
+                let h = min(maxHP - hp, e.heal); hp += max(0, h)
+                applyStatus(poison: e.poison, burn: e.burn, weaken: e.weaken)
+            }
+        }
+        if ultArmed == .harvest { let h = min(maxHP - hp, (damageDealt - before) / 2); hp += max(0, h) }
+        biggestHit = max(biggestHit, damageDealt - before)
+        if arcana.contains(.priestess) { hp = min(maxHP, hp + 2) }
+
+        // Evolution.
+        for id in result.evolveTicks {
+            guard let inst = bag.first(where: { $0.id == id }), let ev = Catalog.symbol(inst.defID).evolve else { continue }
+            let p = (evolveProgress[id] ?? 0) + 1
+            if p >= ev.times {
+                evolveProgress[id] = 0
+                evolvedInto[id] = ev.into
+                if let k = bag.firstIndex(where: { $0.id == id }) { bag[k].defID = ev.into; bag[k].evolveProgress = 0 }
+                events.append(.evolved(instance: id, into: ev.into))
+            } else { evolveProgress[id] = p }
+        }
+
+        // Burn ticks at the end of the player's turn.
+        for k in enemies.indices where enemies[k].isAlive && enemies[k].burn > 0 {
+            let b = enemies[k].burn
+            enemies[k].hp -= b; damageDealt += b
+            enemies[k].burn = b / 2
+            events.append(.burnTick(enemy: enemies[k].id, amount: b))
+            if !enemies[k].isAlive { events.append(.enemyDied(enemies[k].id)) }
+        }
+        ultArmed = nil
+        pendingHex = 0
+        if hp <= 0 { phase = .lost; return }
+        if aliveEnemies.isEmpty { phase = .won; return }
+        enemyTurn()
+        if hp <= 0 { hp = 0; phase = .lost; return }
+        if aliveEnemies.isEmpty { phase = .won; return }
+        startTurn()
+    }
+
+    // MARK: Internals
+
+    mutating func startTurn() {
+        turn += 1
+        block = (turn == 1 && arcana.contains(.emperor)) ? 10 : 0
+        held = []
+        respinsLeft = 1 + (arcana.contains(.fool) ? 1 : 0)
+        nudgesLeft = 1 + (arcana.contains(.wheel) ? 1 : 0)
+        reel.spinAll(bag: bag, rng: &rng)
+        applyHex()
+        let p = preview
+        respinsLeft += p.extraHolds
+        nudgesLeft += p.extraNudges
+        if !enemies.contains(where: { $0.id == target && $0.isAlive }) { target = aliveEnemies.first?.id ?? 0 }
+    }
+
+    mutating func applyHex() {
+        guard pendingHex > 0 else { return }
+        let free = reel.cells.filter { !held.contains($0.col) && !Catalog.symbol(reel.at($0).defID).isCurse }
+        for c in rng.shuffled(free).prefix(pendingHex) {
+            nextInstanceID += 1
+            reel.replace(c, with: SymbolInstance(id: nextInstanceID, defID: rng.chance(0.5) ? "curse_chain" : "curse_eye", temporary: true))
+        }
+    }
+
+    mutating func addEnemy(_ id: String) {
+        let d = Bestiary.enemy(id)
+        let tierMult: Double = d.tier == .boss ? omen.bossHP : d.tier == .elite ? omen.eliteHP : 1
+        let hp = Int((Double(rng.int(in: d.hp)) * Balance.hp(d.act) * omen.enemyHP * tierMult).rounded())
+        nextEnemyID += 1
+        let intent = Self.intent(d, step: 0, phase2: false)
+        enemies.append(EnemyState(id: nextEnemyID, defID: id, hp: hp, maxHP: hp, intent: intent))
+    }
+
+    static func scaled(_ v: Int, _ k: Double) -> Int { Int((Double(v) * k).rounded()) }
+
+    static func intent(_ d: EnemyDef, step: Int, phase2: Bool) -> Intent {
+        if phase2, !d.phase2.isEmpty { return d.phase2[step % d.phase2.count] }
+        if step < d.opening.count { return d.opening[step] }
+        return d.pattern[(step - d.opening.count) % d.pattern.count]
+    }
+
+    mutating func hitTarget(_ amount: Int) {
+        if !enemies.contains(where: { $0.id == target && $0.isAlive }) { target = aliveEnemies.first?.id ?? 0 }
+        guard let k = enemies.firstIndex(where: { $0.id == target && $0.isAlive }) else { return }
+        hit(k, amount, aoe: false)
+    }
+
+    mutating func hitAll(_ amount: Int) {
+        for k in enemies.indices where enemies[k].isAlive { hit(k, amount, aoe: true) }
+    }
+
+    mutating func hit(_ k: Int, _ amount: Int, aoe: Bool) {
+        let blocked = min(enemies[k].block, amount)
+        enemies[k].block -= blocked
+        let dealt = amount - blocked
+        let overkill = max(0, dealt - enemies[k].hp)
+        enemies[k].hp -= dealt
+        damageDealt += dealt - overkill
+        events.append(.hit(enemy: enemies[k].id, amount: dealt, blocked: blocked, aoe: aoe))
+        if !enemies[k].isAlive {
+            events.append(.enemyDied(enemies[k].id))
+            if overkill >= 10 { events.append(.overkill(overkill)) }
+        }
+    }
+
+    mutating func applyStatus(poison: Int, burn: Int, weaken: Int) {
+        guard poison + burn + weaken > 0 else { return }
+        if !enemies.contains(where: { $0.id == target && $0.isAlive }) { target = aliveEnemies.first?.id ?? 0 }
+        guard let k = enemies.firstIndex(where: { $0.id == target && $0.isAlive }) else { return }
+        enemies[k].poison += poison; enemies[k].burn += burn; enemies[k].weaken += weaken
+        events.append(.statusApplied(enemy: enemies[k].id, poison: poison, burn: burn, weaken: weaken))
+    }
+
+    mutating func damagePlayer(_ raw: Int, from enemy: Int) {
+        let act = enemies.first { $0.id == enemy }?.def.act ?? 1
+        let amount = max(0, Int((Double(raw) * Balance.damage(act) * omen.enemyDamage).rounded()))
+        let blocked = min(block, amount)
+        block -= blocked
+        hp -= amount - blocked
+        events.append(.enemyAttack(enemy: enemy, amount: amount - blocked, blocked: blocked))
+    }
+
+    mutating func enemyTurn() {
+        var k = 0
+        while k < enemies.count {
+            defer { k += 1 }
+            guard enemies[k].isAlive else { continue }
+            enemies[k].block = 0
+            if enemies[k].poison > 0 {
+                let p = enemies[k].poison
+                enemies[k].hp -= p; damageDealt += p; enemies[k].poison -= 1
+                events.append(.poisonTick(enemy: enemies[k].id, amount: p))
+                if !enemies[k].isAlive { events.append(.enemyDied(enemies[k].id)); continue }
+            }
+            let e = enemies[k]
+            let it = e.intent
+            switch it.kind {
+            case .attack, .attackBlock:
+                var weak = e.weaken
+                for _ in 0..<max(1, it.times) {
+                    let dmg = max(0, it.value + e.strength - weak); weak = 0
+                    damagePlayer(dmg, from: e.id)
+                    if hp <= 0 { break }
+                }
+                enemies[k].weaken = 0
+                if it.kind == .attackBlock { let v = Self.scaled(it.value, Balance.block(e.def.act)); enemies[k].block += v; events.append(.enemyBlock(enemy: e.id, amount: v)) }
+            case .block: let v = Self.scaled(it.value, Balance.block(e.def.act)); enemies[k].block += v; events.append(.enemyBlock(enemy: e.id, amount: v))
+            case .buff: enemies[k].strength += it.value; events.append(.enemyBuff(enemy: e.id, amount: it.value))
+            case .heal:
+                let h = min(e.maxHP - e.hp, Self.scaled(it.value, Balance.heal(e.def.act))); enemies[k].hp += h; events.append(.enemyHeal(enemy: e.id, amount: h))
+            case .curse:
+                for i in 0..<it.value {
+                    nextInstanceID += 1
+                    bag.append(SymbolInstance(id: nextInstanceID, defID: i % 2 == 0 ? "curse_chain" : "curse_eye", temporary: true))
+                }
+                events.append(.cursesAdded(it.value))
+            case .hex: pendingHex += it.value; events.append(.hexed(it.value))
+            case .drain: let d = min(fate, it.value); fate -= d; events.append(.fateDrained(d))
+            case .summon:
+                if aliveEnemies.count < 4, let s = it.summon { addEnemy(s); events.append(.summoned(nextEnemyID)) }
+            }
+            if hp <= 0 { return }
+            // Next intent (bosses enter phase 2 below half HP).
+            let d = enemies[k].def
+            if !enemies[k].inPhase2, !d.phase2.isEmpty, enemies[k].hp * 2 < enemies[k].maxHP {
+                enemies[k].inPhase2 = true; enemies[k].step = 0
+                events.append(.phase2(enemy: enemies[k].id))
+            } else { enemies[k].step += 1 }
+            enemies[k].intent = Self.intent(d, step: enemies[k].step, phase2: enemies[k].inPhase2)
+        }
+        // A hex lands on every spin of the next turn (respins too), then wears off at commit.
+    }
+}

@@ -1,0 +1,375 @@
+public struct RewardOffer: Codable, Equatable {
+    public var gold: Int
+    public var symbols: [String]
+    public var arcana: ArcanaID?
+    public var ally: AllyID?
+    public var taken = false
+}
+
+public enum ShopKind: Codable, Equatable {
+    case symbol(String)
+    case arcana(ArcanaID)
+    case ally(AllyID)
+    case heal(Int)
+    case remove
+}
+
+public struct ShopItem: Codable, Equatable {
+    public var kind: ShopKind
+    public var price: Int
+    public var sold = false
+}
+
+public enum Screen: Codable, Equatable {
+    case map
+    case battle
+    case reward
+    case shop
+    case rest
+    case forge
+    case event(String)
+    case treasure(ArcanaID?, gold: Int)
+    case victory
+    case defeat
+}
+
+/// Totals that feed the run summary, milestones and the codex.
+public struct RunStats: Codable, Equatable {
+    public var battlesWon = 0
+    public var elitesWon = 0
+    public var bossesWon = 0
+    public var turns = 0
+    public var nodesVisited = 0
+    public var damage = 0
+    public var biggestHit = 0
+    public var combos = 0
+    public var goldEarned = 0
+    public var evolutions = 0
+    public var ultimates = 0
+    public var cursesRemoved = 0
+    public var kills = 0
+    public var oneTurnWins = 0
+    public var enemiesMet: Set<String> = []
+    public var symbolsOwned: Set<String> = []
+    public init() {}
+}
+
+/// Bonuses from the meta constellation, applied when a run starts.
+public struct RunStartBonus: Codable, Equatable {
+    public var maxHP = 0
+    public var gold = 0
+    public var fate = 0
+    public var extraSymbols: [String] = []
+    public var arcana: [ArcanaID] = []
+    public var ally: AllyID?
+    public var shopDiscount = 0.0
+    public var restHealBonus = 0
+    public var removeStarting = 0
+    public init() {}
+}
+
+public struct RunState: Codable, Equatable {
+    public var hero: HeroID
+    public var seed: UInt64
+    public var omenLevel: Int
+    public var hp: Int
+    public var maxHP: Int
+    public var gold: Int
+    public var fate: Int
+    public var bag: [SymbolInstance]
+    public var arcana: [ArcanaID]
+    public var allies: [AllyInstance]
+    public var cols = 5
+    public var rows = 3
+    public var act = 1
+    public var map: ActMap
+    public var position: Int?
+    public var screen: Screen = .map
+    public var battle: Battle?
+    public var reward: RewardOffer?
+    public var shop: [ShopItem] = []
+    public var removePrice = 50
+    public var forgeUsed = false
+    public var expansions = 0
+    public var bonus: RunStartBonus
+    public var stats = RunStats()
+    public var rng: SeededRNG
+    var nextID = 1
+    var seenEvents: [String] = []
+
+    public static let maxCols = 6
+    public static let maxRows = 4
+
+    public init(hero: HeroID, seed: UInt64, omen: Int = 0, bonus: RunStartBonus = RunStartBonus()) {
+        let h = Heroes.hero(hero)
+        self.hero = hero; self.seed = seed; self.omenLevel = omen; self.bonus = bonus
+        var r = SeededRNG(seed: seed)
+        var mapRNG = r.fork()
+        self.map = ActMap.generate(act: 1, rng: &mapRNG)
+        self.rng = r
+        maxHP = h.maxHP + (Heroes.hpOffset[hero] ?? 0) + bonus.maxHP - (omen >= 7 ? 5 : 0)
+        hp = maxHP
+        gold = h.startingGold + bonus.gold
+        fate = bonus.fate
+        bag = []; arcana = bonus.arcana; allies = bonus.ally.map { [AllyInstance(id: $0)] } ?? []
+        var start = h.startingBag
+        for _ in 0..<min(bonus.removeStarting, 2) { if let k = start.indices.last { start.remove(at: k) } }
+        for s in start + bonus.extraSymbols { addSymbol(s) }
+        if omen >= 5 { addSymbol("curse_chain") }
+        for s in bag { stats.symbolsOwned.insert(s.defID) }
+    }
+
+    // MARK: Map
+
+    public var availableNodes: [MapNode] {
+        guard screen == .map else { return [] }
+        if let p = position { return map.node(p).next.map { map.node($0) } }
+        return map.floor(0)
+    }
+
+    public var currentFloor: Int { position.map { map.node($0).floor } ?? -1 }
+
+    public mutating func enter(_ nodeID: Int) {
+        guard availableNodes.contains(where: { $0.id == nodeID }) else { return }
+        position = nodeID
+        stats.nodesVisited += 1
+        let node = map.node(nodeID)
+        switch node.kind {
+        case .fight: startBattle(Self.pickEncounter(act: act, tier: .normal, easy: node.floor < 3, rng: &rng))
+        case .elite: startBattle(Self.pickEncounter(act: act, tier: .elite, easy: false, rng: &rng))
+        case .boss: startBattle(Self.pickEncounter(act: act, tier: .boss, easy: false, rng: &rng))
+        case .event:
+            let pool = Events.all.map(\.id).filter { !seenEvents.contains($0) }
+            let e = rng.pick(pool.isEmpty ? Events.all.map(\.id) : pool)!
+            seenEvents.append(e)
+            screen = .event(e)
+        case .shop: makeShop(); screen = .shop
+        case .rest: screen = .rest
+        case .forge: forgeUsed = false; screen = .forge
+        case .treasure:
+            let a = randomArcana(minRarity: .common)
+            if let a { arcana.append(a) }
+            let g = 25 + 10 * act
+            gold += g; stats.goldEarned += g
+            screen = .treasure(a, gold: g)
+        }
+    }
+
+    static func pickEncounter(act: Int, tier: EnemyTier, easy: Bool, rng: inout SeededRNG) -> Encounter {
+        rng.pick(Bestiary.encounters(act: act, tier: tier, easy: easy))!
+    }
+
+    // MARK: Battle
+
+    mutating func startBattle(_ e: Encounter) {
+        for id in e.enemies { stats.enemiesMet.insert(id) }
+        battle = Battle(hero: hero, bag: bag, encounter: e, hp: hp, maxHP: maxHP, fate: fate, cols: cols, rows: rows,
+                        arcana: Set(arcana), allies: allies, omen: OmenModifiers(level: omenLevel), rng: rng.fork())
+        screen = .battle
+    }
+
+    /// Call when `battle.phase` is won or lost.
+    public mutating func finishBattle() {
+        guard let b = battle, b.phase != .player else { return }
+        stats.turns += b.turn
+        stats.damage += b.damageDealt
+        stats.biggestHit = max(stats.biggestHit, b.biggestHit)
+        stats.combos += b.combosMade
+        stats.kills += b.enemies.filter { !$0.isAlive }.count
+        stats.evolutions += b.evolvedInto.count
+        stats.ultimates += b.ultimatesUsed
+        battle = nil
+        if b.phase == .lost { hp = 0; screen = .defeat; return }
+        if b.turn == 1 { stats.oneTurnWins += 1 }
+        hp = max(1, b.hp)
+        fate = b.fate
+        gold += b.goldGained; stats.goldEarned += b.goldGained
+        // Keep permanent symbols (with evolution progress), drop battle curses.
+        bag = b.bag.filter { !$0.temporary }.map { s in
+            var s = s
+            if let p = b.evolveProgress[s.id] { s.evolveProgress = p }
+            return s
+        }
+        for s in bag { stats.symbolsOwned.insert(s.defID) }
+        let kind = position.map { map.node($0).kind } ?? .fight
+        stats.battlesWon += 1
+        if kind == .elite { stats.elitesWon += 1 }
+        if kind == .boss { stats.bossesWon += 1 }
+        reward = makeReward(kind)
+        screen = .reward
+    }
+
+    mutating func makeReward(_ kind: NodeKind) -> RewardOffer {
+        let actMult = 1 + 0.5 * Double(act - 1)
+        let base: Int = kind == .boss ? 90 : kind == .elite ? 35 : rng.int(in: 12...20)
+        let g = Int(Double(base) * actMult * (omenLevel >= 10 ? 0.8 : 1))
+        let minRarity: Rarity = kind == .boss ? .rare : kind == .elite ? .uncommon : .common
+        var symbols: [String] = []
+        for _ in 0..<3 {
+            if let s = randomSymbol(minRarity: minRarity, excluding: symbols) { symbols.append(s) }
+        }
+        let a: ArcanaID? = (kind == .elite || kind == .boss) ? randomArcana(minRarity: .common) : nil
+        let ally: AllyID? = (kind == .elite && allies.count < 3 && rng.chance(0.25)) ? randomAlly() : nil
+        return RewardOffer(gold: g, symbols: symbols, arcana: a, ally: ally)
+    }
+
+    /// Take the gold, arcana and ally, plus at most one symbol (nil = skip the symbol).
+    public mutating func takeReward(symbol: String?) {
+        guard screen == .reward, var r = reward, !r.taken else { return }
+        gold += r.gold; stats.goldEarned += r.gold
+        if let a = r.arcana, !arcana.contains(a) { arcana.append(a) }
+        if let al = r.ally, allies.count < 3 { allies.append(AllyInstance(id: al)) }
+        if let s = symbol, r.symbols.contains(s) { addSymbol(s) }
+        r.taken = true
+        reward = r
+        leaveNode()
+    }
+
+    // MARK: Shop / rest / forge / events
+
+    mutating func makeShop() {
+        var items: [ShopItem] = []
+        let mult = (1 - bonus.shopDiscount) * (omenLevel >= 6 ? 1.1 : 1)
+        func price(_ p: Int) -> Int { Int((Double(p) * mult * (0.9 + Double(rng.int(21)) / 100)).rounded()) }
+        var picked: [String] = []
+        for k in 0..<5 {
+            if let s = randomSymbol(minRarity: k == 4 ? .uncommon : .common, excluding: picked) {
+                picked.append(s); items.append(ShopItem(kind: .symbol(s), price: price(Catalog.symbol(s).rarity.shopPrice)))
+            }
+        }
+        if let a = randomArcana(minRarity: .common) {
+            items.append(ShopItem(kind: .arcana(a), price: price([140, 180, 240, 300][a.rarity.rawValue])))
+        }
+        if allies.count < 3, let al = randomAlly() { items.append(ShopItem(kind: .ally(al), price: price(al.price))) }
+        items.append(ShopItem(kind: .heal(20), price: price(30)))
+        items.append(ShopItem(kind: .remove, price: removePrice))
+        shop = items
+    }
+
+    /// Buy item `index`. For `.remove`, pass the symbol instance to remove.
+    @discardableResult
+    public mutating func buy(_ index: Int, removing instance: Int? = nil) -> Bool {
+        guard screen == .shop, shop.indices.contains(index), !shop[index].sold, gold >= shop[index].price else { return false }
+        let item = shop[index]
+        switch item.kind {
+        case let .symbol(s): addSymbol(s)
+        case let .arcana(a): arcana.append(a)
+        case let .ally(a): guard allies.count < 3 else { return false }; allies.append(AllyInstance(id: a))
+        case let .heal(h): hp = min(maxHP, hp + h)
+        case .remove:
+            guard let id = instance, removeSymbol(id) else { return false }
+            removePrice += 25
+        }
+        gold -= item.price
+        shop[index].sold = true
+        return true
+    }
+
+    public mutating func rest(heal: Bool, upgrade instance: Int? = nil, trainAlly: Int? = nil) {
+        guard screen == .rest else { return }
+        if heal {
+            let pct = (omenLevel >= 3 ? 25 : 30) + bonus.restHealBonus
+            hp = min(maxHP, hp + maxHP * pct / 100)
+        } else if let id = instance, let k = bag.firstIndex(where: { $0.id == id }) {
+            bag[k].level = 2
+        } else if let a = trainAlly, allies.indices.contains(a) {
+            allies[a].level = min(3, allies[a].level + 1)
+        }
+        leaveNode()
+    }
+
+    public var canExpandColumns: Bool { cols < Self.maxCols }
+    public var canExpandRows: Bool { rows < Self.maxRows }
+
+    /// Forge: upgrade one symbol, or grow the machine (+1 column or +1 row).
+    public mutating func forge(upgrade instance: Int? = nil, addColumn: Bool = false, addRow: Bool = false) {
+        guard screen == .forge, !forgeUsed else { return }
+        if addColumn, canExpandColumns { cols += 1; expansions += 1 }
+        else if addRow, canExpandRows { rows += 1; expansions += 1 }
+        else if let id = instance, let k = bag.firstIndex(where: { $0.id == id }) { bag[k].level = 2 }
+        else { return }
+        forgeUsed = true
+        leaveNode()
+    }
+
+    public mutating func choose(event id: String, choice: Int) {
+        guard screen == .event(id), let c = Events.event(id).choices[safe: choice], gold >= c.cost else { return }
+        gold -= c.cost
+        for o in c.outcomes { apply(o) }
+        leaveNode()
+    }
+
+    public mutating func apply(_ o: Outcome) {
+        switch o {
+        case let .gold(g): gold = max(0, gold + g); if g > 0 { stats.goldEarned += g }
+        case let .hp(d): hp = max(1, min(maxHP, hp + d))
+        case let .hpPercent(p): hp = min(maxHP, hp + maxHP * p / 100)
+        case let .maxHP(m): maxHP += m; hp += m
+        case let .addSymbol(s): addSymbol(s)
+        case let .addRandom(r): if let s = randomSymbol(minRarity: r, excluding: []) { addSymbol(s) }
+        case .addCurse: addSymbol(rng.chance(0.5) ? "curse_chain" : "curse_eye")
+        case .removeRandom:
+            let pool = bag.filter { !Catalog.symbol($0.defID).isCurse }
+            if bag.count > 5, let s = rng.pick(pool) { _ = removeSymbol(s.id) }
+        case let .removeCurses(n):
+            for s in bag.filter({ Catalog.symbol($0.defID).isCurse }).prefix(n) { _ = removeSymbol(s.id); stats.cursesRemoved += 1 }
+        case let .upgradeRandom(n):
+            let ids = rng.shuffled(bag.filter { $0.level < 2 && !Catalog.symbol($0.defID).isCurse }.map(\.id)).prefix(n)
+            for id in ids { if let k = bag.firstIndex(where: { $0.id == id }) { bag[k].level = 2 } }
+        case .duplicateRandom:
+            if let s = rng.pick(bag.filter { !Catalog.symbol($0.defID).isCurse }) { addSymbol(s.defID, level: s.level) }
+        case .arcanaRandom: if let a = randomArcana(minRarity: .common) { arcana.append(a) }
+        case .allyRandom: if allies.count < 3, let a = randomAlly() { allies.append(AllyInstance(id: a)) }
+        case let .fate(f): fate = min(Battle.fateMax, fate + f)
+        case let .gamble(chance, win, lose): for x in (rng.chance(chance) ? win : lose) { apply(x) }
+        }
+    }
+
+    /// Back to the map. After the boss: next act (or victory).
+    public mutating func leaveNode() {
+        guard let p = position, map.node(p).kind == .boss else { screen = .map; return }
+        if act >= 3 { screen = .victory; return }
+        act += 1
+        var r = rng.fork()
+        map = ActMap.generate(act: act, rng: &r)
+        position = nil
+        hp = min(maxHP, hp + (maxHP - hp) * 6 / 10)
+        screen = .map
+    }
+
+    // MARK: Helpers
+
+    @discardableResult
+    public mutating func addSymbol(_ defID: String, level: Int = 1) -> Int {
+        nextID += 1
+        bag.append(SymbolInstance(id: nextID, defID: defID, level: level))
+        stats.symbolsOwned.insert(defID)
+        return nextID
+    }
+
+    @discardableResult
+    public mutating func removeSymbol(_ id: Int) -> Bool {
+        guard bag.count > 5, let k = bag.firstIndex(where: { $0.id == id }) else { return false }
+        if Catalog.symbol(bag[k].defID).isCurse { stats.cursesRemoved += 1 }
+        bag.remove(at: k)
+        return true
+    }
+
+    mutating func randomSymbol(minRarity: Rarity, excluding: [String]) -> String? {
+        let pool = Catalog.rewardPool(for: hero).filter { $0.rarity >= minRarity && !excluding.contains($0.id) && !$0.isWild || ($0.isWild && minRarity >= .uncommon && !excluding.contains($0.id)) }
+        return rng.pick(pool) { $0.rarity.rewardWeight * ($0.hero == hero ? 1.5 : 1) }?.id
+    }
+
+    mutating func randomArcana(minRarity: Rarity) -> ArcanaID? {
+        let pool = ArcanaID.allCases.filter { !arcana.contains($0) && $0.rarity >= minRarity }
+        return rng.pick(pool) { [6.0, 4, 2, 1][$0.rarity.rawValue] }
+    }
+
+    mutating func randomAlly() -> AllyID? {
+        rng.pick(AllyID.allCases.filter { a in !allies.contains { $0.id == a } })
+    }
+}
+
+extension Array {
+    public subscript(safe i: Int) -> Element? { indices.contains(i) ? self[i] : nil }
+}
