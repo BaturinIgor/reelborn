@@ -154,7 +154,7 @@ final class BattleScene: SKScene {
         heroBar.position = CGPoint(x: area.minX + heroBar.calculateAccumulatedFrame().width / 2 + 4 * u, y: area.maxY - topH / 2)
         hud.addChild(heroBar)
         blockChip = SKNode()
-        let bIcon = Art.sprite("status_block", side: 30 * u)
+        let bIcon = Art.sprite("status_block", side: 36 * u)
         blockChip.addChild(bIcon)
         blockText = Theme.label("0", size: 15 * u, color: Theme.block, stroke: 3)
         blockText.position = CGPoint(x: 0, y: -1 * u)
@@ -201,7 +201,8 @@ final class BattleScene: SKScene {
         nudgeCount.position = CGPoint(x: (respinButton.position.x + strikeButton.position.x - strikeW / 2 + spinSide * 0.5) / 2, y: cy + 9 * u)
         hud.addChild(nudgeCount)
         hint = Theme.label("", size: 11 * u, font: Theme.title, color: Theme.dim, stroke: 2.5)
-        hint.position = CGPoint(x: nudgeCount.position.x, y: cy - 11 * u)
+        hint.position = CGPoint(x: reel.position.x, y: reel.position.y - reel.frameSize.height / 2 + 4 * u)
+        hint.zPosition = 40
         hud.addChild(hint)
 
         shownHP = b.hp; shownBlock = b.block; shownGold = Director.shared.run.gold + b.goldGained; shownFate = b.fate
@@ -262,8 +263,8 @@ final class BattleScene: SKScene {
         Theme.set(respinCount, b.respinsLeft > 0 ? "x\(b.respinsLeft)" : "", size: 16 * u, color: Theme.cream, stroke: 3)
         Theme.set(nudgeCount, b.nudgesLeft > 0 ? "\(Loc.t("nudge")) x\(b.nudgesLeft)" : "", size: 13 * u, font: Theme.title, color: Theme.cream, stroke: 3)
         let tutorial = Director.shared.run.stats.battlesWon == 0 && b.turn <= 2
-        Theme.set(hint, tutorial ? Loc.t("tip_controls") : "", size: 11 * u, font: Theme.title, color: Theme.dim, stroke: 2.5)
-        Theme.fit(hint, width: (strikeButton.position.x - strikeButton.size.width / 2) - (respinButton.position.x + respinButton.size.width / 2) - 8 * u)
+        Theme.set(hint, tutorial ? Loc.t("tip_controls") : "", size: 13 * u, font: Theme.title, color: Theme.cream, stroke: 3.5)
+        Theme.fit(hint, width: reel.frameSize.width * 0.92)
         ultButton.isEnabled = canAct && b.ultReady
         ultGlow.removeAllActions()
         if b.ultReady && !ended {
@@ -526,7 +527,7 @@ final class BattleScene: SKScene {
                     let p = self.reel.center(item.key)
                     self.run(.sequence([.wait(forDuration: Double(k) * 0.045), .run {
                         self.reel.symbolSprite(item.key)?.run(.sequence([.scale(to: 1.15, duration: 0.05), .scale(to: 1, duration: 0.09)]))
-                        FX.number(text, in: self.reel, at: CGPoint(x: p.x, y: p.y + self.reel.ch * 0.18), size: 17 * self.u, color: color, z: 48, rise: 22)
+                        FX.number(text, in: self.reel, at: CGPoint(x: p.x, y: p.y + self.reel.ch * 0.18), size: 22 * self.u, color: color, z: 48, rise: 22)
                     }]))
                 }
                 Haptics.tick()
@@ -667,7 +668,7 @@ final class BattleScene: SKScene {
             case .enemyAttack(let id, let amount, let blocked):
                 steps.append(.run { [weak self] in
                     guard let self, let v = self.enemyViews[id] else { return }
-                    v.strike(toward: v.position.x - self.hero.position.x - self.hero.height * 0.5) {
+                    v.strike(toward: 64 * self.u) {
                         self.shownBlock = max(0, self.shownBlock - blocked)
                         self.shownHP -= amount
                         if amount > 0 {

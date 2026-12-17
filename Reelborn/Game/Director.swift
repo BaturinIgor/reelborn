@@ -22,6 +22,19 @@ final class Director {
     func start() {
         if shot != nil { startCapture() }
         newRun()
+        // CI: -shot shop|rest|forge|event|treasure|elite|boss|reward|reward_elite jumps straight there.
+        switch shot ?? "" {
+        case "shop": run.debugEnter(.shop)
+        case "rest": run.debugEnter(.rest)
+        case "forge": run.debugEnter(.forge)
+        case "event": run.debugEnter(.event)
+        case "treasure": run.debugEnter(.treasure)
+        case "elite": run.debugEnter(.elite)
+        case "boss": run.debugEnter(.boss)
+        case "reward": run.debugReward(.fight)
+        case "reward_elite": run.debugReward(.elite)
+        default: break
+        }
         route()
     }
 

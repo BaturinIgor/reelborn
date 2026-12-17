@@ -46,13 +46,13 @@ jobs:
           xcrun simctl install "$SIM" "$APP"
           BID=$(/usr/libexec/PlistBuddy -c "Print CFBundleIdentifier" "$APP/Info.plist")
           xcrun simctl launch "$SIM" "$BID" -seed 1; sleep 10   # warm-up: first launch is slow
-          for seed in 3 11; do
+          for job in strike:3:24 reward:5:7 reward_elite:6:7 shop:7:8 rest:8:7 forge:9:7 event:10:8 treasure:11:8 boss:12:12; do
+            IFS=: read SHOT SEED WAIT <<< "$job"
             xcrun simctl terminate "$SIM" "$BID" 2>/dev/null || true
-            xcrun simctl launch "$SIM" "$BID" -seed $seed -shot strike
-            sleep 27
+            xcrun simctl launch "$SIM" "$BID" -seed $SEED -shot $SHOT
+            sleep $WAIT
             D=$(xcrun simctl get_app_container "$SIM" "$BID" data)
-            mkdir -p /tmp/out/seed$seed && cp "$D"/Documents/shots/*.png /tmp/out/seed$seed/ 2>/dev/null || echo "no shots for seed $seed"
-            xcrun simctl io "$SIM" screenshot /tmp/out/sim_seed$seed.png || true
+            mkdir -p /tmp/out/$SHOT && cp "$D"/Documents/shots/*.png /tmp/out/$SHOT/ 2>/dev/null || echo "no shots for $SHOT"
           done
           xcrun simctl spawn "$SIM" log show --last 3m --predicate 'process == "Reelborn"' --style compact > /tmp/out/app.log 2>/dev/null || true
       - name: Publish to ci-ios branch
