@@ -33,9 +33,37 @@ final class Director {
         case "boss": run.debugEnter(.boss)
         case "reward": run.debugReward(.fight)
         case "reward_elite": run.debugReward(.elite)
-        default: break
+        case "home": present(HomeScene()); return
+        case "select": present(HeroSelectScene()); return
+        case "stars": Store.profile.stardust = 120; present(ConstellationScene(hero: .knight)); return
+        case "codex": present(CodexScene()); return
+        case "end": run.debugReward(.fight); finishRun(won: true); return
+        case "strike": break
+        default:
+            if shot == nil { present(HomeScene()); return }
         }
         route()
+    }
+
+    func startRun(hero: HeroID, omen: Int) {
+        let seed = UInt64.random(in: 1...UInt64.max / 2)
+        run = RunState(hero: hero, seed: seed, omen: omen, bonus: Store.profile.runBonus(for: hero))
+        route()
+    }
+
+    func resume(_ r: RunState) {
+        run = r
+        route()
+    }
+
+    /// Records the run in the profile and shows the summary.
+    func finishRun(won: Bool) {
+        if won { run.screen = .victory } else { run.screen = .defeat }
+        let summary = RunSummary(run: run)
+        let earned = Store.profile.record(summary, arcanaSeen: run.arcana)
+        Store.saveProfile()
+        Store.saveRun(nil)
+        present(RunEndScene(summary: summary, earned: earned))
     }
 
     func newRun() {
@@ -55,6 +83,7 @@ final class Director {
     /// Shows the scene for the run's current screen. Screens that have no scene yet
     /// (reward, shop, rest, forge, event, treasure) are resolved automatically for now.
     func route() {
+        Store.saveRun(run)
         var guardSteps = 0
         while guardSteps < 40 {
             guardSteps += 1
@@ -74,7 +103,8 @@ final class Director {
             case .treasure(let a, let g): present(TreasureScene(arcana: a, gold: g)); return
             case .event(let id):
                 present(EventScene(event: id)); return
-            case .victory, .defeat: newRun()
+            case .victory: finishRun(won: true); return
+            case .defeat: finishRun(won: false); return
             default: run.leaveNode()
             }
         }
@@ -105,7 +135,6 @@ final class Director {
 
     func battleEnded() {
         run.finishBattle()
-        if run.screen == .defeat { newRun() }
         route()
     }
 

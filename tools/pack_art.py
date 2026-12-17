@@ -72,4 +72,6 @@ border.save(os.path.join(OUT, "machine_border.png"), optimize=True)
 cw = (WIN[2] - WIN[0]) / 5; ch = (WIN[3] - WIN[1]) / 3
 slot = frame.crop((WIN[0] + int(cw * 2), WIN[1] + int(ch), WIN[0] + int(cw * 3), WIN[1] + int(ch * 2)))
 slot.save(os.path.join(OUT, "machine_slot.png"), optimize=True)
+logo = Image.open(os.path.join(SRC, "..", "brand", "logo.png")).convert("RGBA")
+save(logo, "logo", 1024)
 print(f"packed {count} sprites + machine_border/slot into {os.path.normpath(OUT)}")
