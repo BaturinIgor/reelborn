@@ -60,6 +60,9 @@ public struct Encounter: Codable, Equatable {
     public var act: Int
     /// Early floors use the easy list.
     public var easy: Bool
+    public init(enemies: [String], tier: EnemyTier, act: Int, easy: Bool) {
+        self.enemies = enemies; self.tier = tier; self.act = act; self.easy = easy
+    }
 }
 
 public enum Bestiary {
