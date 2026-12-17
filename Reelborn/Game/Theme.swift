@@ -18,7 +18,7 @@ enum Theme {
 
     /// Text with a dark outline so it reads on any background (never "…": callers fit by scaling).
     static func label(_ text: String, size: CGFloat, font: String = number, color: UIColor = cream,
-                      stroke: CGFloat = 4, strokeColor: UIColor = ink) -> SKLabelNode {
+                      stroke: CGFloat = 4, strokeColor: UIColor = ink) -> OutlinedLabel {
         let l = OutlinedLabel()
         set(l, text, size: size, font: font, color: color, stroke: stroke, strokeColor: strokeColor)
         l.verticalAlignmentMode = .center
