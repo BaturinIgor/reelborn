@@ -126,12 +126,12 @@ final class RewardScene: SKScene {
         card.addChild(rarity)
         var y = -size.height * 0.1 - 33 * u
         for line in Describe.lines(d).prefix(3) {
-            let t = Theme.label(line, size: 11 * u, color: Theme.cream, stroke: 2.5)
+            let t = Theme.paragraph(line, size: 11 * u, width: size.width * 0.84, maxLines: 2)
             t.position = CGPoint(x: 0, y: y)
             t.zPosition = 3
-            Theme.fit(t, width: size.width * 0.86)
             card.addChild(t)
-            y -= 15 * u
+            y -= CGFloat(max(1, t.children.count)) * 13.5 * u + 3 * u
+            if y < -size.height * 0.46 { break }
         }
         return card
     }

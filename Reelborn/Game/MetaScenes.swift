@@ -176,7 +176,7 @@ final class CodexScene: MenuScene {
             let a = SKSpriteNode(texture: Art.first([e.art, "intent_unknown"]))
             if let t = a.texture { let k = (side * 0.8) / max(t.size().width, t.size().height); a.size = CGSize(width: t.size().width * k, height: t.size().height * k) }
             a.zPosition = 1
-            if !e.seen { a.color = .black; a.colorBlendFactor = 0.95; a.alpha = 0.7 }
+            if !e.seen { a.color = UIColor(white: 0.12, alpha: 1); a.colorBlendFactor = 1; a.alpha = 0.85 }
             b.addChild(a)
             b.action = { [weak self] in self?.detail = e.id; self?.layout() }
             stage.addChild(b); buttons.append(b)
@@ -187,7 +187,7 @@ final class CodexScene: MenuScene {
             let pic = SKSpriteNode(texture: Art.first([e.art]))
             if let t = pic.texture { let k = min(detailW * 0.7 / t.size().width, area.height * 0.4 / t.size().height); pic.size = CGSize(width: t.size().width * k, height: t.size().height * k) }
             pic.position = CGPoint(x: x, y: area.maxY - 80 * u - pic.size.height / 2)
-            if !e.seen { pic.color = .black; pic.colorBlendFactor = 0.95 }
+            if !e.seen { pic.color = UIColor(white: 0.12, alpha: 1); pic.colorBlendFactor = 1 }
             stage.addChild(pic)
             let name: String
             var lines: [String] = []
@@ -202,10 +202,9 @@ final class CodexScene: MenuScene {
             stage.addChild(n)
             var y = n.position.y - 22 * u
             for l in lines.prefix(4) {
-                let t = Theme.label(l, size: 12 * u, color: Theme.cream, stroke: 2.5)
-                t.numberOfLines = 2; t.preferredMaxLayoutWidth = detailW
+                let t = Theme.paragraph(l, size: 12 * u, width: detailW, maxLines: 3)
                 t.position = CGPoint(x: x, y: y); stage.addChild(t)
-                y -= 30 * u
+                y -= CGFloat(max(1, t.children.count)) * 15 * u + 6 * u
             }
         }
         let back = ButtonNode(art: "btn_secondary", size: CGSize(width: 110 * u, height: 36 * u))

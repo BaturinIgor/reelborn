@@ -36,6 +36,36 @@ enum Theme {
         if let o = l as? OutlinedLabel { o.outline(width: min(stroke * 0.5, size * 0.12), color: strokeColor) }
     }
 
+    /// Splits text into lines no wider than `width` (word wrap, measured with the real font).
+    static func wrap(_ text: String, font: String, size: CGFloat, width: CGFloat) -> [String] {
+        let f = UIFont(name: font, size: size) ?? UIFont.systemFont(ofSize: size, weight: .heavy)
+        func w(_ s: String) -> CGFloat { (s as NSString).size(withAttributes: [.font: f]).width }
+        var lines: [String] = [], cur = ""
+        for word in text.split(separator: " ") {
+            let next = cur.isEmpty ? String(word) : cur + " " + word
+            if w(next) <= width || cur.isEmpty { cur = next } else { lines.append(cur); cur = String(word) }
+        }
+        if !cur.isEmpty { lines.append(cur) }
+        return lines
+    }
+
+    /// Centered multi-line text block; the first line's centre is at y = 0, lines go down.
+    /// Shrinks the font (down to 70%) to keep within `maxLines`.
+    static func paragraph(_ text: String, size: CGFloat, font: String = number, color: UIColor = cream, stroke: CGFloat = 2.5,
+                          width: CGFloat, maxLines: Int = 3) -> SKNode {
+        var sz = size
+        var lines = wrap(text, font: font, size: sz, width: width)
+        while lines.count > maxLines && sz > size * 0.7 { sz -= 0.5; lines = wrap(text, font: font, size: sz, width: width) }
+        let n = SKNode()
+        for (i, l) in lines.prefix(maxLines).enumerated() {
+            let t = label(l, size: sz, font: font, color: color, stroke: stroke)
+            t.position = CGPoint(x: 0, y: -CGFloat(i) * sz * 1.22)
+            fit(t, width: width)
+            n.addChild(t)
+        }
+        return n
+    }
+
     /// Shrink a label until it fits `width` (no truncation, text stays whole).
     static func fit(_ l: SKLabelNode, width: CGFloat) {
         l.setScale(1)

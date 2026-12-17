@@ -148,10 +148,14 @@ final class RunEndScene: MenuScene {
     override var titleKey: String { "" }
 
     override func build() {
-        let banner = Art.sprite(summary.won ? "banner_victory" : "banner_defeat", width: min(area.width * 0.5, 400 * u))
+        let banner = Art.sprite(summary.won ? "banner_victory" : "banner_defeat", width: min(area.width * 0.42, 330 * u))
         banner.position = CGPoint(x: area.midX, y: area.maxY - banner.size.height / 2)
         banner.zPosition = 5
         stage.addChild(banner)
+        let bt = Theme.label(Loc.t(summary.won ? "victory" : "defeat"), size: 30 * u, font: Theme.title, color: summary.won ? Theme.gold : Theme.damage)
+        bt.position = CGPoint(x: 0, y: banner.size.height * 0.02); bt.zPosition = 1
+        Theme.fit(bt, width: banner.size.width * 0.55)
+        banner.addChild(bt)
         if summary.won { FX.bloom("vfx_rays", in: stage, at: banner.position, side: area.width * 0.7, z: 4, duration: 2.5, spin: 0.6, peak: 0.6) }
         let s = summary.stats
         let rows: [(String, String)] = [
@@ -169,10 +173,10 @@ final class RunEndScene: MenuScene {
             let b = Theme.label(v, size: 17 * u, color: Theme.gold)
             b.horizontalAlignmentMode = .left; b.position = CGPoint(x: area.midX + 10 * u, y: y)
             for n in [a, b] { n.alpha = 0; n.run(.sequence([.wait(forDuration: 0.25 + 0.12 * Double(i)), .fadeIn(withDuration: 0.2)])); stage.addChild(n) }
-            y -= 22 * u
+            y -= 19 * u
         }
         let dust = Theme.label(Loc.t("end.stardust", earned.stardust), size: 22 * u, color: Theme.fate)
-        dust.position = CGPoint(x: area.midX, y: y - 8 * u)
+        dust.position = CGPoint(x: area.midX, y: y - 4 * u)
         dust.alpha = 0; dust.setScale(0.4)
         dust.run(.sequence([.wait(forDuration: 1.1), .group([.fadeIn(withDuration: 0.2), .scale(to: 1, duration: 0.3)])]))
         stage.addChild(dust)
@@ -180,14 +184,14 @@ final class RunEndScene: MenuScene {
         extra += earned.milestones.map { Loc.t("end.milestone", Loc.t("ms.\($0.rawValue)")) }
         if !extra.isEmpty {
             let e = Theme.label(extra.prefix(3).joined(separator: "  ·  "), size: 13 * u, font: Theme.title, color: Theme.gold, stroke: 3)
-            e.position = CGPoint(x: area.midX, y: dust.position.y - 26 * u)
+            e.position = CGPoint(x: area.midX, y: dust.position.y - 22 * u)
             Theme.fit(e, width: area.width * 0.9)
             stage.addChild(e)
         }
-        let b = ButtonNode(art: "btn_primary", size: CGSize(width: 200 * u, height: 44 * u))
-        Theme.set(b.caption, Loc.t("btn.continue"), size: 17 * u, font: Theme.title)
+        let b = ButtonNode(art: "btn_primary", size: CGSize(width: 180 * u, height: 38 * u))
+        Theme.set(b.caption, Loc.t("btn.continue"), size: 16 * u, font: Theme.title)
         b.caption.verticalAlignmentMode = .center
-        b.position = CGPoint(x: area.midX, y: area.minY + 24 * u)
+        b.position = CGPoint(x: area.maxX - 100 * u, y: area.minY + 20 * u)
         b.action = { Director.shared.present(HomeScene()) }
         stage.addChild(b); buttons.append(b)
     }

@@ -10,6 +10,8 @@ class MenuScene: SKScene, SafeScene {
     var area = CGRect.zero
     var buttons: [ButtonNode] = []
     var locked = false
+    /// Cards fly in on the first layout only (not when the screen refreshes after a purchase).
+    var animateIn = true
     private var picker: BagPicker?
     private var goldLabel: OutlinedLabel?
     private var hpLabel: OutlinedLabel?
@@ -67,6 +69,7 @@ class MenuScene: SKScene, SafeScene {
         stage.addChild(gold); goldLabel = gold
         refreshTop()
         build()
+        animateIn = false
     }
 
     func refreshTop() {
@@ -87,15 +90,15 @@ class MenuScene: SKScene, SafeScene {
         t.position = CGPoint(x: 0, y: -frame.height * 0.2); t.zPosition = 2
         Theme.fit(t, width: frame.width * 0.84)
         b.addChild(t)
-        let d = Theme.label(detail, size: 11.5 * u, color: Theme.cream, stroke: 2.5)
-        d.numberOfLines = 2; d.preferredMaxLayoutWidth = frame.width * 0.84
-        d.verticalAlignmentMode = .top
-        d.position = CGPoint(x: 0, y: -frame.height * 0.28); d.zPosition = 2
+        let room = frame.height * 0.5 - frame.height * 0.29 - 8 * u
+        let d = Theme.paragraph(detail, size: 11.5 * u, width: frame.width * 0.8, maxLines: max(1, Int(room / (11.5 * u * 1.22)) + 1))
+        d.position = CGPoint(x: 0, y: -frame.height * 0.3); d.zPosition = 2
         b.addChild(d)
         b.isEnabled = enabled
         b.action = action
         stage.addChild(b)
         buttons.append(b)
+        guard animateIn else { return b }
         b.alpha = 0; b.setScale(0.85)
         b.run(.sequence([.wait(forDuration: 0.05 * Double(buttons.count)), .group([.fadeIn(withDuration: 0.2), .scale(to: 1, duration: 0.22)])]))
         return b

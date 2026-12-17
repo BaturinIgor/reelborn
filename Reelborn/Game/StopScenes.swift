@@ -169,7 +169,7 @@ final class TreasureScene: MenuScene {
     override func build() {
         let side = min(area.height * 0.55, 240 * u)
         let c = Art.sprite(opened ? "chest_open" : "chest_closed", side: side)
-        c.position = CGPoint(x: area.midX, y: area.midY - 10 * u)
+        c.position = CGPoint(x: area.midX - 110 * u, y: area.midY - 10 * u)
         c.zPosition = 5
         stage.addChild(c)
         chest = c
@@ -211,14 +211,13 @@ final class TreasureScene: MenuScene {
             stage.addChild(card)
             card.run(.group([.scale(to: 1, duration: 0.45), .moveBy(x: 150 * u, y: 20 * u, duration: 0.45)]))
             let name = Theme.label(Loc.t("arc.\(a.rawValue)"), size: 18 * u, font: Theme.title, color: Theme.fate)
-            name.position = CGPoint(x: c.position.x + 150 * u, y: area.minY + 40 * u)
+            name.position = CGPoint(x: c.position.x + 150 * u + card.size.width * 0.5 + 100 * u, y: c.position.y + 40 * u)
             name.zPosition = 41; name.alpha = 0
             stage.addChild(name)
             name.run(.sequence([.wait(forDuration: 0.4), .fadeIn(withDuration: 0.2)]))
-            let d = Theme.label(Loc.t("arcd.\(a.rawValue)"), size: 12 * u, color: Theme.cream, stroke: 2.5)
-            d.position = CGPoint(x: name.position.x, y: name.position.y - 20 * u)
+            let d = Theme.paragraph(Loc.t("arcd.\(a.rawValue)"), size: 13 * u, width: 170 * u, maxLines: 3)
+            d.position = CGPoint(x: name.position.x, y: name.position.y - 24 * u)
             d.zPosition = 41; d.alpha = 0
-            Theme.fit(d, width: area.width * 0.45)
             stage.addChild(d)
             d.run(.sequence([.wait(forDuration: 0.5), .fadeIn(withDuration: 0.2)]))
         }
