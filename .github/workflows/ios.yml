@@ -49,12 +49,10 @@ jobs:
           for seed in 3 11; do
             xcrun simctl terminate "$SIM" "$BID" 2>/dev/null || true
             xcrun simctl launch "$SIM" "$BID" -seed $seed -shot strike
-            for t in 2 4 6 9; do
-              sleep $([ $t = 2 ] && echo 2 || echo $((t - prev)))
-              prev=$t
-              xcrun simctl io "$SIM" screenshot /tmp/out/s${seed}_t${t}.png
-            done
-            prev=0
+            sleep 27
+            D=$(xcrun simctl get_app_container "$SIM" "$BID" data)
+            mkdir -p /tmp/out/seed$seed && cp "$D"/Documents/shots/*.png /tmp/out/seed$seed/ 2>/dev/null || echo "no shots for seed $seed"
+            xcrun simctl io "$SIM" screenshot /tmp/out/sim_seed$seed.png || true
           done
           xcrun simctl spawn "$SIM" log show --last 3m --predicate 'process == "Reelborn"' --style compact > /tmp/out/app.log 2>/dev/null || true
       - name: Publish to ci-ios branch

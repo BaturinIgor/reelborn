@@ -19,14 +19,14 @@ enum Loc {
             "victory": "Victory", "defeat": "Defeat", "tap": "Tap to continue",
             "combo": "COMBO", "mega": "MEGA COMBO", "phase2": "Phase two!", "blocked": "Blocked %d",
             "ult_ready": "ULTIMATE", "hold": "Hold", "nudge": "Nudge", "overkill": "OVERKILL",
-            "evolved": "Evolved!", "hexed": "Hex!", "curses": "+%d curses", "drained": "-%d fate", "set": "SET BONUS!", "tip_controls": "Tap a reel to hold it · swipe to nudge · tap an enemy to target",
+            "evolved": "Evolved!", "hexed": "Hex!", "curses": "+%d curses", "drained": "-%d fate", "set": "SET BONUS!", "map_tip": "Choose your path", "tip_controls": "Tap a reel to hold it · swipe to nudge · tap an enemy to target",
         ],
         "ru": [
             "strike": "УДАР", "respin": "Перекрут", "turn": "Ход %d", "act": "Акт %d",
             "victory": "Победа", "defeat": "Поражение", "tap": "Нажми, чтобы продолжить",
             "combo": "КОМБО", "mega": "МЕГА-КОМБО", "phase2": "Вторая фаза!", "blocked": "Блок %d",
             "ult_ready": "УЛЬТА", "hold": "Держать", "nudge": "Сдвиг", "overkill": "ДОБИВАНИЕ",
-            "evolved": "Эволюция!", "hexed": "Сглаз!", "curses": "+%d проклятия", "drained": "-%d судьбы", "set": "НАБОР!", "tip_controls": "Тап по барабану: придержать · свайп: сдвинуть · тап по врагу: цель",
+            "evolved": "Эволюция!", "hexed": "Сглаз!", "curses": "+%d проклятия", "drained": "-%d судьбы", "set": "НАБОР!", "map_tip": "Выбери путь", "tip_controls": "Тап по барабану: придержать · свайп: сдвинуть · тап по врагу: цель",
         ],
     ]
 }

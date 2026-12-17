@@ -74,7 +74,7 @@ final class EnemyView: SKNode {
     let body = SKSpriteNode()
     let bar: BarNode
     private let intentIcon = SKSpriteNode()
-    private let intentText = SKLabelNode()
+    private let intentText = OutlinedLabel()
     private let statusRow = SKNode()
     private let targetGlow: SKSpriteNode
     let height: CGFloat

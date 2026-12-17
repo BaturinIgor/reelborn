@@ -3,7 +3,7 @@ import SpriteKit
 /// A tappable sprite with an optional caption. Presses scale down a little; disabled = greyed (not hidden).
 final class ButtonNode: SKSpriteNode {
     var action: (() -> Void)?
-    let caption = SKLabelNode()
+    let caption = OutlinedLabel()
     var isEnabled = true { didSet { refresh() } }
     private var art: String
     private var artDisabled: String?
@@ -43,7 +43,7 @@ final class BarNode: SKNode {
     private let fill: SKSpriteNode
     private let crop = SKCropNode()
     private let mask: SKSpriteNode
-    let text = SKLabelNode()
+    let text = OutlinedLabel()
     private let width: CGFloat
     private let height: CGFloat
     private(set) var value = 0

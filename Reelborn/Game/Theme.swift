@@ -19,7 +19,7 @@ enum Theme {
     /// Text with a dark outline so it reads on any background (never "…": callers fit by scaling).
     static func label(_ text: String, size: CGFloat, font: String = number, color: UIColor = cream,
                       stroke: CGFloat = 4, strokeColor: UIColor = ink) -> SKLabelNode {
-        let l = SKLabelNode()
+        let l = OutlinedLabel()
         set(l, text, size: size, font: font, color: color, stroke: stroke, strokeColor: strokeColor)
         l.verticalAlignmentMode = .center
         l.horizontalAlignmentMode = .center
@@ -28,12 +28,12 @@ enum Theme {
 
     static func set(_ l: SKLabelNode, _ text: String, size: CGFloat, font: String = number, color: UIColor = cream,
                     stroke: CGFloat = 4, strokeColor: UIColor = ink) {
-        let f = UIFont(name: font, size: size) ?? UIFont.systemFont(ofSize: size, weight: .black)
-        let p = NSMutableParagraphStyle(); p.alignment = .center
-        l.attributedText = NSAttributedString(string: text, attributes: [
-            .font: f, .foregroundColor: color, .strokeColor: strokeColor,
-            .strokeWidth: -min(7, stroke * 40 / max(size, 1)), .paragraphStyle: p,
-        ])
+        let name = UIFont(name: font, size: size) != nil ? font : "AvenirNext-Heavy"
+        l.text = text
+        l.fontName = name
+        l.fontSize = size
+        l.fontColor = color
+        if let o = l as? OutlinedLabel { o.outline(width: min(stroke * 0.5, size * 0.12), color: strokeColor) }
     }
 
     /// Shrink a label until it fits `width` (no truncation, text stays whole).
@@ -41,5 +41,38 @@ enum Theme {
         l.setScale(1)
         let w = l.frame.width
         if w > width, w > 0 { l.setScale(width / w) }
+    }
+}
+
+/// SKLabelNode with a dark outline made of 8 offset copies behind it.
+/// (Attributed text with a stroke renders clipped on iOS 18+, so plain labels are stacked instead.)
+final class OutlinedLabel: SKLabelNode {
+    private var copies: [SKLabelNode] = []
+    private var width: CGFloat = 0
+    private var color: UIColor = Theme.ink
+
+    override var text: String? { didSet { sync() } }
+    override var fontName: String? { didSet { sync() } }
+    override var fontSize: CGFloat { didSet { sync() } }
+    override var horizontalAlignmentMode: SKLabelHorizontalAlignmentMode { didSet { sync() } }
+    override var verticalAlignmentMode: SKLabelVerticalAlignmentMode { didSet { sync() } }
+
+    func outline(width: CGFloat, color: UIColor) {
+        self.width = width; self.color = color
+        if copies.isEmpty {
+            for _ in 0..<8 { let c = SKLabelNode(); c.zPosition = -0.1; copies.append(c); addChild(c) }
+        }
+        sync()
+    }
+
+    private func sync() {
+        for (i, c) in copies.enumerated() {
+            let a = CGFloat(i) * .pi / 4
+            c.text = text; c.fontName = fontName; c.fontSize = fontSize; c.fontColor = color
+            c.horizontalAlignmentMode = horizontalAlignmentMode
+            c.verticalAlignmentMode = verticalAlignmentMode
+            c.position = CGPoint(x: cos(a) * width, y: sin(a) * width)
+            c.isHidden = width <= 0
+        }
     }
 }

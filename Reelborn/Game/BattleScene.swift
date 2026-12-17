@@ -17,21 +17,21 @@ final class BattleScene: SKScene {
     private var enemyViews: [Int: EnemyView] = [:]
     private var heroBar: BarNode!
     private var blockChip = SKNode()
-    private var blockText = SKLabelNode()
-    private var goldText = SKLabelNode()
+    private var blockText = OutlinedLabel()
+    private var goldText = OutlinedLabel()
     private var goldIcon = SKSpriteNode()
-    private var turnText = SKLabelNode()
+    private var turnText = OutlinedLabel()
     private var preview = SKNode()
     private var strikeButton: ButtonNode!
     private var respinButton: ButtonNode!
-    private var respinCount = SKLabelNode()
-    private var nudgeCount = SKLabelNode()
+    private var respinCount = OutlinedLabel()
+    private var nudgeCount = OutlinedLabel()
     private var ultButton: ButtonNode!
     private var ultGlow = SKSpriteNode()
     private var fateFrame = SKSpriteNode()
     private var fateFill = SKSpriteNode()
     private var fateMask = SKSpriteNode()
-    private var hint = SKLabelNode()
+    private var hint = OutlinedLabel()
 
     private var u: CGFloat = 1
     private var area = CGRect.zero
@@ -771,6 +771,7 @@ final class BattleScene: SKScene {
                 self.reel.setSilenced(self.battle.preview.silenced)
                 self.refreshHUD(animated: false)
                 self.celebratePreview()
+                if Director.shared.shot != nil { self.run(.wait(forDuration: 0.9)) { [weak self] in self?.tapStrike() } }
             }
         }
     }
@@ -813,7 +814,10 @@ final class BattleScene: SKScene {
         tap.alpha = 0
         hud.addChild(tap)
         tap.run(.sequence([.wait(forDuration: 1.0), .repeatForever(.sequence([.fadeAlpha(to: 1, duration: 0.6), .fadeAlpha(to: 0.4, duration: 0.6)]))]))
-        run(.wait(forDuration: 1.0)) { [weak self] in self?.readyToLeave = true }
+        run(.wait(forDuration: 1.0)) { [weak self] in
+            self?.readyToLeave = true
+            if Director.shared.shot != nil { self?.run(.wait(forDuration: 1.5)) { self?.continueAfterEnd() } }
+        }
     }
 
     private var readyToLeave = false

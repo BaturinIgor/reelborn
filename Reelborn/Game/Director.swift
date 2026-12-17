@@ -20,8 +20,9 @@ final class Director {
     func attach(_ v: SKView) { view = v }
 
     func start() {
+        if shot != nil { startCapture() }
         newRun()
-        nextBattle()
+        route()
     }
 
     func newRun() {
@@ -31,23 +32,25 @@ final class Director {
     }
 
     func relayout() {
-        guard let v = view, let s = v.scene as? BattleScene else { return }
-        s.size = v.bounds.size
-        s.safe = v.safeAreaInsets
-        s.layout()
+        guard let v = view else { return }
+        if let s = v.scene as? BattleScene { s.size = v.bounds.size; s.safe = v.safeAreaInsets; s.layout() }
+        if let s = v.scene as? MapScene { s.safe = v.safeAreaInsets; s.size = v.bounds.size; s.layout() }
     }
 
-    /// Walk the map until a battle starts, then show it.
-    func nextBattle() {
+    /// Shows the scene for the run's current screen. Screens that have no scene yet
+    /// (reward, shop, rest, forge, event, treasure) are resolved automatically for now.
+    func route() {
         var guardSteps = 0
-        while run.screen != .battle && guardSteps < 40 {
+        while guardSteps < 40 {
             guardSteps += 1
             switch run.screen {
             case .map:
-                let nodes = run.availableNodes
-                guard !nodes.isEmpty else { run.leaveNode(); continue }
-                let pick = nodes.first { $0.kind == .fight || $0.kind == .elite || $0.kind == .boss } ?? nodes[0]
-                run.enter(pick.id)
+                let m = MapScene()
+                present(m)
+                if shot != nil { m.autoPick() }
+                return
+            case .battle:
+                present(BattleScene()); return
             case .reward: run.takeReward(symbol: run.reward?.symbols.first)
             case .rest: run.rest(heal: true)
             case .event(let id):
@@ -58,13 +61,35 @@ final class Director {
             default: run.leaveNode()
             }
         }
-        present(BattleScene())
+        newRun(); present(MapScene())
+    }
+
+    /// CI screenshot mode: the headless simulator stops presenting frames, so the app renders
+    /// its own scene offscreen every 1.5 s into Documents/shots/NN.png (CI copies the folder).
+    private func startCapture() {
+        let dir = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0].appendingPathComponent("shots")
+        try? FileManager.default.removeItem(at: dir)
+        try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        var n = 0
+        Timer.scheduledTimer(withTimeInterval: 1.5, repeats: true) { [weak self] t in
+            guard let self, let v = self.view, let scene = v.scene else { return }
+            n += 1
+            if n > 16 { t.invalidate(); return }
+            guard let tex = v.texture(from: scene) else { return }
+            let img = UIImage(cgImage: tex.cgImage())
+            try? img.pngData()?.write(to: dir.appendingPathComponent(String(format: "%02d.png", n)))
+        }
+    }
+
+    func enter(_ nodeID: Int) {
+        run.enter(nodeID)
+        route()
     }
 
     func battleEnded() {
         run.finishBattle()
         if run.screen == .defeat { newRun() }
-        nextBattle()
+        route()
     }
 
     func present(_ scene: SKScene) {
@@ -72,6 +97,7 @@ final class Director {
         scene.size = v.bounds.size
         scene.scaleMode = .resizeFill
         if let b = scene as? BattleScene { b.safe = v.safeAreaInsets }
+        if let m = scene as? MapScene { m.safe = v.safeAreaInsets }
         if v.scene == nil { v.presentScene(scene) }
         else { v.presentScene(scene, transition: .crossFade(withDuration: 0.45)) }
     }
