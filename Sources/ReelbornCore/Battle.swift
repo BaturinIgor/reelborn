@@ -42,6 +42,14 @@ public enum BattleEvent: Codable, Equatable {
     case overkill(Int)
 }
 
+/// Global tuning knobs, set from `reelsim` runs (target: normal fights 3–5 turns, bosses 8–12).
+public enum Balance {
+    public static var enemyHP = 3.0
+    public static var enemyDamage = 2.0
+    public static var enemyBlock = 2.5
+    public static var enemyHeal = 3.0
+}
+
 public enum BattlePhase: String, Codable { case player, won, lost }
 
 /// Difficulty modifiers from the chosen omen level (0–20).
@@ -299,11 +307,13 @@ public struct Battle: Codable, Equatable {
     mutating func addEnemy(_ id: String) {
         let d = Bestiary.enemy(id)
         let tierMult: Double = d.tier == .boss ? omen.bossHP : d.tier == .elite ? omen.eliteHP : 1
-        let hp = Int((Double(rng.int(in: d.hp)) * omen.enemyHP * tierMult).rounded())
+        let hp = Int((Double(rng.int(in: d.hp)) * Balance.enemyHP * omen.enemyHP * tierMult).rounded())
         nextEnemyID += 1
         let intent = Self.intent(d, step: 0, phase2: false)
         enemies.append(EnemyState(id: nextEnemyID, defID: id, hp: hp, maxHP: hp, intent: intent))
     }
+
+    static func scaled(_ v: Int, _ k: Double) -> Int { Int((Double(v) * k).rounded()) }
 
     static func intent(_ d: EnemyDef, step: Int, phase2: Bool) -> Intent {
         if phase2, !d.phase2.isEmpty { return d.phase2[step % d.phase2.count] }
@@ -344,7 +354,7 @@ public struct Battle: Codable, Equatable {
     }
 
     mutating func damagePlayer(_ raw: Int, from enemy: Int) {
-        let amount = max(0, Int((Double(raw) * omen.enemyDamage).rounded()))
+        let amount = max(0, Int((Double(raw) * Balance.enemyDamage * omen.enemyDamage).rounded()))
         let blocked = min(block, amount)
         block -= blocked
         hp -= amount - blocked
@@ -374,11 +384,11 @@ public struct Battle: Codable, Equatable {
                     if hp <= 0 { break }
                 }
                 enemies[k].weaken = 0
-                if it.kind == .attackBlock { enemies[k].block += it.value; events.append(.enemyBlock(enemy: e.id, amount: it.value)) }
-            case .block: enemies[k].block += it.value; events.append(.enemyBlock(enemy: e.id, amount: it.value))
+                if it.kind == .attackBlock { let v = Self.scaled(it.value, Balance.enemyBlock); enemies[k].block += v; events.append(.enemyBlock(enemy: e.id, amount: v)) }
+            case .block: let v = Self.scaled(it.value, Balance.enemyBlock); enemies[k].block += v; events.append(.enemyBlock(enemy: e.id, amount: v))
             case .buff: enemies[k].strength += it.value; events.append(.enemyBuff(enemy: e.id, amount: it.value))
             case .heal:
-                let h = min(e.maxHP - e.hp, it.value); enemies[k].hp += h; events.append(.enemyHeal(enemy: e.id, amount: h))
+                let h = min(e.maxHP - e.hp, Self.scaled(it.value, Balance.enemyHeal)); enemies[k].hp += h; events.append(.enemyHeal(enemy: e.id, amount: h))
             case .curse:
                 for i in 0..<it.value {
                     nextInstanceID += 1

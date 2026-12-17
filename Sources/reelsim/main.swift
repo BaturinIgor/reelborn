@@ -7,7 +7,7 @@ extension String {
 // Balance and run-length report. Usage: reelsim [runsPerHero]
 let runs = CommandLine.arguments.count > 1 ? Int(CommandLine.arguments[1]) ?? 200 : 200
 // Time model for a human: each turn (spin, hold, nudge, watch the combo) and each non-battle screen.
-let secondsPerTurn = 13.0
+let secondsPerTurn = 10.0
 let secondsPerNode = 22.0
 
 func pct(_ a: Int, _ b: Int) -> String { b == 0 ? "-" : "\(Int((Double(a) * 100 / Double(b)).rounded()))%" }
