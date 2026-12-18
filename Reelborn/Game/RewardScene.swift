@@ -279,7 +279,7 @@ final class RewardScene: SKScene {
     private func pickArcana(_ a: ArcanaID) {
         guard arcanaPick != a else { return }
         arcanaPick = a
-        Haptics.tap(); Sound.shared.play(.card)
+        Haptics.tap(); Sound.shared.play(.page)
         for (n, x) in arcanaNodes {
             let on = x == a
             n.childNode(withName: "ring")?.run(.fadeAlpha(to: on ? 1 : 0, duration: 0.15))

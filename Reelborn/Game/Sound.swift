@@ -5,10 +5,10 @@ import AVFoundation
 /// and lets the player's own music keep playing. `pitch` raises a sound for rising streaks
 /// (combo 1, 2, 3… and payout ticks climb), which is the main dopamine cue on a big spin.
 enum Sfx: String, CaseIterable {
-    case click = "sfx_click", tick = "sfx_tick", coin = "sfx_coin", card = "sfx_card_flip",
-         spin = "sfx_dice_roll", reelStop = "sfx_dice_land", sparkle = "sfx_sparkle",
+    case click = "sfx_click", tick = "sfx_tick", coin = "sfx_coin",
+         reelStop = "sfx_dice_land", sparkle = "sfx_sparkle",
          heavy = "sfx_stamp", hit = "sfx_thud", fail = "sfx_fail", win = "sfx_win",
-         fanfare = "sfx_fanfare", pop = "sfx_merge_pop", chest = "sfx_pack_open",
+         fanfare = "sfx_fanfare", pop = "sfx_merge_pop",
          chime = "sfx_dig_reveal", crumble = "sfx_dig_crumble",
          // Kenney Impact Sounds / Music Jingles / RPG Audio (CC0): one distinct sound per big moment.
          ult = "sfx_ult", mega = "sfx_mega", victory = "sfx_victory", evolve = "sfx_evolve", heal = "sfx_heal",
@@ -76,11 +76,11 @@ final class Sound {
         p.play()
     }
 
-    /// A looping bed under the spinning reels (the dice-roll rattle), stopped when the last reel lands.
+    /// A looping ratchet under the spinning reels (RPG pack, not the casino pack), stopped when the last reel lands.
     private var loop: AVAudioPlayer?
     func startSpinLoop() {
         guard soundOn, !muted else { return }
-        if loop == nil, let u = url(Sfx.spin.rawValue, "caf"), let p = try? AVAudioPlayer(contentsOf: u) {
+        if loop == nil, let u = url(Sfx.reelSpin.rawValue, "caf"), let p = try? AVAudioPlayer(contentsOf: u) {
             p.numberOfLoops = -1; p.prepareToPlay(); loop = p
         }
         guard let loop, !loop.isPlaying else { return }

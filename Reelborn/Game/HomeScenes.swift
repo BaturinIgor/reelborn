@@ -119,12 +119,13 @@ final class SettingsScene: MenuScene {
             (Art.has("icon_sound") ? "icon_sound" : "icon_settings", Loc.t("settings.sound"), snd.soundOn, { snd.soundOn.toggle() }),
             (Art.has("icon_music") ? "icon_music" : "icon_settings", Loc.t("settings.music"), snd.musicOn, { snd.musicOn.toggle() }),
             ("icon_settings", Loc.t("set.haptics"), Prefs.haptics, { Prefs.haptics.toggle() }),
-            ("icon_settings", Loc.t("set.shake"), Prefs.shake, { Prefs.shake.toggle(); Prefs.flash = Prefs.shake }),
+            ("icon_settings", Loc.t("set.shake"), Prefs.shake, { Prefs.shake.toggle() }),
+            ("icon_settings", Loc.t("set.flash"), Prefs.flash, { Prefs.flash.toggle() }),
             (Art.has("icon_respin") ? "icon_respin" : "icon_settings", Loc.t("set.fast"), Prefs.fast, { Prefs.fast.toggle() }),
         ]
-        let w = min(w0, (area.width - 3 * 16 * u) / CGFloat(items.count))
+        let w = min(w0, (area.width - CGFloat(items.count - 1) * 12 * u) / CGFloat(items.count))
         for (i, it) in items.enumerated() {
-            let x = area.midX + (CGFloat(i) - CGFloat(items.count - 1) / 2) * (w + 16 * u)
+            let x = area.midX + (CGFloat(i) - CGFloat(items.count - 1) / 2) * (w + 12 * u)
             let card = optionCard(icon: it.0, title: it.1, detail: Loc.t(it.2 ? "settings.on" : "settings.off"),
                                   frame: CGRect(x: x - w / 2, y: y - h / 2, width: w, height: h)) { [weak self] in
                 it.3()
@@ -137,6 +138,15 @@ final class SettingsScene: MenuScene {
                                       stroke: 2, width: area.width * 0.8, maxLines: 4)
         credits.position = CGPoint(x: area.midX, y: y - h / 2 - 22 * u)
         stage.addChild(credits)
+        let cr = ButtonNode(art: "btn_secondary", size: CGSize(width: 170 * u, height: 46 * u))
+        cr.setCaption(Loc.t("set.credits"), size: 15 * u)
+        cr.position = CGPoint(x: area.midX, y: area.minY + 34 * u)
+        cr.zPosition = 5
+        cr.action = { [weak self] in
+            let back = self?.back ?? { Director.shared.present(HomeScene()) }
+            Director.shared.present(CreditsScene { let s = SettingsScene(); s.back = back; Director.shared.present(s) })
+        }
+        stage.addChild(cr); buttons.append(cr)
         let story = ButtonNode(art: "btn_secondary", size: CGSize(width: 190 * u, height: 46 * u))
         story.setCaption(Loc.t("set.story"), size: 15 * u)
         story.position = CGPoint(x: area.maxX - 110 * u, y: area.minY + 34 * u)
@@ -161,6 +171,40 @@ final class SettingsScene: MenuScene {
 
     /// Where Leave goes: Home by default, back into the run when opened from the pause menu.
     var back: () -> Void = { Director.shared.present(HomeScene()) }
+}
+
+/// Full music and sound credits (CC BY licences ask for them inside the app), read from Audio/CREDITS.txt.
+final class CreditsScene: MenuScene {
+    override var showsRunBar: Bool { false }
+    override var backgroundArt: [String] { ["bg_menu"] }
+    override var titleKey: String { "set.credits" }
+    private let done: () -> Void
+    init(done: @escaping () -> Void) { self.done = done; super.init(size: .zero) }
+    required init?(coder: NSCoder) { fatalError() }
+
+    override func build() {
+        let url = Bundle.main.url(forResource: "CREDITS", withExtension: "txt", subdirectory: "Audio")
+            ?? Bundle.main.url(forResource: "CREDITS", withExtension: "txt")
+        let text = url.flatMap { try? String(contentsOf: $0, encoding: .utf8) } ?? ""
+        let lines = text.components(separatedBy: "\n").filter { !$0.hasPrefix("===") && !$0.trimmingCharacters(in: .whitespaces).isEmpty }
+            .dropFirst()   // the file's own title line
+        let half = (lines.count + 1) / 2
+        let colW = area.width * 0.47, ts = max(Theme.minText, 12 * u)
+        for (c, chunk) in [Array(lines.prefix(half)), Array(lines.dropFirst(half))].enumerated() {
+            var y = area.maxY - 56 * u
+            for l in chunk {
+                let t = l.trimmingCharacters(in: .whitespaces)
+                let head = !l.hasPrefix(" ")
+                let lab = Theme.label(t, size: ts, font: head ? Theme.title : Theme.number, color: head ? Theme.gold : Theme.cream, stroke: 2)
+                lab.horizontalAlignmentMode = .left
+                lab.position = CGPoint(x: area.minX + 8 * u + CGFloat(c) * (colW + area.width * 0.04), y: y)
+                Theme.fit(lab, width: colW)
+                stage.addChild(lab)
+                y -= ts * 1.3
+            }
+        }
+        leaveButton { [done] in done() }
+    }
 }
 
 /// Pick a hero (locked ones show as dark silhouettes) and the Omen level, then start.
@@ -364,6 +408,15 @@ enum Feedback {
         var c = URLComponents()
         c.scheme = "mailto"; c.path = address
         c.queryItems = [URLQueryItem(name: "subject", value: "Reelborn \(ver)"), URLQueryItem(name: "body", value: body)]
-        if let url = c.url { UIApplication.shared.open(url) }
+        guard let url = c.url else { return }
+        // No mail app: copy the address so the player can still write to us.
+        UIApplication.shared.open(url) { ok in
+            guard !ok else { return }
+            UIPasteboard.general.string = address
+            if let scene = Director.shared.view?.scene {
+                FX.shout(Loc.t("set.copied", address), in: scene, at: CGPoint(x: scene.size.width / 2, y: scene.size.height * 0.2),
+                         size: 16, hold: 2.2, maxWidth: scene.size.width * 0.9)
+            }
+        }
     }
 }

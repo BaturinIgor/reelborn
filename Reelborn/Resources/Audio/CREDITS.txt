@@ -19,8 +19,6 @@ sfx_fanfare.caf   "Won!" (orchestral winning jingle) by spuispuin, CC BY 4.0
                   https://opengameart.org/content/won-orchestral-winning-jingle
 sfx_click, sfx_tick, sfx_fail, sfx_sparkle, sfx_thud
                   Kenney "Interface Sounds", CC0 - www.kenney.nl
-sfx_card_flip, sfx_pack_open, sfx_dice_roll
-                  Kenney "Casino Audio", CC0 - www.kenney.nl
 sfx_coin, sfx_stamp
                   Kenney "RPG Audio", CC0 - www.kenney.nl
 sfx_dig_crumble, sfx_dice_land, sfx_merge_pop
