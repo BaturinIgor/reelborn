@@ -429,7 +429,7 @@ def cmd_certs_revoke_api():
 # no violence/horror/etc., has ads, paid random card packs (loot boxes), no chat/UGC/web.
 AGE_SKIP = {"kidsAgeBand", "ageRatingOverride", "ageRatingOverrideV2", "koreaAgeRatingOverride",
             "developerAgeRatingInfoUrl", "seventeenPlus", "gracRatingClassificationNumber"}
-AGE_LEVELS = {"violenceCartoonOrFantasy": "FREQUENT_OR_INTENSE", "horrorOrFearThemes": "INFREQUENT_OR_MILD"}
+AGE_LEVELS = {"violenceCartoonOrFantasy": "FREQUENT_OR_INTENSE", "horrorOrFearThemes": "INFREQUENT_OR_MILD", "gunsOrOtherWeapons": "INFREQUENT_OR_MILD"}
 AGE_YES = set()   # Reelborn: no ads, no loot boxes, no purchases; fantasy violence is answered in age_set
 
 def _age_decls():
@@ -453,7 +453,7 @@ def cmd_age_set():
             if k in AGE_SKIP: continue
             if k in AGE_YES: attrs[k] = True
             elif isinstance(v, bool) or (v is None and k in ("gambling", "unrestrictedWebAccess", "messagingAndChat",
-                    "userGeneratedContent", "parentalControls", "ageAssurance", "healthOrWellnessTopics",
+                    "userGeneratedContent", "parentalControls", "ageAssurance", "advertising", "lootBox", "healthOrWellnessTopics",
                     "datingAndRelationships", "sharedLocation", "socialMedia", "socialMediaAgeRestricted")):
                 attrs[k] = False
             elif isinstance(v, str) or v is None:
