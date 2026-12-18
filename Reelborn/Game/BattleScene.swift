@@ -342,7 +342,8 @@ final class BattleScene: SKScene {
 
         shownHP = b.hp; shownBlock = b.block; shownGold = Director.shared.run.gold + b.goldGained; shownFate = b.fate
         refreshHUD(animated: false)
-        if !built && battle.turn <= 1 && Director.shared.shot == nil {
+        // Shown in the CI "boss" shot too, so reviewers see the entrance.
+        if !built && battle.turn <= 1 && (Director.shared.shot == nil || Director.shared.shot == "boss") {
             run(.wait(forDuration: 0.5)) { [weak self] in self?.announceBoss() }
         }
         built = true
@@ -778,8 +779,23 @@ final class BattleScene: SKScene {
 
     // MARK: Strike: the payoff
 
+    /// Hit-stop on engine time: the stage freezes, the scene's own clock lets it go.
+    private func hitStop(_ seconds: TimeInterval) {
+        stage.isPaused = true
+        removeAction(forKey: "hitstop")
+        run(.sequence([.wait(forDuration: seconds), .run { [weak self] in self?.stage.isPaused = false }]), withKey: "hitstop")
+    }
+
+    /// The HUD rides out the screen shake: it cancels the stage's offset every frame.
+    override func update(_ currentTime: TimeInterval) {
+        hud.position = CGPoint(x: -stage.position.x, y: -stage.position.y)
+    }
+
     private func tapStrike() {
         guard canAct else { return }
+        // The dial turns under the thumb, with its own heavy clunk.
+        strikeButton.run(.sequence([.rotate(byAngle: -.pi / 2, duration: 0.18), .rotate(toAngle: 0, duration: 0)]))
+        Sound.shared.play(.heavy, volume: 0.9)
         // A lesson that was on screen for this move counts as seen.
         if let l = lesson { lessonDone(l) }
         lessonDone(.strike)
@@ -951,15 +967,16 @@ final class BattleScene: SKScene {
                         FX.flipbook("vfx_hit_spark", in: self.stage, at: p + CGPoint(x: -v.height * 0.12, y: 0), width: v.height * 0.9, z: 61, frameTime: 0.045)
                         v.takeHit(amount)
                         let size = min(64, 22 + CGFloat(amount) * 0.9) * self.u
-                        FX.number("\(amount)", in: self.stage, at: v.headPoint, size: size, color: Theme.damage, z: 85)
-                        if blocked > 0 { FX.number(Loc.t("blocked", blocked), in: self.stage, at: v.headPoint + CGPoint(x: 0, y: 30 * self.u), size: 14 * self.u, color: Theme.block, z: 85, delay: 0.1) }
+                        // The number pops beside the body, on the hero's side, and rises clear of the HP bar.
+                        let numAt = CGPoint(x: p.x - v.height * 0.42, y: p.y)
+                        FX.number("\(amount)", in: self.stage, at: numAt, size: size, color: Theme.damage, z: 85, rise: 34)
+                        if blocked > 0 { FX.number(Loc.t("blocked", blocked), in: self.stage, at: numAt + CGPoint(x: 0, y: -size * 0.9), size: 14 * self.u, color: Theme.block, z: 85, delay: 0.1) }
                         FX.burst(in: self.stage, at: p, count: min(14, 4 + amount / 3), radius: v.height * 0.5, size: 22 * self.u, z: 62)
                         FX.shake(self.stage, strength: min(14, 2 + CGFloat(amount) * 0.25) * self.u)
                         Haptics.hit(min(1, 0.3 + CGFloat(amount) / 40)); Sound.shared.play(Sfx.hit(heavy: amount >= 20), pitch: amount >= 20 ? 0.95 : 1.05)
                         if bigHit && first {
                             // Hit-stop: freeze a heartbeat so the big number lands.
-                            self.stage.isPaused = true
-                            DispatchQueue.main.asyncAfter(deadline: .now() + min(0.16, 0.05 + Double(amount) / 600)) { self.stage.isPaused = false }
+                            self.hitStop(min(0.16, 0.05 + Double(amount) / 600))
                             FX.bloom("vfx_rays", in: self.stage, at: p, side: v.height * 2.6, z: 58, duration: 0.6, spin: 0.6)
                         }
                     }
@@ -1019,6 +1036,7 @@ final class BattleScene: SKScene {
                     if boss {
                         // A boss falls with its own stinger: the music steps back, a heavy blow, the mega chord.
                         Sound.shared.duck(for: 2.6)
+                        self.hitStop(0.22)
                         Sound.shared.play(.hitHeavy); Sound.shared.play(.mega); Sound.shared.play(.crumble)
                         FX.shake(self.stage, strength: 14 * self.u)
                         Haptics.hit(1)
@@ -1195,13 +1213,20 @@ final class BattleScene: SKScene {
 
     private func announceBoss() {
         guard let e = battle.enemies.first(where: { $0.def.tier == .boss }), let v = enemyViews[e.id] else { return }
-        FX.bloom("vfx_rays", in: stage, at: v.hitPoint, side: v.height * 2.2, z: 15, duration: 1.4, spin: 0.5, peak: 0.7)
+        // A two-second entrance: the room darkens around the boss, the music steps back, a heavy blow lands.
+        let dim = SKSpriteNode(color: .black, size: CGSize(width: size.width * 1.2, height: size.height * 1.2))
+        dim.position = CGPoint(x: size.width / 2, y: size.height / 2)
+        dim.zPosition = v.zPosition - 0.5; dim.alpha = 0
+        stage.addChild(dim)
+        dim.run(.sequence([.fadeAlpha(to: 0.55, duration: 0.25), .wait(forDuration: 1.6), .fadeOut(withDuration: 0.4), .removeFromParent()]))
+        FX.bloom("vfx_rays", in: stage, at: v.hitPoint, side: v.height * 2.2, z: v.zPosition - 0.2, duration: 2.0, spin: 0.5, peak: 0.8)
         FX.shake(stage, strength: 8 * u, duration: 0.5)
-        Haptics.hit(1); Sound.shared.play(.bossEnter)
+        Sound.shared.duck(for: 2.2)
+        Haptics.hit(1); Sound.shared.play(.bossEnter); Sound.shared.play(.hitHeavy, volume: 0.8, pitch: 0.8)
         let name = Loc.t("enemy.\(e.def.id)")
         FX.shout(name == "enemy.\(e.def.id)" ? Loc.t("boss") : name, in: hud, at: CGPoint(x: size.width / 2, y: size.height * 0.62),
-                 size: 40 * u, color: Theme.damage, hold: 0.9, maxWidth: area.width * 0.8, banner: "combo_banner")
-        run(.wait(forDuration: 1.2)) { [weak self] in self?.bossSays("boss.\(e.def.id).enter", over: v) }
+                 size: 40 * u, color: Theme.damage, hold: 1.5, maxWidth: area.width * 0.8, banner: "combo_banner")
+        run(.wait(forDuration: 1.9)) { [weak self] in self?.bossSays("boss.\(e.def.id).enter", over: v) }
     }
 
     // MARK: Pause
@@ -1343,7 +1368,6 @@ final class BattleScene: SKScene {
     override func touchesMoved(_ touches: Set<UITouch>, with event: UIEvent?) {}
 
     // A tap anywhere after the banner continues.
-    override func update(_ currentTime: TimeInterval) {}
 
     func continueAfterEnd() {
         guard readyToLeave else { return }
