@@ -1,0 +1,59 @@
+# XcodeGen spec: `xcodegen generate` (in this folder) creates Reelborn.xcodeproj.
+# CI (.github/workflows/ios.yml) runs it on every build. Env: DEVELOPMENT_TEAM, BUNDLE_ID, MARKETING_VERSION.
+name: Reelborn
+options:
+  deploymentTarget:
+    iOS: "16.0"
+  developmentLanguage: en
+  createIntermediateGroups: true
+packages:
+  ReelbornCore:
+    path: ..
+settings:
+  base:
+    SWIFT_VERSION: "5.0"
+    SWIFT_STRICT_CONCURRENCY: minimal
+    TARGETED_DEVICE_FAMILY: "1"
+    DEVELOPMENT_TEAM: ""
+    CODE_SIGN_STYLE: Automatic
+    MARKETING_VERSION: "1.0"
+    CURRENT_PROJECT_VERSION: "1"
+    ENABLE_USER_SCRIPT_SANDBOXING: NO
+targets:
+  Reelborn:
+    type: application
+    platform: iOS
+    sources:
+      - path: App
+      - path: Game
+      # cut Gemini art (tools/pack_art.py) and fonts, looked up by file name in the bundle
+      - path: Resources/Art
+        type: folder
+        buildPhase: resources
+      - path: Resources/Fonts
+        type: folder
+        buildPhase: resources
+    dependencies:
+      - package: ReelbornCore
+        product: ReelbornCore
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.dawnwell.reelborn
+        PRODUCT_MODULE_NAME: Reelborn
+        TARGETED_DEVICE_FAMILY: "1"
+    info:
+      path: App/Info.plist
+      properties:
+        CFBundleDisplayName: Reelborn
+        CFBundleDevelopmentRegion: en
+        CFBundleLocalizations: [en, ru]
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        LSRequiresIPhoneOS: true
+        UILaunchScreen: {}
+        UIRequiresFullScreen: true
+        UIStatusBarHidden: true
+        UIViewControllerBasedStatusBarAppearance: false
+        UIAppFonts: ["Fonts/Nunito-Black.ttf", "Fonts/YesevaOne-Regular.ttf"]
+        UISupportedInterfaceOrientations: [UIInterfaceOrientationLandscapeRight, UIInterfaceOrientationLandscapeLeft]
+        ITSAppUsesNonExemptEncryption: false

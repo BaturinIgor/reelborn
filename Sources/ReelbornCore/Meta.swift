@@ -74,6 +74,7 @@ public struct Profile: Codable, Equatable {
     public var stardust = 0
     public var talents: Set<String> = []
     public var unlockedHeroes: Set<HeroID> = [.knight]
+    public var lastHero: HeroID = .knight
     /// Highest omen beaten per hero; the next one unlocks.
     public var omenBeaten: [HeroID: Int] = [:]
     public var milestones: Set<Milestone> = []

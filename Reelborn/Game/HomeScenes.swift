@@ -1,0 +1,197 @@
+import SpriteKit
+import ReelbornCore
+
+/// Title screen: logo, Continue / New run, constellation, codex.
+final class HomeScene: MenuScene {
+    override var showsRunBar: Bool { false }
+    override var backgroundArt: [String] { ["bg_menu"] }
+    override var titleKey: String { "" }
+
+    override func build() {
+        let logo = Art.sprite("logo", width: min(area.width * 0.5, 420 * u))
+        logo.position = CGPoint(x: area.midX, y: area.maxY - logo.size.height / 2 - 6 * u)
+        logo.zPosition = 5
+        stage.addChild(logo)
+        logo.run(.repeatForever(.sequence([.scale(to: 1.02, duration: 1.6), .scale(to: 1, duration: 1.6)])))
+
+        let saved = Store.loadRun()
+        var entries: [(String, String, () -> Void)] = []
+        if let r = saved {
+            entries.append(("btn_primary", Loc.t("home.continue"), { Director.shared.resume(r) }))
+            entries.append(("btn_secondary", Loc.t("home.new"), { Director.shared.present(HeroSelectScene()) }))
+        } else {
+            entries.append(("btn_primary", Loc.t("home.play"), { Director.shared.present(HeroSelectScene()) }))
+        }
+        entries.append(("btn_secondary", Loc.t("home.stars"), { Director.shared.present(ConstellationScene(hero: Store.profile.lastHero)) }))
+        entries.append(("btn_secondary", Loc.t("home.codex"), { Director.shared.present(CodexScene()) }))
+
+        let bw = min(260 * u, area.width * 0.34), bh = 44 * u, gap = 10 * u
+        var y = logo.position.y - logo.size.height / 2 - 14 * u - bh / 2
+        let room = y - area.minY - bh / 2
+        let step = min(bh + gap, room / CGFloat(max(1, entries.count - 1)))
+        for (art, text, act) in entries {
+            let b = ButtonNode(art: art, size: CGSize(width: bw, height: bh))
+            Theme.set(b.caption, text, size: 18 * u, font: Theme.title)
+            b.caption.verticalAlignmentMode = .center
+            Theme.fit(b.caption, width: bw * 0.8)
+            b.position = CGPoint(x: area.midX, y: y)
+            b.zPosition = 6
+            b.action = act
+            stage.addChild(b); buttons.append(b)
+            y -= step
+        }
+        let dust = Theme.label("\(Store.profile.stardust)", size: 17 * u, color: Theme.fate)
+        dust.horizontalAlignmentMode = .left
+        dust.position = CGPoint(x: area.maxX - 70 * u, y: area.maxY - 22 * u)
+        stage.addChild(dust)
+        let di = Art.sprite("icon_stardust", side: 26 * u)
+        di.position = CGPoint(x: dust.position.x - 16 * u, y: dust.position.y)
+        stage.addChild(di)
+    }
+}
+
+/// Pick a hero (locked ones show as dark silhouettes) and the Omen level, then start.
+final class HeroSelectScene: MenuScene {
+    override var backgroundArt: [String] { ["bg_menu"] }
+    override var titleKey: String { "select.title" }
+    private var hero: HeroID = Store.profile.lastHero
+    private var omen = 0
+
+    override func build() {
+        let p = Store.profile
+        if !p.unlockedHeroes.contains(hero) { hero = .knight }
+        omen = min(omen, p.maxOmen(for: hero))
+        let heroes = HeroID.allCases
+        let top = area.maxY - 50 * u, bottom = area.minY + 120 * u
+        let h = top - bottom
+        let w = min(h * 0.62, (area.width - 4 * 12 * u) / 5)
+        let total = 5 * w + 4 * 12 * u
+        for (i, id) in heroes.enumerated() {
+            let fr = CGRect(x: area.midX - total / 2 + CGFloat(i) * (w + 12 * u), y: bottom, width: w, height: h)
+            let unlocked = p.unlockedHeroes.contains(id)
+            let b = ButtonNode(art: "panel_small", size: fr.size)
+            b.position = CGPoint(x: fr.midX, y: fr.midY)
+            let def = Heroes.hero(id)
+            let pic = SKSpriteNode(texture: Art.first(["\(def.art)_master", "hero_\(def.art)_master"]))
+            if let t = pic.texture { let k = min(fr.width * 0.86 / t.size().width, fr.height * 0.66 / t.size().height); pic.size = CGSize(width: t.size().width * k, height: t.size().height * k) }
+            pic.position = CGPoint(x: 0, y: fr.height * 0.1); pic.zPosition = 1
+            if !unlocked { pic.color = .black; pic.colorBlendFactor = 0.92 }
+            b.addChild(pic)
+            let name = Theme.label(Loc.t("hero.\(id.rawValue)"), size: 15 * u, font: Theme.title, color: id == hero ? Theme.gold : Theme.cream)
+            name.position = CGPoint(x: 0, y: -fr.height * 0.33); name.zPosition = 2
+            Theme.fit(name, width: fr.width * 0.88)
+            b.addChild(name)
+            if !unlocked {
+                let lock = Art.sprite("icon_locked", side: 34 * u); lock.position = CGPoint(x: 0, y: fr.height * 0.08); lock.zPosition = 3
+                b.addChild(lock)
+            }
+            if id == hero {
+                let glow = Art.sprite("vfx_rays", side: fr.width * 1.6); glow.blendMode = .add; glow.alpha = 0.35; glow.zPosition = -1
+                glow.run(.repeatForever(.rotate(byAngle: .pi, duration: 8)))
+                b.addChild(glow)
+                b.setScale(1.04)
+            }
+            b.isEnabled = unlocked
+            b.action = { [weak self] in self?.hero = id; self?.omen = 0; self?.layout() }
+            stage.addChild(b); buttons.append(b)
+        }
+        // Hero blurb.
+        let blurb = Theme.label(Loc.t("hero.\(hero.rawValue).d"), size: 12.5 * u, font: Theme.title, color: Theme.cream, stroke: 3)
+        blurb.position = CGPoint(x: area.midX, y: bottom - 16 * u)
+        Theme.fit(blurb, width: area.width * 0.9)
+        stage.addChild(blurb)
+
+        // Omen picker.
+        let maxO = p.maxOmen(for: hero)
+        let oy = area.minY + 64 * u
+        let ol = Theme.label(Loc.t("select.omen", omen), size: 16 * u, font: Theme.title, color: omen > 0 ? Theme.damage : Theme.dim)
+        ol.position = CGPoint(x: area.midX - 170 * u, y: oy)
+        stage.addChild(ol)
+        for (dx, d) in [(-60 * u, -1), (60 * u, 1)] {
+            let b = ButtonNode(art: d < 0 ? "nudge_down" : "nudge_up", size: CGSize(width: 30 * u, height: 30 * u))
+            b.zRotation = -.pi / 2
+            b.position = CGPoint(x: ol.position.x + dx * 1.6, y: oy)
+            b.isEnabled = d < 0 ? omen > 0 : omen < maxO
+            b.action = { [weak self] in self?.omen += d; self?.layout() }
+            stage.addChild(b); buttons.append(b)
+        }
+        let start = ButtonNode(art: "btn_primary", size: CGSize(width: 210 * u, height: 46 * u))
+        Theme.set(start.caption, Loc.t("select.start"), size: 19 * u, font: Theme.title)
+        start.caption.verticalAlignmentMode = .center
+        start.position = CGPoint(x: area.midX + 140 * u, y: oy)
+        start.action = { [weak self] in
+            guard let self else { return }
+            Store.profile.lastHero = self.hero; Store.saveProfile()
+            Director.shared.startRun(hero: self.hero, omen: self.omen)
+        }
+        stage.addChild(start); buttons.append(start)
+        let back = ButtonNode(art: "btn_secondary", size: CGSize(width: 120 * u, height: 38 * u))
+        Theme.set(back.caption, Loc.t("btn.back"), size: 15 * u, font: Theme.title)
+        back.caption.verticalAlignmentMode = .center
+        back.position = CGPoint(x: area.minX + 64 * u, y: area.minY + 22 * u)
+        back.action = { Director.shared.present(HomeScene()) }
+        stage.addChild(back); buttons.append(back)
+    }
+}
+
+/// End of a run: banner, numbers, stardust and anything newly unlocked.
+final class RunEndScene: MenuScene {
+    override var showsRunBar: Bool { false }
+    let summary: RunSummary
+    let earned: (stardust: Int, milestones: [Milestone], heroes: [HeroID])
+    init(summary: RunSummary, earned: (stardust: Int, milestones: [Milestone], heroes: [HeroID])) {
+        self.summary = summary; self.earned = earned; super.init(size: .zero)
+    }
+    required init?(coder: NSCoder) { fatalError() }
+    override var backgroundArt: [String] { ["bg_menu"] }
+    override var titleKey: String { "" }
+
+    override func build() {
+        let banner = Art.sprite(summary.won ? "banner_victory" : "banner_defeat", width: min(area.width * 0.42, 330 * u))
+        banner.position = CGPoint(x: area.midX, y: area.maxY - banner.size.height / 2)
+        banner.zPosition = 5
+        stage.addChild(banner)
+        let bt = Theme.label(Loc.t(summary.won ? "victory" : "defeat"), size: 30 * u, font: Theme.title, color: summary.won ? Theme.gold : Theme.damage)
+        bt.position = CGPoint(x: 0, y: banner.size.height * 0.02); bt.zPosition = 1
+        Theme.fit(bt, width: banner.size.width * 0.55)
+        banner.addChild(bt)
+        if summary.won { FX.bloom("vfx_rays", in: stage, at: banner.position, side: area.width * 0.7, z: 4, duration: 2.5, spin: 0.6, peak: 0.6) }
+        let s = summary.stats
+        let rows: [(String, String)] = [
+            (Loc.t("end.reached"), Loc.t("end.act", summary.act)),
+            (Loc.t("end.kills"), "\(s.kills)"),
+            (Loc.t("end.combos"), "\(s.combos)"),
+            (Loc.t("end.biggest"), "\(s.biggestHit)"),
+            (Loc.t("end.gold"), "\(s.goldEarned)"),
+            (Loc.t("end.score"), "\(summary.score)"),
+        ]
+        var y = banner.position.y - banner.size.height / 2 - 16 * u
+        for (i, (k, v)) in rows.enumerated() {
+            let a = Theme.label(k, size: 15 * u, font: Theme.title, color: Theme.cream, stroke: 3)
+            a.horizontalAlignmentMode = .right; a.position = CGPoint(x: area.midX - 10 * u, y: y)
+            let b = Theme.label(v, size: 17 * u, color: Theme.gold)
+            b.horizontalAlignmentMode = .left; b.position = CGPoint(x: area.midX + 10 * u, y: y)
+            for n in [a, b] { n.alpha = 0; n.run(.sequence([.wait(forDuration: 0.25 + 0.12 * Double(i)), .fadeIn(withDuration: 0.2)])); stage.addChild(n) }
+            y -= 19 * u
+        }
+        let dust = Theme.label(Loc.t("end.stardust", earned.stardust), size: 22 * u, color: Theme.fate)
+        dust.position = CGPoint(x: area.midX, y: y - 4 * u)
+        dust.alpha = 0; dust.setScale(0.4)
+        dust.run(.sequence([.wait(forDuration: 1.1), .group([.fadeIn(withDuration: 0.2), .scale(to: 1, duration: 0.3)])]))
+        stage.addChild(dust)
+        var extra: [String] = earned.heroes.map { Loc.t("end.newHero", Loc.t("hero.\($0.rawValue)")) }
+        extra += earned.milestones.map { Loc.t("end.milestone", Loc.t("ms.\($0.rawValue)")) }
+        if !extra.isEmpty {
+            let e = Theme.label(extra.prefix(3).joined(separator: "  ·  "), size: 13 * u, font: Theme.title, color: Theme.gold, stroke: 3)
+            e.position = CGPoint(x: area.midX, y: dust.position.y - 22 * u)
+            Theme.fit(e, width: area.width * 0.9)
+            stage.addChild(e)
+        }
+        let b = ButtonNode(art: "btn_primary", size: CGSize(width: 180 * u, height: 38 * u))
+        Theme.set(b.caption, Loc.t("btn.continue"), size: 16 * u, font: Theme.title)
+        b.caption.verticalAlignmentMode = .center
+        b.position = CGPoint(x: area.maxX - 100 * u, y: area.minY + 20 * u)
+        b.action = { Director.shared.present(HomeScene()) }
+        stage.addChild(b); buttons.append(b)
+    }
+}

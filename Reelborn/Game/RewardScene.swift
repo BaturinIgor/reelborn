@@ -1,0 +1,179 @@
+import SpriteKit
+import ReelbornCore
+
+/// After a won fight: gold (and arcana / ally) fly in on their own, then the player picks one of
+/// three symbols for the bag, or skips.
+final class RewardScene: SKScene {
+    var safe = UIEdgeInsets.zero
+    private let stage = SKNode()
+    private var u: CGFloat = 1
+    private var cards: [(SKSpriteNode, String)] = []
+    private var skip: ButtonNode!
+    private var picked = false
+
+    private var run: RunState { Director.shared.run }
+
+    override func didMove(to view: SKView) {
+        backgroundColor = Theme.ink
+        if stage.parent == nil { addChild(stage) }
+        layout()
+        intro()
+    }
+
+    override func didChangeSize(_ oldSize: CGSize) { if stage.parent != nil, !cards.isEmpty { layout() } }
+
+    func layout() {
+        guard size.width > 10, let offer = run.reward else { return }
+        stage.removeAllChildren(); cards = []
+        let l = max(safe.left, 12), r = max(safe.right, 12)
+        let area = CGRect(x: l, y: max(safe.bottom, 8), width: size.width - l - r,
+                          height: size.height - max(safe.bottom, 8) - max(safe.top, 8))
+        u = min(area.height / 390, area.width / 760)
+
+        let bg = SKSpriteNode(texture: Art.first(["bg_act\(run.act)_battle", "bg_act1_battle"]))
+        if let t = bg.texture {
+            let k = max(size.width / t.size().width, size.height / t.size().height)
+            bg.size = CGSize(width: t.size().width * k, height: t.size().height * k)
+        }
+        bg.position = CGPoint(x: size.width / 2, y: size.height / 2); bg.zPosition = -100
+        stage.addChild(bg)
+        let shade = SKSpriteNode(color: UIColor(white: 0, alpha: 0.55), size: size)
+        shade.position = bg.position; shade.zPosition = -99
+        stage.addChild(shade)
+
+        let title = Theme.label(Loc.t("reward.title"), size: 30 * u, font: Theme.title, color: Theme.gold)
+        title.position = CGPoint(x: area.midX, y: area.maxY - 24 * u)
+        title.name = "title"
+        stage.addChild(title)
+
+        // Loot row: gold, arcana, ally (already granted when the player continues).
+        var loot: [SKNode] = []
+        let goldNode = SKNode()
+        let coin = Art.sprite("vfx_coin", side: 30 * u); coin.position = CGPoint(x: -26 * u, y: 0)
+        goldNode.addChild(coin)
+        let gl = Theme.label(Loc.t("reward.gold", offer.gold), size: 18 * u, color: Theme.gold)
+        gl.horizontalAlignmentMode = .left; gl.position = CGPoint(x: -6 * u, y: 0)
+        goldNode.addChild(gl)
+        loot.append(goldNode)
+        if let a = offer.arcana {
+            let n = SKNode()
+            let card = Art.sprite(a.art, height: 64 * u); card.position = CGPoint(x: -40 * u, y: 0)
+            n.addChild(card)
+            let t = Theme.label(Loc.t("arc.\(a.rawValue)"), size: 15 * u, font: Theme.title, color: Theme.fate)
+            t.horizontalAlignmentMode = .left; t.position = CGPoint(x: -14 * u, y: 10 * u); n.addChild(t)
+            let d = Theme.label(Loc.t("arcd.\(a.rawValue)"), size: 11 * u, color: Theme.cream, stroke: 2.5)
+            d.horizontalAlignmentMode = .left; d.position = CGPoint(x: -14 * u, y: -10 * u); n.addChild(d)
+            Theme.fit(d, width: 200 * u)
+            loot.append(n)
+        }
+        if let al = offer.ally {
+            let n = SKNode()
+            let p = Art.sprite(al.art, height: 64 * u); p.position = CGPoint(x: -36 * u, y: 0); n.addChild(p)
+            let t = Theme.label(Loc.t("ally.\(al.rawValue)"), size: 15 * u, font: Theme.title, color: Theme.heal)
+            t.horizontalAlignmentMode = .left; t.position = CGPoint(x: -6 * u, y: 0); n.addChild(t)
+            loot.append(n)
+        }
+        let lootY = title.position.y - 50 * u
+        let slot = area.width / CGFloat(loot.count + 1)
+        for (i, n) in loot.enumerated() {
+            n.position = CGPoint(x: area.minX + slot * CGFloat(i + 1), y: lootY)
+            n.name = "loot"
+            stage.addChild(n)
+        }
+
+        // Symbol cards.
+        let pick = Theme.label(Loc.t("reward.pick"), size: 15 * u, font: Theme.title, color: Theme.cream, stroke: 3)
+        pick.position = CGPoint(x: area.midX, y: lootY - 42 * u)
+        stage.addChild(pick)
+        let skipH = 40 * u
+        let cardTop = pick.position.y - 14 * u
+        let cardH = cardTop - (area.minY + skipH + 14 * u)
+        let cardW = min(cardH * 0.72, area.width / 3.6)
+        let gap = cardW * 0.18
+        let total = CGFloat(offer.symbols.count) * cardW + CGFloat(max(0, offer.symbols.count - 1)) * gap
+        for (i, id) in offer.symbols.enumerated() {
+            let c = makeCard(id, size: CGSize(width: cardW, height: cardH))
+            c.position = CGPoint(x: area.midX - total / 2 + cardW / 2 + CGFloat(i) * (cardW + gap), y: cardTop - cardH / 2)
+            c.zPosition = 10
+            stage.addChild(c)
+            cards.append((c, id))
+        }
+
+        skip = ButtonNode(art: "btn_secondary", size: CGSize(width: 150 * u, height: skipH))
+        Theme.set(skip.caption, Loc.t("reward.skip"), size: 16 * u, font: Theme.title)
+        skip.caption.verticalAlignmentMode = .center
+        skip.position = CGPoint(x: area.midX, y: area.minY + skipH / 2 + 2 * u)
+        skip.zPosition = 20
+        skip.action = { [weak self] in self?.choose(nil) }
+        stage.addChild(skip)
+    }
+
+    private func makeCard(_ id: String, size: CGSize) -> SKSpriteNode {
+        let d = Catalog.symbol(id)
+        let card = SKSpriteNode(texture: Art.first(["panel_small", "panel_large"]), size: size)
+        let art = Art.sprite(d.art, side: size.width * 0.62)
+        art.position = CGPoint(x: 0, y: size.height * 0.2)
+        art.zPosition = 2
+        card.addChild(art)
+        let name = Theme.label(Describe.name(id), size: 15 * u, font: Theme.title, color: Describe.rarityColor(d.rarity), stroke: 3)
+        name.position = CGPoint(x: 0, y: -size.height * 0.1)
+        name.zPosition = 3
+        Theme.fit(name, width: size.width * 0.86)
+        card.addChild(name)
+        let rarity = Theme.label(Loc.t("rarity.\(d.rarity.rawValue)"), size: 10 * u, color: Theme.dim, stroke: 2)
+        rarity.position = CGPoint(x: 0, y: -size.height * 0.1 - 15 * u)
+        rarity.zPosition = 3
+        card.addChild(rarity)
+        var y = -size.height * 0.1 - 33 * u
+        for line in Describe.lines(d).prefix(3) {
+            let t = Theme.paragraph(line, size: 11 * u, width: size.width * 0.84, maxLines: 2)
+            t.position = CGPoint(x: 0, y: y)
+            t.zPosition = 3
+            card.addChild(t)
+            y -= CGFloat(max(1, t.children.count)) * 13.5 * u + 3 * u
+            if y < -size.height * 0.46 { break }
+        }
+        return card
+    }
+
+    private func intro() {
+        for (i, (c, _)) in cards.enumerated() {
+            let to = c.position
+            c.position = CGPoint(x: to.x, y: to.y - 60 * u); c.alpha = 0
+            c.run(.sequence([.wait(forDuration: 0.25 + Double(i) * 0.12),
+                             .group([.fadeIn(withDuration: 0.25), .move(to: to, duration: 0.3)])]))
+            c.run(.repeatForever(.sequence([.wait(forDuration: 1.2 + Double(i) * 0.3),
+                                             .scale(to: 1.03, duration: 0.35), .scale(to: 1, duration: 0.35)])))
+        }
+        stage.enumerateChildNodes(withName: "loot") { n, _ in
+            n.setScale(0.2); n.alpha = 0
+            n.run(.group([.fadeIn(withDuration: 0.2), .scale(to: 1, duration: 0.3)]))
+        }
+        Haptics.tick()
+        if Director.shared.shot != nil {
+            run(.wait(forDuration: 2.0)) { [weak self] in self?.choose(self?.cards.first?.1) }
+        }
+    }
+
+    private func choose(_ id: String?) {
+        guard !picked else { return }
+        picked = true
+        Haptics.tap()
+        if let id, let c = cards.first(where: { $0.1 == id })?.0 {
+            FX.bloom("vfx_rays", in: stage, at: c.position, side: c.size.width * 2.2, z: 5, duration: 0.7, spin: 0.8)
+            c.run(.sequence([.scale(to: 1.15, duration: 0.12), .group([.scale(to: 0.3, duration: 0.35), .fadeOut(withDuration: 0.35),
+                                                                       .move(to: CGPoint(x: size.width / 2, y: 0), duration: 0.35)])]))
+            for (o, oid) in cards where oid != id { o.run(.fadeAlpha(to: 0.2, duration: 0.2)) }
+        }
+        run(.wait(forDuration: 0.6)) {
+            Director.shared.run.takeReward(symbol: id)
+            Director.shared.route()
+        }
+    }
+
+    override func touchesEnded(_ touches: Set<UITouch>, with event: UIEvent?) {
+        guard !picked, let p = touches.first?.location(in: self) else { return }
+        if skip.contains(p) { skip.press(); skip.action?(); return }
+        if let id = cards.first(where: { $0.0.contains(p) })?.1 { choose(id) }
+    }
+}

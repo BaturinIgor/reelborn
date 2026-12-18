@@ -199,6 +199,24 @@ public struct RunState: Codable, Equatable {
         screen = .reward
     }
 
+    // MARK: Screenshot / QA helpers
+
+    /// Jumps straight into the first node of `kind` (CI screenshots and QA only).
+    public mutating func debugEnter(_ kind: NodeKind) {
+        guard let target = map.nodes.first(where: { $0.kind == kind && $0.floor > 0 }) ?? map.nodes.first(where: { $0.kind == kind }) else { return }
+        battle = nil
+        screen = .map
+        position = map.nodes.first { $0.next.contains(target.id) }?.id
+        enter(target.id)
+    }
+
+    /// Shows the reward screen of a won fight of `kind` (CI screenshots and QA only).
+    public mutating func debugReward(_ kind: NodeKind) {
+        battle = nil
+        reward = makeReward(kind)
+        screen = .reward
+    }
+
     mutating func makeReward(_ kind: NodeKind) -> RewardOffer {
         let actMult = 1 + 0.5 * Double(act - 1)
         let base: Int = kind == .boss ? 90 : kind == .elite ? 35 : rng.int(in: 12...20)
@@ -268,8 +286,7 @@ public struct RunState: Codable, Equatable {
     public mutating func rest(heal: Bool, upgrade instance: Int? = nil, trainAlly: Int? = nil) {
         guard screen == .rest else { return }
         if heal {
-            let pct = (omenLevel >= 3 ? 25 : 30) + bonus.restHealBonus
-            hp = min(maxHP, hp + maxHP * pct / 100)
+            hp = min(maxHP, hp + restHealAmount)
         } else if let id = instance, let k = bag.firstIndex(where: { $0.id == id }) {
             bag[k].level = 2
         } else if let a = trainAlly, allies.indices.contains(a) {
@@ -277,6 +294,9 @@ public struct RunState: Codable, Equatable {
         }
         leaveNode()
     }
+
+    /// HP the campfire's "rest" option restores.
+    public var restHealAmount: Int { maxHP * ((omenLevel >= 3 ? 25 : 30) + bonus.restHealBonus) / 100 }
 
     public var canExpandColumns: Bool { cols < Self.maxCols }
     public var canExpandRows: Bool { rows < Self.maxRows }
