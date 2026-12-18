@@ -99,7 +99,7 @@ public struct Bot {
                 if run.hp * 2 < run.maxHP, let heal = ev.choices.firstIndex(where: { ch in ch.outcomes.contains { o in if case .hpPercent = o { return true }; return false } }) {
                     choice = heal
                 } else {
-                    choice = ev.choices.indices.first { run.gold >= ev.choices[$0].cost && !(ev.choices[$0].outcomes.contains(.addCurse) && rng.chance(0.5)) } ?? ev.choices.count - 1
+                    choice = ev.choices.indices.first { run.canChoose(event: id, choice: $0) && !(ev.choices[$0].outcomes.contains(.addCurse) && rng.chance(0.5)) } ?? ev.choices.count - 1
                 }
                 run.choose(event: id, choice: choice)
             case .treasure:
