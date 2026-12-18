@@ -30,6 +30,8 @@ final class BattleScene: SKScene {
     private var goldText = OutlinedLabel()
     private var goldIcon = SKSpriteNode()
     private var goldPlaque = SKSpriteNode()
+    private let luckChip = SKNode()
+    private var luckText = OutlinedLabel()
     private var turnRibbon = SKSpriteNode()
     private var respinBadge = SKSpriteNode()
     private var respinBadgeText = OutlinedLabel()
@@ -244,6 +246,19 @@ final class BattleScene: SKScene {
         }
         hud.addChild(goldText)
         hud.addChild(goldIcon)
+        // Luck: a clover and its number left of the gold (hidden at 0).
+        let lh = topH * 0.62
+        luckChip.removeAllChildren()
+        let clover = Art.sprite("sym_clover", side: lh)
+        clover.position = CGPoint(x: -lh * 0.45, y: 0)
+        luckChip.addChild(clover)
+        luckText = Theme.label("0", size: lh * 0.62, color: Theme.heal, stroke: 3.5)
+        luckText.position = CGPoint(x: lh * 0.35, y: 0)
+        luckChip.addChild(luckText)
+        let goldLeft = Art.has("plaque_gold") ? goldPlaque.frame.minX : goldText.position.x - 70 * u
+        luckChip.position = CGPoint(x: goldLeft - lh * 0.9, y: barY)
+        luckChip.zPosition = 41
+        hud.addChild(luckChip)
         turnText = Theme.label("", size: 15 * u, font: Theme.title, color: Theme.cream, stroke: 3)
         turnText.position = CGPoint(x: blockChip.position.x + 76 * u, y: barY)
         if Art.has("plaque_turn") {
@@ -363,6 +378,8 @@ final class BattleScene: SKScene {
         let b = battle
         heroBar.set(shownHP, max: b.maxHP, animated: animated)
         blockChip.isHidden = shownBlock <= 0
+        luckChip.isHidden = b.luck <= 0
+        Theme.set(luckText, "\(b.luck)", size: luckText.fontSize, color: Theme.heal, stroke: 3.5)
         Theme.set(blockText, "\(shownBlock)", size: 15 * u, color: .white, stroke: 3)
         if goldPlaque.parent != nil {
             let from = countedGold ?? shownGold, to = shownGold
@@ -731,6 +748,16 @@ final class BattleScene: SKScene {
 
     /// After a respin lands a combo, light it up right away so the player feels it before striking.
     private func celebratePreview() {
+        if let lc = battle.luckyCell {
+            let p = reel.center(lc)
+            FX.bloom("sym_clover", in: reel, at: p, side: reel.cw * 1.6, z: 60, duration: 0.8, spin: 0.6, peak: 0.95)
+            FX.burst(in: reel, at: p, count: 12, radius: reel.cw, size: 18 * u, z: 61)
+            reel.symbolSprite(lc)?.run(.sequence([.scale(to: 1.25, duration: 0.1), .scale(to: 1, duration: 0.18)]))
+            FX.shout(Loc.t("lucky"), in: hud, at: CGPoint(x: reel.position.x, y: reel.position.y + reel.frameSize.height * 0.55),
+                     size: 30 * u, color: Theme.heal, hold: 0.35, maxWidth: reel.frameSize.width * 0.6)
+            Haptics.hit(0.5); Sound.shared.play(.sparkle, pitch: 1.15); Sound.shared.play(.coins, volume: 0.5)
+            luckChip.run(.sequence([.scale(to: 1.3, duration: 0.1), .scale(to: 1, duration: 0.2)]))
+        }
         let combos = battle.preview.combos
         guard !combos.isEmpty else { return }
         for combo in combos {

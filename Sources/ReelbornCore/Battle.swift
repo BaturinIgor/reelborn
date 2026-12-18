@@ -103,6 +103,8 @@ public struct Battle: Codable, Equatable {
     public var combosMade = 0
     public var ultimatesUsed = 0
     public var rng: SeededRNG
+    /// The cell Luck rewrote on the last spin (the UI flashes it). nil when Luck did not fire.
+    public var luckyCell: Cell? = nil
     var nextEnemyID = 0
     var nextInstanceID: Int
 
@@ -157,6 +159,47 @@ public struct Battle: Codable, Equatable {
         if held.contains(col) { held.remove(col) } else if held.count < reel.cols - 1 { held.insert(col) }
     }
 
+    /// Luck: lucky symbols in the bag, the rogue's knack and two arcana. Each point is a 6% chance
+    /// per spin (max 60%) that a near-line (two of a kind with a gap) is completed.
+    public var luck: Int {
+        var l = bag.filter { Catalog.symbol($0.defID).tags.contains(.luck) }.count
+        if hero == .rogue { l += 2 }
+        if arcana.contains(.wheel) { l += 2 }
+        if arcana.contains(.star) { l += 1 }
+        return min(10, l)
+    }
+    public static func luckChance(_ luck: Int) -> Double { min(0.6, Double(max(0, luck)) * 0.06) }
+
+    mutating func applyLuck() {
+        luckyCell = nil
+        guard luck > 0, rng.chance(Self.luckChance(luck)) else { return }
+        let base = Resolver.resolve(reel, mods: modifiers()).combos.count
+        var options: [(Cell, SymbolInstance)] = []
+        for r in 0..<reel.rows {
+            for c0 in 0...(max(0, reel.cols - 3)) where reel.cols >= 3 {
+                let w = (c0..<c0 + 3).map { Cell($0, r) }
+                let defs = w.map { Catalog.symbol(reel.at($0).defID) }
+                for gap in 0..<3 {
+                    let others = (0..<3).filter { $0 != gap }
+                    let a = defs[others[0]], b = defs[others[1]]
+                    guard !a.isCurse, a.family == b.family, defs[gap].family != a.family,
+                          !held.contains(w[gap].col) else { continue }
+                    options.append((w[gap], reel.at(w[others[0]])))
+                }
+            }
+        }
+        for (cell, src) in rng.shuffled(options) {
+            var trial = reel
+            trial.replace(cell, with: SymbolInstance(id: nextInstanceID + 1, defID: src.defID, temporary: true))
+            if Resolver.resolve(trial, mods: modifiers()).combos.count > base {
+                nextInstanceID += 1
+                reel = trial
+                luckyCell = cell
+                return
+            }
+        }
+    }
+
     /// Respin every column that is not held.
     @discardableResult
     public mutating func respin() -> Bool {
@@ -164,6 +207,7 @@ public struct Battle: Codable, Equatable {
         respinsLeft -= 1
         reel.spin(columns: (0..<reel.cols).filter { !held.contains($0) }, bag: bag, rng: &rng)
         applyHex()
+        applyLuck()
         return true
     }
 
@@ -295,6 +339,7 @@ public struct Battle: Codable, Equatable {
         nudgesLeft = 1 + (arcana.contains(.wheel) ? 1 : 0)
         reel.spinAll(bag: bag, rng: &rng)
         applyHex()
+        applyLuck()
         let p = preview
         respinsLeft += p.extraHolds
         nudgesLeft += p.extraNudges
