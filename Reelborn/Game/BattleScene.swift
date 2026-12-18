@@ -104,7 +104,11 @@ final class BattleScene: SKScene {
         for m in ["master", "windup", "attack", "hurt", "victory", "ultimate"] { names += ["\(ha)_\(m)", "hero_\(ha)_\(m)"] }
         names += (1...5).map { "vfx_ult_\(ha)_\($0)" }
         names += battle.enemies.flatMap { [$0.def.art, $0.def.art + "_attack"] }
-        Art.preload(names)
+        // What the first frame shows is decoded now; effects, poses and attack frames decode in the background.
+        let now = Set(names.prefix(18)).union(battle.bag.map { Catalog.symbol($0.defID).art }).union(battle.enemies.map(\.def.art))
+            .union(["\(ha)_master", "hero_\(ha)_master"])
+        Art.preload(Array(now))
+        Art.warm(names.filter { !now.contains($0) })
     }
 
     /// Builds (or rebuilds after a size change) every node from the current battle state.

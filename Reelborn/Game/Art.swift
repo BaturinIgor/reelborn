@@ -5,38 +5,87 @@ import UIKit
 enum Art {
     private static var cache: [String: SKTexture] = [:]
     private static var missing: Set<String> = []
+    /// Decoded size of each cached texture and when it was last used, for least-recently-used eviction.
+    private static var bytes: [String: Int] = [:]
+    private static var lastUse: [String: UInt64] = [:]
+    private static var clock: UInt64 = 0
+    private static var totalBytes = 0
+    /// Decoded art kept between scenes. Over this, the least recently used pictures are dropped one by one.
+    static let budget = 150 * 1024 * 1024
+    private static var warming: Set<String> = []
 
     static func has(_ name: String) -> Bool { tex(name) != nil }
 
-    /// Drops cached textures. Nodes on screen keep theirs; the rest are decoded again when next used.
-    /// Called on every scene change and on memory warnings, so a long run never holds every picture.
-    static func purge() { cache.removeAll(keepingCapacity: true) }
-    /// Keep decoded textures between scenes (no re-decode hitch on every battle entry);
-    /// drop them only when the cache grows large or iOS warns about memory.
+    /// Drops every cached texture (memory warning). Nodes on screen keep theirs.
+    static func purge() {
+        cache.removeAll(keepingCapacity: true); bytes.removeAll(); lastUse.removeAll(); totalBytes = 0
+    }
+    /// Keep decoded textures between scenes (no re-decode hitch on every battle entry); over the byte budget,
+    /// drop the least recently used ones until it fits. A memory warning clears everything.
     static func purgeIfLarge() {
         if !watching {
             watching = true
             NotificationCenter.default.addObserver(forName: UIApplication.didReceiveMemoryWarningNotification,
                                                    object: nil, queue: .main) { _ in purge() }
         }
-        if cache.count > 260 { purge() }
+        guard totalBytes > budget else { return }
+        for (name, _) in lastUse.sorted(by: { $0.value < $1.value }) {
+            guard totalBytes > budget * 8 / 10 else { break }
+            cache[name] = nil; lastUse[name] = nil
+            totalBytes -= bytes.removeValue(forKey: name) ?? 0
+        }
     }
     private static var watching = false
 
-    static func tex(_ name: String) -> SKTexture? {
-        if let t = cache[name] { return t }
-        if missing.contains(name) { return nil }
+    private static func store(_ name: String, _ img: UIImage) -> SKTexture {
+        let t = SKTexture(image: img)
+        t.filteringMode = .linear
+        cache[name] = t
+        let b = Int(img.size.width * img.scale * img.size.height * img.scale * 4)
+        totalBytes += b - (bytes[name] ?? 0); bytes[name] = b
+        return t
+    }
+
+    private static func path(_ name: String) -> String? {
         for ext in ["png", "jpg"] {
-            if let path = Bundle.main.path(forResource: name, ofType: ext, inDirectory: "Art"),
-               let img = UIImage(contentsOfFile: path) {
-                let t = SKTexture(image: img)
-                t.filteringMode = .linear
-                cache[name] = t
-                return t
-            }
+            if let p = Bundle.main.path(forResource: name, ofType: ext, inDirectory: "Art") { return p }
+        }
+        return nil
+    }
+
+    static func tex(_ name: String) -> SKTexture? {
+        clock += 1
+        if let t = cache[name] { lastUse[name] = clock; return t }
+        if missing.contains(name) { return nil }
+        if let p = path(name), let img = UIImage(contentsOfFile: p) {
+            lastUse[name] = clock
+            return store(name, img)
         }
         missing.insert(name)
         return nil
+    }
+
+    /// Decode pictures off the main thread (effects and poses needed a moment later), so entering a fight
+    /// never stalls on dozens of PNG decodes. Already cached or missing names are skipped.
+    static func warm(_ names: [String]) {
+        let todo = Array(Set(names)).filter { cache[$0] == nil && !missing.contains($0) && !warming.contains($0) }
+        guard !todo.isEmpty else { return }
+        warming.formUnion(todo)
+        let paths = todo.map { ($0, path($0)) }
+        DispatchQueue.global(qos: .userInitiated).async {
+            var done: [(String, UIImage?)] = []
+            for (n, p) in paths {
+                guard let p, let img = UIImage(contentsOfFile: p) else { done.append((n, nil)); continue }
+                done.append((n, img.preparingForDisplay() ?? img))
+            }
+            DispatchQueue.main.async {
+                for (n, img) in done {
+                    warming.remove(n)
+                    guard cache[n] == nil else { continue }
+                    if let img { clock += 1; lastUse[n] = clock; _ = store(n, img) } else { missing.insert(n) }
+                }
+            }
+        }
     }
 
     /// First texture that exists among `names`.
