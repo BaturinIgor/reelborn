@@ -12,6 +12,7 @@ final class RewardScene: SKScene {
     private var picked = false
     private var arcanaNodes: [(SKNode, ArcanaID)] = []
     private var arcanaPick: ArcanaID?
+    private var arcanaHint = false
 
     private var run: RunState { Director.shared.run }
 
@@ -69,12 +70,18 @@ final class RewardScene: SKScene {
                 let d = Theme.label(Loc.t("arcd.\(x.rawValue)"), size: 12 * u, color: Theme.cream, stroke: 2.5)
                 d.horizontalAlignmentMode = .left; d.position = CGPoint(x: -14 * u, y: -10 * u); n.addChild(d)
                 Theme.fit(d, width: 130 * u)
-                n.alpha = i == 0 ? 1 : 0.5
+                // Selection ring behind the kept card (Igor's gold frame), so "chosen" reads at a glance.
+                let ring = Art.sprite("tile_highlight", side: 86 * u)
+                ring.blendMode = .add; ring.position = card.position; ring.zPosition = -1; ring.name = "ring"
+                ring.alpha = i == 0 ? 1 : 0
+                n.addChild(ring)
+                n.alpha = i == 0 ? 1 : 0.6
                 n.userData = ["a": n.alpha]
                 arcanaNodes.append((n, x))
                 loot.append(n)
             }
             arcanaPick = a
+            arcanaHint = true
         } else if let a = offer.arcana {
             let n = SKNode()
             let card = Art.sprite(a.art, height: 64 * u); card.position = CGPoint(x: -40 * u, y: 0)
@@ -100,10 +107,18 @@ final class RewardScene: SKScene {
             n.name = "loot"
             stage.addChild(n)
         }
+        if arcanaHint, let f = arcanaNodes.first?.0, let l = arcanaNodes.last?.0 {
+            let hint = Theme.label(Loc.t("reward.arcana_pick"), size: 13 * u, font: Theme.title, color: Theme.fate, stroke: 3)
+            hint.position = CGPoint(x: (f.position.x + l.position.x) / 2 + 20 * u, y: lootY - 42 * u)
+            hint.zPosition = 3
+            Theme.fit(hint, width: 260 * u)
+            stage.addChild(hint)
+            hint.run(.repeatForever(.sequence([.fadeAlpha(to: 0.6, duration: 0.7), .fadeAlpha(to: 1, duration: 0.7)])))
+        }
 
         // Symbol cards.
         let pick = Theme.label(Loc.t("reward.pick"), size: 15 * u, font: Theme.title, color: Theme.cream, stroke: 3)
-        pick.position = CGPoint(x: area.midX, y: lootY - 42 * u)
+        pick.position = CGPoint(x: area.midX, y: lootY - (arcanaHint ? 62 : 42) * u)
         stage.addChild(pick)
         let skipH = 40 * u
         let cardTop = pick.position.y - 14 * u
@@ -267,7 +282,8 @@ final class RewardScene: SKScene {
         Haptics.tap(); Sound.shared.play(.card)
         for (n, x) in arcanaNodes {
             let on = x == a
-            n.run(.group([.fadeAlpha(to: on ? 1 : 0.5, duration: 0.15),
+            n.childNode(withName: "ring")?.run(.fadeAlpha(to: on ? 1 : 0, duration: 0.15))
+            n.run(.group([.fadeAlpha(to: on ? 1 : 0.6, duration: 0.15),
                           .sequence([.scale(to: on ? 1.12 : 0.95, duration: 0.1), .scale(to: on ? 1 : 0.95, duration: 0.1)])]))
         }
     }

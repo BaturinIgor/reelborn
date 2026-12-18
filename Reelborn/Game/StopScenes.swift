@@ -98,8 +98,12 @@ final class ShopScene: MenuScene {
         let colGap = 10 * u
         let rowW = CGFloat(cols) * w + CGFloat(cols - 1) * colGap
         for (i, it) in items.enumerated() {
-            let fr = CGRect(x: area.midX - rowW / 2 + CGFloat(i % cols) * (w + colGap),
-                            y: top - CGFloat(i / cols + 1) * h - CGFloat(i / cols) * gap, width: w, height: h)
+            // A shorter row (arcana, allies, services) spreads its cards over the full row width,
+            // so their longer rules get wider cards and always fit.
+            let row = i / cols, inRow = min(cols, n - row * cols)
+            let rw = inRow < cols ? (rowW - CGFloat(inRow - 1) * colGap) / CGFloat(inRow) : w
+            let fr = CGRect(x: area.midX - rowW / 2 + CGFloat(i - row * cols) * (rw + colGap),
+                            y: top - CGFloat(row + 1) * h - CGFloat(row) * gap, width: rw, height: h)
             let (icon, title, detail) = describe(it.kind)
             let b = optionCard(icon: icon, title: title, detail: detail, frame: fr,
                                enabled: !it.sold && run.gold >= it.price && (it.kind != .remove || run.canRemoveSymbol)) { [weak self] in self?.buy(i) }

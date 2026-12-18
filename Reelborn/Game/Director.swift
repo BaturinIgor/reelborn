@@ -43,7 +43,13 @@ final class Director {
         case "codex": present(CodexScene()); return
         case "story": present(StoryScene(pages: StoryScene.intro + StoryScene.ending) { [weak self] in self?.present(HomeScene()) }); return
         case "settings": present(SettingsScene()); return
-        case "end": run.debugReward(.fight); finishRun(won: true); return
+        case "end":
+            // A believable finished run, so the screenshot shows the real count-up (not a fresh run's zeros).
+            run.debugReward(.fight)
+            run.act = 3
+            run.stats.kills = 41; run.stats.combos = 63; run.stats.biggestHit = 1108; run.stats.goldEarned = 612
+            run.stats.bossesWon = 3; run.stats.elitesWon = 3; run.stats.nodesVisited = 30; run.stats.battlesWon = 17
+            finishRun(won: true); return
         case "strike": break
         default:
             if shot == nil { present(HomeScene()); return }
@@ -122,7 +128,7 @@ final class Director {
         Store.saveRun(nil)
         let end = RunEndScene(summary: summary, earned: earned)
         // Beating the Weaver (act 3 boss) earns the ending pages first.
-        if won && run.act >= 3 { present(StoryScene(pages: StoryScene.ending) { [weak self] in self?.present(end) }) }
+        if won && run.act >= 3 && shot == nil { present(StoryScene(pages: StoryScene.ending) { [weak self] in self?.present(end) }) }
         else if !won && shot == nil { present(StoryScene.defeat { [weak self] in self?.present(end) }) }
         else { present(end) }
     }

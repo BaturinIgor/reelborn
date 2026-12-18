@@ -291,16 +291,54 @@ final class RunEndScene: MenuScene {
             a.horizontalAlignmentMode = .right; a.position = CGPoint(x: area.midX - 10 * u, y: y)
             let b = Theme.label(v, size: 17 * u, color: Theme.gold)
             b.horizontalAlignmentMode = .left; b.position = CGPoint(x: area.midX + 10 * u, y: y)
-            for n in [a, b] { n.alpha = 0; n.run(.sequence([.wait(forDuration: 0.25 + 0.12 * Double(i)), .fadeIn(withDuration: 0.2)])); stage.addChild(n) }
+            let start = 0.25 + 0.32 * Double(i)
+            for n in [a, b] { n.alpha = 0; n.run(.sequence([.wait(forDuration: start), .fadeIn(withDuration: 0.15)])); stage.addChild(n) }
+            // Numbers count up with rising ticks, then land with a pop.
+            if let target = Int(v), target > 0 {
+                Theme.set(b, "0", size: 17 * u, color: Theme.gold)
+                let dur = 0.28
+                b.run(.sequence([.wait(forDuration: start),
+                                 .customAction(withDuration: dur) { [weak self] node, t in
+                                     guard let self, let l = node as? SKLabelNode else { return }
+                                     let k = min(1, t / CGFloat(dur))
+                                     Theme.set(l, "\(Int((Double(target) * Double(k)).rounded()))", size: 17 * self.u, color: Theme.gold)
+                                 },
+                                 .run { Sound.shared.play(.tick, volume: 0.6, pitch: Sound.step(i)) },
+                                 .scale(to: 1.25, duration: 0.06), .scale(to: 1, duration: 0.08)]))
+            }
             y -= 19 * u
         }
         let dust = Theme.label(Loc.t("end.stardust", earned.stardust), size: 22 * u, color: Theme.fate)
         dust.position = CGPoint(x: area.midX, y: y - 4 * u)
         dust.alpha = 0; dust.setScale(0.4)
-        dust.run(.sequence([.wait(forDuration: 1.1), .group([.fadeIn(withDuration: 0.2), .scale(to: 1, duration: 0.3)])]))
+        let dustAt = 0.35 + 0.32 * Double(rows.count)
+        dust.run(.sequence([.wait(forDuration: dustAt), .group([.fadeIn(withDuration: 0.2), .scale(to: 1, duration: 0.3)]),
+                            .run { Sound.shared.play(.fateFull); Haptics.hit(0.7) }]))
+        if earned.stardust > 0 {
+            run(.wait(forDuration: dustAt)) { [weak self] in
+                guard let self else { return }
+                FX.burst(in: self.stage, at: dust.position, count: 14, radius: 70 * self.u, size: 10 * self.u, color: Theme.fate)
+            }
+        }
         stage.addChild(dust)
-        var extra: [String] = earned.heroes.map { Loc.t("end.newHero", Loc.t("hero.\($0.rawValue)")) }
-        extra += earned.milestones.map { Loc.t("end.milestone", Loc.t("ms.\($0.rawValue)")) }
+        // A newly unlocked hero gets a card: portrait, name, a fanfare.
+        for (i, h) in earned.heroes.prefix(2).enumerated() {
+            let def = Heroes.all.first { $0.id == h }
+            let card = SKNode()
+            let art = def?.art ?? "knight"
+            let p = Art.sprite(Art.has("\(art)_master") ? "\(art)_master" : "hero_\(art)_master", height: 92 * u)
+            card.addChild(p)
+            let n = Theme.label(Loc.t("end.newHero", Loc.t("hero.\(h.rawValue)")), size: 14 * u, font: Theme.title, color: Theme.gold, stroke: 3)
+            n.position = CGPoint(x: 0, y: -58 * u); Theme.fit(n, width: 170 * u); card.addChild(n)
+            card.position = CGPoint(x: area.minX + 100 * u + CGFloat(i) * 150 * u, y: area.midY - 10 * u)
+            card.alpha = 0; card.setScale(0.3)
+            card.run(.sequence([.wait(forDuration: dustAt + 0.5 + 0.3 * Double(i)),
+                                .group([.fadeIn(withDuration: 0.2), .scale(to: 1.08, duration: 0.2)]), .scale(to: 1, duration: 0.1),
+                                .run { Sound.shared.play(.fanfare, volume: 0.8) }]))
+            card.zPosition = 6
+            stage.addChild(card)
+        }
+        let extra: [String] = earned.milestones.map { Loc.t("end.milestone", Loc.t("ms.\($0.rawValue)")) }
         if !extra.isEmpty {
             let e = Theme.label(extra.prefix(3).joined(separator: "  ·  "), size: 13 * u, font: Theme.title, color: Theme.gold, stroke: 3)
             e.position = CGPoint(x: area.midX, y: dust.position.y - 22 * u)

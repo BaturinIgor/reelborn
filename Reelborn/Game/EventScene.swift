@@ -92,7 +92,9 @@ final class EventScene: SKScene {
         story.name = "story"
         stage.addChild(story)
 
-        let bh = 50 * u, gap = 10 * u
+        // Title line + odds line: the button is as tall as both lines at their real (clamped) sizes.
+        let capS = max(Theme.minText, 15 * u), subS = max(Theme.minText, 11 * u)
+        let bh = max(50 * u, (capS + subS) * 1.3 + 12 * u), gap = 8 * u
         var y = area.minY + bh / 2 + 4 * u + CGFloat(ev.choices.count - 1) * (bh + gap)
         for c in ev.choices {
             let b = ButtonNode(art: "btn_primary", disabledArt: "btn_disabled", size: CGSize(width: colW, height: bh))
@@ -100,11 +102,12 @@ final class EventScene: SKScene {
             let name = Loc.t("event.\(eventID).\(c.id)") + (c.cost > 0 ? "  (" + Loc.t("out.cost", c.cost) + ")" : "")
             Theme.set(b.caption, name, size: 15 * u, font: Theme.title)
             b.caption.verticalAlignmentMode = .center
-            b.caption.position = CGPoint(x: 0, y: c.outcomes.isEmpty ? 0 : 8 * u)
+            b.caption.position = CGPoint(x: 0, y: c.outcomes.isEmpty ? 0 : subS * 0.68)
             Theme.fit(b.caption, width: colW * 0.86)
             if !c.outcomes.isEmpty {
                 let sub = Theme.label(Describe.outcomes(c.outcomes), size: 11 * u, color: Theme.cream, stroke: 2.5)
-                sub.position = CGPoint(x: 0, y: -10 * u); sub.zPosition = 1
+                sub.verticalAlignmentMode = .center
+                sub.position = CGPoint(x: 0, y: -capS * 0.62); sub.zPosition = 1
                 Theme.fit(sub, width: colW * 0.86)
                 b.addChild(sub)
             }
