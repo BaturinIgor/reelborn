@@ -41,6 +41,8 @@ enum FX {
         s.position = p
         s.zPosition = z
         s.zRotation = rotation
+        // Flashes off: additive flipbooks (mega combo, ultimates, explosions) play at half brightness.
+        if !Prefs.flash { s.alpha = 0.5 }
         parent.addChild(s)
         let total = frameTime * Double(frames.count)
         s.run(.sequence([.animate(with: frames, timePerFrame: frameTime), .fadeOut(withDuration: 0.08), .removeFromParent()]))
