@@ -148,7 +148,9 @@ final class Director {
         guard d.integer(forKey: "bossWins") >= 2, d.string(forKey: "ratedVersion") != ver,
               let scene = view?.window?.windowScene else { return }
         d.set(ver, forKey: "ratedVersion")
-        DispatchQueue.main.asyncAfter(deadline: .now() + 1.2) { SKStoreReviewController.requestReview(in: scene) }
+        DispatchQueue.main.asyncAfter(deadline: .now() + 1.2) {
+            AppStore.requestReview(in: scene)
+        }
     }
 
     /// Pause menu > Abandon run: counts as a defeat (stardust for what was reached), save cleared.

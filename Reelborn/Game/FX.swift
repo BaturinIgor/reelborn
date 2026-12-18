@@ -51,6 +51,8 @@ enum FX {
     static func bloom(_ name: String, in parent: SKNode, at p: CGPoint, side: CGFloat, z: CGFloat = 55,
                       duration: TimeInterval = 0.45, spin: CGFloat = 0, peak: CGFloat = 1) {
         guard Art.has(name) else { return }
+        // Flashes off (photosensitivity): the brightest additive blooms glow at a third of their peak.
+        let peak = Prefs.flash ? peak : peak * 0.35
         let s = Art.sprite(name, side: side)
         s.blendMode = .add
         s.position = p
