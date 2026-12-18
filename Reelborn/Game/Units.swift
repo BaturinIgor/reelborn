@@ -75,6 +75,7 @@ final class EnemyView: SKNode {
     let bar: BarNode
     private let intentIcon = SKSpriteNode()
     private let intentText = OutlinedLabel()
+    private let intentBubble = SKSpriteNode()
     private let statusRow = SKNode()
     private let targetGlow: SKSpriteNode
     let height: CGFloat
@@ -85,7 +86,7 @@ final class EnemyView: SKNode {
     init(state: EnemyState, height: CGFloat, unit: CGFloat) {
         enemyID = state.id; def = state.def; self.height = height; u = unit
         shownHP = state.hp
-        bar = BarNode(width: max(70 * unit, min(110 * unit, height * 0.75)), tint: Theme.damage)
+        bar = BarNode(width: max(84 * unit, min(130 * unit, height * 0.85)), tint: Theme.damage, style: .enemy)
         targetGlow = Art.sprite("vfx_spark", side: height * 0.9)
         super.init()
         body.anchorPoint = CGPoint(x: 0.5, y: 0)
@@ -111,9 +112,15 @@ final class EnemyView: SKNode {
         addChild(bar)
         bar.set(state.hp, max: state.maxHP, animated: false)
 
-        intentIcon.position = CGPoint(x: -12 * unit, y: bar.position.y + 30 * unit)
+        intentIcon.position = CGPoint(x: -12 * unit, y: bar.position.y + 36 * unit)
         intentIcon.zPosition = 6
         addChild(intentIcon)
+        if Art.has("intent_bubble") {
+            intentBubble.texture = Art.tex("intent_bubble")
+            intentBubble.size = CGSize(width: 40 * unit, height: 40 * unit * 854 / 775)
+            intentBubble.zPosition = 5
+            addChild(intentBubble)
+        }
         intentText.position = CGPoint(x: 12 * unit, y: intentIcon.position.y)
         intentText.zPosition = 6
         addChild(intentText)
@@ -150,7 +157,7 @@ final class EnemyView: SKNode {
         case .summon: icon = "icon_summon"
         }
         intentIcon.texture = Art.tex(icon)
-        intentIcon.size = CGSize(width: 30 * u, height: 30 * u)
+        intentIcon.size = intentBubble.parent != nil ? CGSize(width: 25 * u, height: 25 * u) : CGSize(width: 30 * u, height: 30 * u)
         var text = ""
         switch it.kind {
         case .attack, .attackBlock:
@@ -163,8 +170,10 @@ final class EnemyView: SKNode {
         Theme.set(intentText, text, size: 20 * u, color: it.kind == .attack || it.kind == .attackBlock ? Theme.damage : Theme.cream)
         intentText.horizontalAlignmentMode = .left
         intentText.verticalAlignmentMode = .center
-        intentText.position.x = 2 * u
+        intentText.position.x = intentBubble.parent != nil ? 9 * u : 2 * u
         intentIcon.position.x = text.isEmpty ? 0 : -14 * u
+        intentBubble.position = CGPoint(x: intentIcon.position.x, y: intentIcon.position.y + intentBubble.size.height * 0.06)
+        intentBubble.isHidden = intentIcon.texture == nil
         if animated {
             intentIcon.run(.sequence([.scale(to: 1.35, duration: 0.1), .scale(to: 1, duration: 0.15)]))
         }
@@ -225,7 +234,7 @@ final class EnemyView: SKNode {
     func die(in parent: SKNode) {
         removeAllActions()
         bar.run(.fadeOut(withDuration: 0.15))
-        intentIcon.run(.fadeOut(withDuration: 0.1)); intentText.run(.fadeOut(withDuration: 0.1)); statusRow.run(.fadeOut(withDuration: 0.1))
+        intentIcon.run(.fadeOut(withDuration: 0.1)); intentBubble.run(.fadeOut(withDuration: 0.1)); intentText.run(.fadeOut(withDuration: 0.1)); statusRow.run(.fadeOut(withDuration: 0.1))
         targetGlow.run(.fadeOut(withDuration: 0.1))
         FX.flash(body, color: .white, duration: 0.3)
         FX.burst(in: parent, at: hitPoint, count: 16, radius: height * 0.8, size: 34 * u, art: "vfx_ember")

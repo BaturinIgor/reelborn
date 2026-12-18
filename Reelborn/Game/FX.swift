@@ -69,9 +69,18 @@ enum FX {
 
     /// Title text in the display font (combo names, banners).
     static func shout(_ text: String, in parent: SKNode, at p: CGPoint, size: CGFloat, color: UIColor = Theme.gold,
-                      z: CGFloat = 90, hold: TimeInterval = 0.5, maxWidth: CGFloat) {
+                      z: CGFloat = 90, hold: TimeInterval = 0.5, maxWidth: CGFloat, banner: String? = nil) {
         let l = Theme.label(text, size: size, font: Theme.title, color: color, stroke: max(4, size * 0.12))
         Theme.fit(l, width: maxWidth)
+        if let banner, Art.has(banner) {
+            // Frame behind the words, popping in with them.
+            let b = Art.sprite(banner, width: max(l.frame.width * 1.55, size * 4))
+            b.position = p; b.zPosition = z - 1; b.setScale(1.8); b.alpha = 0
+            parent.addChild(b)
+            b.run(.sequence([.group([.fadeIn(withDuration: 0.08), .scale(to: 0.95, duration: 0.14)]), .scale(to: 1, duration: 0.08),
+                             .wait(forDuration: hold), .group([.fadeOut(withDuration: 0.25), .moveBy(x: 0, y: 18, duration: 0.25)]),
+                             .removeFromParent()]))
+        }
         let target = l.xScale
         l.position = p
         l.zPosition = z

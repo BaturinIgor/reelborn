@@ -20,6 +20,12 @@ final class BattleScene: SKScene {
     private var blockText = OutlinedLabel()
     private var goldText = OutlinedLabel()
     private var goldIcon = SKSpriteNode()
+    private var goldPlaque = SKSpriteNode()
+    private var turnRibbon = SKSpriteNode()
+    private var respinBadge = SKSpriteNode()
+    private var respinBadgeText = OutlinedLabel()
+    private var nudgeBadge = SKSpriteNode()
+    private var nudgeBadgeText = OutlinedLabel()
     private var turnText = OutlinedLabel()
     private var strikeCaption = OutlinedLabel()
     private var floorY: CGFloat = 0
@@ -158,8 +164,13 @@ final class BattleScene: SKScene {
         hud.addChild(ultButton)
 
         // Top bar: HP + block, turn, preview, gold.
-        heroBar = BarNode(width: min(200 * u, area.width * 0.24), tint: nil)
-        heroBar.position = CGPoint(x: area.minX + heroBar.calculateAccumulatedFrame().width / 2 + 4 * u, y: area.maxY - topH / 2)
+        let barY = area.maxY - topH / 2
+        let top = TopBarNode(width: size.width + 12 * u, height: topH * 1.12)
+        top.position = CGPoint(x: size.width / 2, y: barY + topH * 0.04)
+        top.zPosition = -1
+        hud.addChild(top)
+        heroBar = BarNode(width: min(topH * 0.98 * 1851 / 418, area.width * 0.27), tint: nil, style: .hero)
+        heroBar.position = CGPoint(x: area.minX + heroBar.calculateAccumulatedFrame().width / 2 + 2 * u, y: barY)
         hud.addChild(heroBar)
         blockChip = SKNode()
         let bIcon = Art.sprite("status_block", side: 36 * u)
@@ -170,14 +181,31 @@ final class BattleScene: SKScene {
         blockChip.position = CGPoint(x: heroBar.position.x + heroBar.calculateAccumulatedFrame().width / 2 + 18 * u, y: heroBar.position.y)
         hud.addChild(blockChip)
 
-        goldIcon = Art.sprite("vfx_coin", side: 26 * u)
-        goldText = Theme.label("0", size: 20 * u, color: Theme.gold, stroke: 3.5)
-        goldText.horizontalAlignmentMode = .right
-        goldText.position = CGPoint(x: area.maxX - 4 * u, y: area.maxY - topH / 2)
+        if Art.has("plaque_gold") {
+            let gh = topH * 0.86
+            goldPlaque = Art.sprite("plaque_gold", height: gh)
+            goldPlaque.position = CGPoint(x: area.maxX - goldPlaque.size.width / 2 - 2 * u, y: barY)
+            hud.addChild(goldPlaque)
+            goldIcon = Art.sprite("vfx_coin", side: gh * 0.62)
+            goldIcon.alpha = 0.01   // the plaque already shows the coin; this one only pulses
+            goldIcon.position = CGPoint(x: goldPlaque.frame.minX + goldPlaque.size.width * 0.12, y: barY)
+            goldText = Theme.label("0", size: gh * 0.42, color: Theme.gold, stroke: 3.5)
+            goldText.position = CGPoint(x: goldPlaque.frame.minX + goldPlaque.size.width * 0.6, y: barY)
+        } else {
+            goldIcon = Art.sprite("vfx_coin", side: 26 * u)
+            goldText = Theme.label("0", size: 20 * u, color: Theme.gold, stroke: 3.5)
+            goldText.horizontalAlignmentMode = .right
+            goldText.position = CGPoint(x: area.maxX - 4 * u, y: barY)
+        }
         hud.addChild(goldText)
         hud.addChild(goldIcon)
         turnText = Theme.label("", size: 15 * u, font: Theme.title, color: Theme.cream, stroke: 3)
-        turnText.position = CGPoint(x: blockChip.position.x + 70 * u, y: area.maxY - topH / 2)
+        turnText.position = CGPoint(x: blockChip.position.x + 76 * u, y: barY)
+        if Art.has("plaque_turn") {
+            turnRibbon = Art.sprite("plaque_turn", height: topH * 0.95)
+            turnRibbon.position = CGPoint(x: turnText.position.x, y: barY - 1 * u)
+            hud.addChild(turnRibbon)
+        }
         hud.addChild(turnText)
 
         preview = SKNode()
@@ -201,18 +229,39 @@ final class BattleScene: SKScene {
         hud.addChild(strikeCaption)
 
         let respinW = min(rightW - 18 * u, 140 * u)
-        respinButton = ButtonNode(art: "btn_secondary", size: CGSize(width: respinW, height: 34 * u))
+        let fancyRespin = Art.has("btn_respin")
+        respinButton = ButtonNode(art: fancyRespin ? "btn_respin" : "btn_secondary",
+                                  size: CGSize(width: respinW, height: fancyRespin ? respinW * 488 / 1527 : 34 * u))
         respinButton.position = CGPoint(x: rx, y: strikeButton.position.y + dialSide / 2 + 26 * u)
         respinButton.zPosition = 40
         respinButton.action = { [weak self] in self?.tapRespin() }
         hud.addChild(respinButton)
         respinCount = Theme.label("", size: 14 * u, font: Theme.title, color: Theme.cream, stroke: 3)
-        respinCount.position = respinButton.position
+        respinCount.position = respinButton.position + CGPoint(x: fancyRespin ? respinW * 0.1 : 0, y: 0)
         respinCount.zPosition = 41
         hud.addChild(respinCount)
+        if Art.has("count_badge") {
+            let bs = 24 * u
+            respinBadge = Art.sprite("count_badge", side: bs)
+            respinBadge.position = respinButton.position + CGPoint(x: respinW / 2 - bs * 0.2, y: respinButton.size.height / 2 - bs * 0.15)
+            respinBadge.zPosition = 42
+            hud.addChild(respinBadge)
+            respinBadgeText = Theme.label("", size: 13 * u, color: .white, stroke: 2.5)
+            respinBadgeText.verticalAlignmentMode = .center
+            respinBadgeText.position = respinBadge.position
+            respinBadgeText.zPosition = 43
+            hud.addChild(respinBadgeText)
+            nudgeBadge = Art.sprite("count_badge", side: bs)
+            nudgeBadge.zPosition = 42
+            hud.addChild(nudgeBadge)
+            nudgeBadgeText = Theme.label("", size: 13 * u, color: .white, stroke: 2.5)
+            nudgeBadgeText.verticalAlignmentMode = .center
+            nudgeBadgeText.zPosition = 43
+            hud.addChild(nudgeBadgeText)
+        }
 
         nudgeCount = Theme.label("", size: 13 * u, font: Theme.title, color: Theme.cream, stroke: 3)
-        nudgeCount.position = CGPoint(x: rx, y: respinButton.position.y + 30 * u)
+        nudgeCount.position = CGPoint(x: rx, y: respinButton.position.y + respinButton.size.height / 2 + 14 * u)
         hud.addChild(nudgeCount)
         hint = Theme.label("", size: 11 * u, font: Theme.title, color: Theme.dim, stroke: 2.5)
         hint.position = CGPoint(x: reel.position.x, y: reel.position.y - reel.frameSize.height / 2 + 4 * u)
@@ -233,7 +282,7 @@ final class BattleScene: SKScene {
         for (i, e) in alive.enumerated() {
             let tierK: CGFloat = e.def.tier == .boss ? 1.3 : e.def.tier == .elite ? 1.12 : 1
             // HP bar + intent sit about 62u above the head; keep them under the top bar (odd ones stand 6u higher).
-            let h = min(min(stageH * 0.8, zone.width / CGFloat(n) * 1.1) * tierK * (n == 1 ? 1.1 : 1), stageH - 70 * u)
+            let h = min(min(stageH * 0.8, zone.width / CGFloat(n) * 1.1) * tierK * (n == 1 ? 1.1 : 1), stageH - 78 * u)
             let view = enemyViews[e.id] ?? {
                 let v = EnemyView(state: e, height: h, unit: u)
                 v.zPosition = 20 + CGFloat(i)
@@ -258,10 +307,19 @@ final class BattleScene: SKScene {
         heroBar.set(shownHP, max: b.maxHP, animated: animated)
         blockChip.isHidden = shownBlock <= 0
         Theme.set(blockText, "\(shownBlock)", size: 15 * u, color: .white, stroke: 3)
-        Theme.set(goldText, "\(shownGold)", size: 20 * u, color: Theme.gold, stroke: 3.5)
-        goldText.horizontalAlignmentMode = .right
-        goldIcon.position = CGPoint(x: goldText.position.x - goldText.frame.width - 16 * u, y: goldText.position.y)
+        if goldPlaque.parent != nil {
+            Theme.set(goldText, "\(shownGold)", size: goldPlaque.size.height * 0.42, color: Theme.gold, stroke: 3.5)
+            goldText.verticalAlignmentMode = .center
+            Theme.fit(goldText, width: goldPlaque.size.width * 0.6)
+            goldText.run(.sequence([.scale(to: 1.15, duration: 0.05), .scale(to: 1, duration: 0.1)]))
+        } else {
+            Theme.set(goldText, "\(shownGold)", size: 20 * u, color: Theme.gold, stroke: 3.5)
+            goldText.horizontalAlignmentMode = .right
+            goldIcon.position = CGPoint(x: goldText.position.x - goldText.frame.width - 16 * u, y: goldText.position.y)
+        }
         Theme.set(turnText, Loc.t("turn", b.turn), size: 15 * u, font: Theme.title, color: Theme.cream, stroke: 3)
+        turnText.verticalAlignmentMode = .center
+        if turnRibbon.parent != nil { Theme.fit(turnText, width: turnRibbon.size.width * 0.5) }
         let k = CGFloat(shownFate) / CGFloat(Battle.fateMax)
         fateMask.removeAllActions()
         if animated { fateMask.run(.scaleY(to: max(0.001, k), duration: 0.35)) } else { fateMask.yScale = max(0.001, k) }
@@ -274,10 +332,27 @@ final class BattleScene: SKScene {
         strikeButton.isEnabled = canAct
         strikeCaption.alpha = canAct ? 1 : 0.55
         respinButton.isEnabled = canAct && b.respinsLeft > 0
-        Theme.set(respinCount, "\(Loc.t("respin")) x\(b.respinsLeft)", size: 14 * u, font: Theme.title, color: Theme.cream, stroke: 3)
-        Theme.fit(respinCount, width: respinButton.size.width * 0.84)
+        let badges = respinBadge.parent != nil
+        Theme.set(respinCount, badges ? Loc.t("respin") : "\(Loc.t("respin")) x\(b.respinsLeft)", size: 14 * u, font: Theme.title, color: Theme.cream, stroke: 3)
+        respinCount.verticalAlignmentMode = .center
+        Theme.fit(respinCount, width: respinButton.size.width * (badges ? 0.6 : 0.84))
+        if badges {
+            Theme.set(respinBadgeText, "\(b.respinsLeft)", size: 13 * u, color: .white, stroke: 2.5)
+            respinBadgeText.verticalAlignmentMode = .center
+            respinBadge.alpha = b.respinsLeft > 0 ? 1 : 0.5
+            nudgeBadge.isHidden = b.nudgesLeft <= 0; nudgeBadgeText.isHidden = nudgeBadge.isHidden
+            Theme.set(nudgeBadgeText, "\(b.nudgesLeft)", size: 13 * u, color: .white, stroke: 2.5)
+            nudgeBadgeText.verticalAlignmentMode = .center
+        }
         respinCount.alpha = b.respinsLeft > 0 ? 1 : 0.5
-        Theme.set(nudgeCount, b.nudgesLeft > 0 ? "\(Loc.t("nudge")) x\(b.nudgesLeft)" : "", size: 13 * u, font: Theme.title, color: Theme.cream, stroke: 3)
+        if nudgeBadge.parent != nil {
+            Theme.set(nudgeCount, b.nudgesLeft > 0 ? Loc.t("nudge") : "", size: 14 * u, font: Theme.title, color: Theme.cream, stroke: 3)
+            nudgeCount.verticalAlignmentMode = .center
+            nudgeBadge.position = CGPoint(x: nudgeCount.position.x + nudgeCount.frame.width / 2 + 16 * u, y: nudgeCount.position.y)
+            nudgeBadgeText.position = nudgeBadge.position
+        } else {
+            Theme.set(nudgeCount, b.nudgesLeft > 0 ? "\(Loc.t("nudge")) x\(b.nudgesLeft)" : "", size: 13 * u, font: Theme.title, color: Theme.cream, stroke: 3)
+        }
         let tutorial = Director.shared.run.stats.battlesWon == 0 && b.turn <= 2
         Theme.set(hint, tutorial ? Loc.t("tip_controls") : "", size: 13 * u, font: Theme.title, color: Theme.cream, stroke: 3.5)
         Theme.fit(hint, width: reel.frameSize.width * 0.92)
@@ -305,20 +380,32 @@ final class BattleScene: SKScene {
         if t.burn > 0 { chips.append(("status_burn", "\(t.burn)", Theme.burn)) }
         if t.gold > 0 { chips.append(("vfx_coin", "\(t.gold)", Theme.gold)) }
         if t.selfDamage > 0 { chips.append(("intent_debuff", "-\(t.selfDamage)", Theme.damage)) }
-        let w = 62 * u
+        let fancy = Art.has("chip_preview")
+        let w = fancy ? 74 * u : 62 * u
         // Keep the chip row clear of the turn label (long "Turn N" words in some languages).
         let halfRow = CGFloat(chips.count) * w / 2
         preview.position.x = max(reel.position.x, turnText.frame.maxX + 14 * u + halfRow - 14 * u)
         for (i, c) in chips.enumerated() {
             let n = SKNode()
             n.position = CGPoint(x: (CGFloat(i) - CGFloat(chips.count - 1) / 2) * w, y: 0)
-            let ic = Art.sprite(c.0, side: 26 * u)
-            if c.0.hasPrefix("vfx_fire") { ic.blendMode = .add; Art.fit(ic, side: 34 * u) }
-            ic.position = CGPoint(x: -14 * u, y: 0)
+            var iconX = -14 * u, iconSide = 26 * u, textX = 2 * u
+            if fancy {
+                let bg = Art.sprite("chip_preview", width: w - 4 * u)
+                bg.zPosition = -1
+                n.addChild(bg)
+                iconSide = bg.size.height * 0.62
+                iconX = -bg.size.width / 2 + bg.size.width * 0.2
+                textX = -bg.size.width / 2 + bg.size.width * 0.4
+            }
+            let ic = Art.sprite(c.0, side: iconSide)
+            if c.0.hasPrefix("vfx_fire") { ic.blendMode = .add; Art.fit(ic, side: iconSide * 1.3) }
+            ic.position = CGPoint(x: iconX, y: 0)
             n.addChild(ic)
             let l = Theme.label(c.1, size: 19 * u, color: c.2, stroke: 3.5)
             l.horizontalAlignmentMode = .left
-            l.position = CGPoint(x: 2 * u, y: 0)
+            l.verticalAlignmentMode = .center
+            l.position = CGPoint(x: textX, y: 0)
+            if fancy { Theme.fit(l, width: w * 0.5) }
             n.addChild(l)
             preview.addChild(n)
         }
@@ -522,7 +609,7 @@ final class BattleScene: SKScene {
                     FX.burst(in: self.stage, at: p, count: 26, radius: self.reel.frameSize.width * 0.6, size: 30 * self.u, z: 60)
                 }
                 FX.shout(mega ? Loc.t("mega") : "\(Loc.t("combo")) x\(result.combos.count)", in: self.hud, at: CGPoint(x: p.x, y: p.y + self.reel.ch * 0.2),
-                         size: (mega ? 50 : 40) * self.u, color: mega ? Theme.fate : Theme.gold, hold: 0.35, maxWidth: self.reel.frameSize.width * 0.95)
+                         size: (mega ? 50 : 40) * self.u, color: mega ? Theme.fate : Theme.gold, hold: 0.35, maxWidth: self.reel.frameSize.width * 0.8, banner: "combo_banner")
                 FX.shake(self.stage, strength: (mega ? 9 : 5) * self.u, duration: 0.35)
                 Haptics.hit(mega ? 1 : 0.6); Sound.shared.play(mega ? .fanfare : .sparkle)
             })
