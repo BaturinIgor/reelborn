@@ -109,22 +109,26 @@ final class EnemyView: SKNode {
 
         let boss = def.tier == .boss
         // A boss stands taller, so its bar sits over its crown instead of above it.
-        bar.position = CGPoint(x: 0, y: boss ? height - 12 * unit : height + 16 * unit)
+        // A boss fills the whole stage height, so its bar, intent and statuses stand at its left, at chest height,
+        // in the open space between it and the hero.
+        bar.position = boss
+            ? CGPoint(x: -(body.size.width * 0.42 + bar.width / 2), y: height * 0.55)
+            : CGPoint(x: 0, y: height + 16 * unit)
         if boss {
             // Slow dark aura behind the boss: it reads as "this one is different" at a glance.
             let aura = Art.sprite("vfx_rays", side: height * 1.5)
             aura.position = CGPoint(x: 0, y: height * 0.5)
-            aura.zPosition = -2; aura.alpha = 0.32; aura.blendMode = .add
+            aura.zPosition = -2; aura.alpha = 0.45; aura.blendMode = .add
             aura.color = Theme.fate; aura.colorBlendFactor = 0.6
             aura.run(.repeatForever(.rotate(byAngle: .pi * 2, duration: 40)))
-            aura.run(.repeatForever(.sequence([.fadeAlpha(to: 0.18, duration: 1.8), .fadeAlpha(to: 0.36, duration: 1.8)])))
+            aura.run(.repeatForever(.sequence([.fadeAlpha(to: 0.3, duration: 1.8), .fadeAlpha(to: 0.55, duration: 1.8)])))
             addChild(aura)
         }
         bar.zPosition = 5
         addChild(bar)
         bar.set(state.hp, max: state.maxHP, animated: false)
 
-        intentIcon.position = CGPoint(x: -12 * unit, y: bar.position.y + 36 * unit)
+        intentIcon.position = CGPoint(x: bar.position.x - 12 * unit, y: bar.position.y + 36 * unit)
         intentIcon.zPosition = 6
         addChild(intentIcon)
         if Art.has("intent_bubble") {
@@ -133,10 +137,10 @@ final class EnemyView: SKNode {
             intentBubble.zPosition = 5
             addChild(intentBubble)
         }
-        intentText.position = CGPoint(x: 12 * unit, y: intentIcon.position.y)
+        intentText.position = CGPoint(x: bar.position.x + 12 * unit, y: intentIcon.position.y)
         intentText.zPosition = 6
         addChild(intentText)
-        statusRow.position = CGPoint(x: 0, y: bar.position.y - 36 * unit)
+        statusRow.position = CGPoint(x: bar.position.x, y: bar.position.y - 36 * unit)
         statusRow.zPosition = 6
         addChild(statusRow)
 

@@ -56,7 +56,7 @@ final class BarNode: SKNode {
     private let crop = SKCropNode()
     private let mask: SKSpriteNode
     let text = OutlinedLabel()
-    private let width: CGFloat
+    let width: CGFloat
     private let height: CGFloat
     private let slotH: CGFloat
     private let textX: CGFloat

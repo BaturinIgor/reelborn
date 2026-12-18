@@ -307,7 +307,7 @@ final class BattleScene: SKScene {
             let tierK: CGFloat = e.def.tier == .boss ? 1.3 : e.def.tier == .elite ? 1.12 : 1
             // HP bar + intent sit about 62u above the head; keep them under the top bar (odd ones stand 6u higher).
             // Bosses get 28u more headroom: their bar sits over the crown (EnemyView), so they tower over the hero.
-            let cap = e.def.tier == .boss ? stageH - 50 * u : stageH - 78 * u
+            let cap = e.def.tier == .boss ? stageH - 10 * u : stageH - 78 * u
             let h = min(min(stageH * 0.8, zone.width / CGFloat(n) * 1.1) * tierK * (n == 1 ? 1.1 : 1), cap)
             let view = enemyViews[e.id] ?? {
                 let v = EnemyView(state: e, height: h, unit: u)
