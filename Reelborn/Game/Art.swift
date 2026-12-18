@@ -62,7 +62,21 @@ enum Art {
             lastUse[name] = clock
             return store(name, img)
         }
+        // Stand-ins until the squad art (356–379) arrives: a summon symbol shows its fighter,
+        // a promoted fighter its base form, new fighters a related one.
+        if let alias = standIn(name), let t = tex(alias) { cache[name] = t; return t }
         missing.insert(name)
+        return nil
+    }
+
+    private static func standIn(_ name: String) -> String? {
+        if name.hasPrefix("sym_summon_") { return "ally_" + name.dropFirst(11) }
+        let stand = ["ally_hound": "ally_swordsman", "ally_golem": "ally_swordsman",
+                     "ally_hound_attack": "ally_swordsman_attack", "ally_golem_attack": "ally_swordsman_attack"]
+        if let s = stand[name] { return s }
+        if name.hasPrefix("ally_"), name.split(separator: "_").count == 3, !name.hasSuffix("_attack") {
+            return name.split(separator: "_").prefix(2).joined(separator: "_")
+        }
         return nil
     }
 

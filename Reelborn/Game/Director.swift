@@ -185,8 +185,19 @@ final class Director {
             else if run.battle == nil { run.screen = .map }
         }
         Store.saveRun(run)
+        if run.promotion != nil {
+            switch run.screen {
+            case .reward, .map: present(PromotionScene()); return
+            default: break
+            }
+        }
         switch run.screen {
         case .map:
+            // Free trial = act 1. Acts 2–3 need the one-time unlock; the run waits, saved, on this screen.
+            if run.act >= 2 && !Purchase.shared.unlocked {
+                present(UnlockScene { [weak self] in self?.route() })
+                return
+            }
             if shot == nil && run.act != actShown {
                 actShown = run.act
                 present(StoryScene.actCard(act: run.act) { [weak self] in self?.route() })

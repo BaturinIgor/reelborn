@@ -1,0 +1,113 @@
+import SpriteKit
+import ReelbornCore
+
+/// After the act 1 boss (the free trial): unlock acts 2–3 with one purchase, restore, or come back later.
+/// The run stays saved, so buying later continues exactly here.
+final class UnlockScene: MenuScene {
+    override var showsRunBar: Bool { false }
+    override var backgroundArt: [String] { ["story_08_dawn", "bg_menu"] }
+    override var titleKey: String { "unlock.title" }
+    private let done: () -> Void
+    private var status: OutlinedLabel?
+    private var busy = false
+
+    init(done: @escaping () -> Void) { self.done = done; super.init(size: .zero) }
+    required init?(coder: NSCoder) { fatalError() }
+
+    override func build() {
+        let ts = max(Theme.minText, 15 * u)
+        // Three promises on a dark plate, each with a gold star.
+        let plateW = min(area.width * 0.62, 520 * u), plateH = 150 * u
+        let plate = Art.has("panel_large") ? Art.sprite("panel_large", width: plateW) : SKSpriteNode(color: UIColor(white: 0, alpha: 0.6), size: .zero)
+        plate.size = CGSize(width: plateW, height: plateH)
+        plate.position = CGPoint(x: area.midX, y: area.midY + 34 * u)
+        stage.addChild(plate)
+        for (i, k) in ["unlock.b1", "unlock.b2", "unlock.b3"].enumerated() {
+            let y = plate.position.y + plateH / 2 - 34 * u - CGFloat(i) * 40 * u
+            let star = Art.sprite("map_star", side: 22 * u)
+            star.position = CGPoint(x: plate.position.x - plateW / 2 + 34 * u, y: y)
+            star.run(.repeatForever(.sequence([.scale(to: 1.15, duration: 0.7 + Double(i) * 0.1), .scale(to: 1, duration: 0.7)])))
+            stage.addChild(star)
+            let l = Theme.label(Loc.t(k), size: ts, font: Theme.number, color: Theme.cream, stroke: 3)
+            l.horizontalAlignmentMode = .left; l.verticalAlignmentMode = .center
+            l.position = CGPoint(x: star.position.x + 22 * u, y: y)
+            Theme.fit(l, width: plateW - 76 * u)
+            stage.addChild(l)
+        }
+
+        let buy = ButtonNode(art: "btn_primary", size: CGSize(width: 260 * u, height: 54 * u))
+        buy.setCaption(Purchase.shared.price.map { Loc.t("unlock.buy", $0) } ?? Loc.t("unlock.buy0"), size: 18 * u)
+        buy.position = CGPoint(x: area.midX, y: plate.position.y - plateH / 2 - 44 * u)
+        buy.zPosition = 5
+        buy.run(.repeatForever(.sequence([.scale(to: 1.05, duration: 0.6), .scale(to: 1, duration: 0.6)])))
+        buy.action = { [weak self] in self?.purchase() }
+        stage.addChild(buy); buttons.append(buy)
+
+        let st = Theme.label("", size: max(Theme.minText, 13 * u), font: Theme.number, color: Theme.gold, stroke: 3)
+        st.position = CGPoint(x: area.midX, y: buy.position.y - 38 * u)
+        stage.addChild(st); status = st
+
+        let restore = ButtonNode(art: "btn_secondary", size: CGSize(width: 190 * u, height: 40 * u))
+        restore.setCaption(Loc.t("unlock.restore"), size: 14 * u)
+        restore.position = CGPoint(x: area.minX + 110 * u, y: area.minY + 22 * u)
+        restore.zPosition = 5
+        restore.action = { [weak self] in self?.restorePurchases() }
+        stage.addChild(restore); buttons.append(restore)
+
+        let later = ButtonNode(art: "btn_secondary", size: CGSize(width: 190 * u, height: 40 * u))
+        later.setCaption(Loc.t("unlock.later"), size: 14 * u)
+        later.position = CGPoint(x: area.maxX - 110 * u, y: area.minY + 22 * u)
+        later.zPosition = 5
+        later.action = { Director.shared.present(HomeScene()) }
+        stage.addChild(later); buttons.append(later)
+
+        if Purchase.shared.price == nil {
+            Task { @MainActor [weak self] in
+                await Purchase.shared.refresh()
+                if let self, Purchase.shared.price != nil, !self.busy { self.layout() }
+            }
+        }
+    }
+
+    private func say(_ key: String) {
+        guard let s = status else { return }
+        Theme.set(s, key.isEmpty ? "" : Loc.t(key), size: max(Theme.minText, 13 * u), font: Theme.number, color: Theme.gold, stroke: 3)
+    }
+
+    private func purchase() {
+        guard !busy else { return }
+        busy = true; say("unlock.wait")
+        Task { @MainActor [weak self] in
+            let r = await Purchase.shared.buy()
+            guard let self else { return }
+            self.busy = false
+            switch r {
+            case .bought: self.celebrate()
+            case .cancelled: self.say("")
+            case .pending: self.say("unlock.pending")
+            case .failed: self.say("unlock.fail")
+            }
+        }
+    }
+
+    private func restorePurchases() {
+        guard !busy else { return }
+        busy = true; say("unlock.wait")
+        Task { @MainActor [weak self] in
+            let ok = await Purchase.shared.restore()
+            guard let self else { return }
+            self.busy = false
+            if ok { self.celebrate() } else { self.say("unlock.none") }
+        }
+    }
+
+    private func celebrate() {
+        locked = true
+        say("unlock.thanks")
+        Haptics.hit(1); Sound.shared.play(.fanfare)
+        let c = CGPoint(x: area.midX, y: area.midY)
+        FX.bloom("vfx_rays", in: stage, at: c, side: area.width * 0.9, z: 50, duration: 1.6, spin: 1, peak: 0.8)
+        FX.burst(in: stage, at: c, count: 40, radius: area.width * 0.4, size: 30 * u, z: 51, color: Theme.gold)
+        run(.wait(forDuration: 1.6)) { [done] in done() }
+    }
+}

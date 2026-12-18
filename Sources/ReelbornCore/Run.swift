@@ -92,6 +92,9 @@ public struct RunState: Codable, Equatable {
     public var position: Int?
     /// Nodes entered this act, in order (the lit path on the map).
     public var trail: [Int] = []
+    /// Index of a ★★★ ally waiting for its class choice (shown on the reward screen).
+    public var promotion: Int?
+    public var summonPity: Int?
     public var screen: Screen = .map
     public var battle: Battle?
     public var reward: RewardOffer?
@@ -214,6 +217,7 @@ public struct RunState: Codable, Equatable {
         for id in e.enemies { stats.enemiesMet.insert(id) }
         battle = Battle(hero: hero, bag: bag, encounter: e, hp: hp, maxHP: maxHP, fate: fate, cols: cols, rows: rows,
                         arcana: Set(arcana), allies: allies, omen: OmenModifiers(level: omenLevel), rng: rng.fork())
+        battle?.summonPity = summonPity
         screen = .battle
     }
 
@@ -232,6 +236,9 @@ public struct RunState: Codable, Equatable {
         if b.turn == 1 { stats.oneTurnWins += 1 }
         hp = max(1, b.hp)
         fate = b.fate
+        allies = b.allies
+        summonPity = b.summonPity
+        promotion = allies.firstIndex { $0.level >= 3 && $0.cls == nil }
         gold += b.goldGained; stats.goldEarned += b.goldGained
         // Keep permanent symbols (with evolution progress), drop battle curses.
         bag = b.bag.filter { !$0.temporary }.map { s in
@@ -279,7 +286,7 @@ public struct RunState: Codable, Equatable {
         }
         let a: ArcanaID? = (kind == .elite || kind == .boss) ? randomArcana(minRarity: .common) : nil
         let alt: ArcanaID? = a.flatMap { randomArcana(minRarity: .common, excluding: [$0]) }
-        let ally: AllyID? = (kind == .elite && allies.count < 3 && rng.chance(0.25)) ? randomAlly() : nil
+        let ally: AllyID? = (kind == .elite && allies.count < Battle.maxSquad && rng.chance(0.25)) ? randomAlly() : nil
         return RewardOffer(gold: g, symbols: symbols, arcana: a, ally: ally, arcanaAlt: alt)
     }
 
@@ -291,7 +298,7 @@ public struct RunState: Codable, Equatable {
         if let a = chosen, !arcana.contains(a) { arcana.append(a) }
         if let al = r.ally {
             // A full party turns the ally into gold instead of losing it.
-            if allies.count < 3 { allies.append(AllyInstance(id: al)) } else { gold += 40; stats.goldEarned += 40 }
+            if allies.count < Battle.maxSquad { allies.append(AllyInstance(id: al)) } else { gold += 40; stats.goldEarned += 40 }
         }
         if let s = symbol, r.symbols.contains(s) { addSymbol(s) }
         r.taken = true
@@ -314,7 +321,7 @@ public struct RunState: Codable, Equatable {
         if let a = randomArcana(minRarity: .common) {
             items.append(ShopItem(kind: .arcana(a), price: price([140, 180, 240, 300][a.rarity.rawValue])))
         }
-        if allies.count < 3, let al = randomAlly() { items.append(ShopItem(kind: .ally(al), price: price(al.price))) }
+        if allies.count < Battle.maxSquad, let al = randomAlly() { items.append(ShopItem(kind: .ally(al), price: price(al.price))) }
         items.append(ShopItem(kind: .heal(20), price: price(30)))
         items.append(ShopItem(kind: .remove, price: removePrice))
         shop = items
@@ -328,7 +335,7 @@ public struct RunState: Codable, Equatable {
         switch item.kind {
         case let .symbol(s): addSymbol(s)
         case let .arcana(a): arcana.append(a)
-        case let .ally(a): guard allies.count < 3 else { return false }; allies.append(AllyInstance(id: a))
+        case let .ally(a): guard allies.count < Battle.maxSquad else { return false }; allies.append(AllyInstance(id: a))
         case let .heal(h): hp = min(maxHP, hp + h)
         case .remove:
             guard let id = instance, removeSymbol(id) else { return false }
@@ -347,6 +354,7 @@ public struct RunState: Codable, Equatable {
             bag[k].level = 2
         } else if let a = trainAlly, allies.indices.contains(a) {
             allies[a].level = min(3, allies[a].level + 1)
+            promotion = allies.firstIndex { $0.level >= 3 && $0.cls == nil }
         }
         leaveNode()
     }
@@ -380,6 +388,14 @@ public struct RunState: Codable, Equatable {
         leaveNode()
     }
 
+    /// ★★★ class choice: 0 = first class, 1 = second.
+    public mutating func promote(_ choice: Int) {
+        guard let k = promotion, allies.indices.contains(k), allies[k].cls == nil else { promotion = nil; return }
+        let pair = allies[k].id.classes
+        allies[k].cls = choice == 0 ? pair.0 : pair.1
+        promotion = allies.firstIndex { $0.level >= 3 && $0.cls == nil }
+    }
+
     /// Reforge turns a plain symbol into a random one of a higher rarity (never a curse or a temporary one).
     public func canReforge(_ id: Int) -> Bool {
         guard let i = bag.first(where: { $0.id == id }) else { return false }
@@ -395,7 +411,7 @@ public struct RunState: Codable, Equatable {
     /// A choice is offered only if it can be paid for and would do something (no ally with a full party).
     public func canChoose(event id: String, choice: Int) -> Bool {
         guard let c = Events.event(id).choices[safe: choice], gold >= c.cost else { return false }
-        if c.outcomes.contains(.allyRandom), allies.count >= 3 { return false }
+        if c.outcomes.contains(.allyRandom), allies.count >= Battle.maxSquad { return false }
         return true
     }
 
@@ -441,7 +457,7 @@ public struct RunState: Codable, Equatable {
         case .arcanaRandom:
             // Every arcana already owned: pay out gold instead, so the fee is never wasted.
             if let a = randomArcana(minRarity: .common) { arcana.append(a) } else { gold += 60; stats.goldEarned += 60 }
-        case .allyRandom: if allies.count < 3, let a = randomAlly() { allies.append(AllyInstance(id: a)) }
+        case .allyRandom: if allies.count < Battle.maxSquad, let a = randomAlly() { allies.append(AllyInstance(id: a)) }
         case let .fate(f): fate = min(Battle.fateMax, fate + f)
         case let .gamble(chance, win, lose):
             if rng.chance(chance) { for x in win { apply(x) } } else { for x in lose { apply(x, lethal: true) } }

@@ -270,3 +270,31 @@ final class TreasureScene: MenuScene {
         }
     }
 }
+
+/// A squad fighter reached ★★★: pick one of its two classes (shown before the reward or map).
+final class PromotionScene: MenuScene {
+    override var backgroundArt: [String] { ["bg_act\(run.act)_battle"] }
+
+    override func build() {
+        guard let k = run.promotion, run.allies.indices.contains(k) else { Director.shared.run.promotion = nil; Director.shared.route(); return }
+        let al = run.allies[k]
+        let name = Loc.t("ally.\(al.id.rawValue)")
+        let title = Theme.label(Loc.t("promo.title", name), size: 24 * u, font: Theme.title, color: Theme.gold, stroke: 3)
+        title.position = CGPoint(x: area.midX, y: area.maxY - 26 * u)
+        title.zPosition = 10
+        stage.addChild(title)
+        let pair = [al.id.classes.0, al.id.classes.1]
+        let f = cardFrames(2, in: area.insetBy(dx: 0, dy: 20 * u).offsetBy(dx: 0, dy: -18 * u), u: u)
+        for (i, c) in pair.enumerated() {
+            optionCard(icon: c.art, title: Loc.t("cls.\(c.rawValue)"), detail: Loc.t("cls.\(c.rawValue).d"), frame: f[i]) { [weak self] in
+                guard let self else { return }
+                Director.shared.run.promote(i)
+                Sound.shared.play(.fanfare, volume: 0.8)
+                FX.rune(in: self.stage, at: CGPoint(x: f[i].midX, y: f[i].midY), side: f[i].height * 0.8, z: 39)
+                self.finish(at: CGPoint(x: f[i].midX, y: f[i].midY), text: Loc.t("cls.\(c.rawValue)"))
+            }
+        }
+        Sound.shared.play(.sparkle)
+        if Director.shared.shot != nil { run(.wait(forDuration: 1.8)) { [weak self] in self?.buttons.first?.action?() } }
+    }
+}

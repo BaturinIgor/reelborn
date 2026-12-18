@@ -168,6 +168,18 @@ final class SettingsScene: MenuScene {
         mail.zPosition = 5
         mail.action = { Feedback.open() }
         stage.addChild(mail); buttons.append(mail)
+        // Free trial: unlock or restore the full game from here too (App Review looks for Restore).
+        if !Purchase.shared.unlocked {
+            let un = ButtonNode(art: "btn_primary", size: CGSize(width: 220 * u, height: 40 * u))
+            un.setCaption(Loc.t("set.unlock"), size: 14 * u)
+            un.position = CGPoint(x: area.maxX - 120 * u, y: area.maxY - 22 * u)
+            un.zPosition = 5
+            un.action = { [weak self] in
+                let back = self?.back ?? { Director.shared.present(HomeScene()) }
+                Director.shared.present(UnlockScene { let s = SettingsScene(); s.back = back; Director.shared.present(s) })
+            }
+            stage.addChild(un); buttons.append(un)
+        }
         leaveButton { [back] in back() }
     }
 

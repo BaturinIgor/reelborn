@@ -1,0 +1,106 @@
+{
+ "iaps": [
+  {
+   "ref": "Full Game",
+   "productId": "com.dawnwell.reelborn.fullgame",
+   "type": "NON_CONSUMABLE",
+   "usd": "4.99",
+   "launch_usd": "2.99",
+   "note": "Free download: act 1 is the free trial. After the act 1 boss the game shows the «Unlock the full game» screen (also in Settings > Unlock / Restore). One-time purchase, no login, Restore Purchases button on the same screen.",
+   "locs": {
+    "en-US": {
+     "name": "Full Game",
+     "description": "Unlock acts 2 and 3, all heroes and endings"
+    },
+    "en-GB": {
+     "name": "Full Game",
+     "description": "Unlock acts 2 and 3, all heroes and endings"
+    },
+    "ru": {
+     "name": "Полная игра",
+     "description": "Акты 2 и 3, все герои и концовки"
+    },
+    "de-DE": {
+     "name": "Vollversion",
+     "description": "Akte 2 und 3, alle Helden und Enden"
+    },
+    "fr-FR": {
+     "name": "Jeu complet",
+     "description": "Actes 2 et 3, tous les héros et fins"
+    },
+    "es-ES": {
+     "name": "Juego completo",
+     "description": "Actos 2 y 3, todos los héroes y finales"
+    },
+    "it": {
+     "name": "Gioco completo",
+     "description": "Atti 2 e 3, tutti gli eroi e i finali"
+    },
+    "pt-BR": {
+     "name": "Jogo completo",
+     "description": "Atos 2 e 3, todos os heróis e finais"
+    },
+    "nl-NL": {
+     "name": "Volledige game",
+     "description": "Akte 2 en 3, alle helden en eindes"
+    },
+    "pl": {
+     "name": "Pełna gra",
+     "description": "Akty 2 i 3, wszyscy bohaterowie i zakończenia"
+    },
+    "tr": {
+     "name": "Tam oyun",
+     "description": "2. ve 3. perde, tüm kahramanlar ve sonlar"
+    },
+    "sv": {
+     "name": "Hela spelet",
+     "description": "Akt 2 och 3, alla hjältar och slut"
+    },
+    "da": {
+     "name": "Hele spillet",
+     "description": "Akt 2 og 3, alle helte og slutninger"
+    },
+    "no": {
+     "name": "Hele spillet",
+     "description": "Akt 2 og 3, alle helter og avslutninger"
+    },
+    "fi": {
+     "name": "Koko peli",
+     "description": "Näytökset 2 ja 3, kaikki sankarit ja loput"
+    },
+    "uk": {
+     "name": "Повна гра",
+     "description": "Акти 2 і 3, усі герої та фінали"
+    },
+    "ja": {
+     "name": "フルゲーム",
+     "description": "第2幕と第3幕、全ヒーローとエンディング"
+    },
+    "ko": {
+     "name": "정식 게임",
+     "description": "2막과 3막, 모든 영웅과 엔딩"
+    },
+    "zh-Hans": {
+     "name": "完整游戏",
+     "description": "解锁第二幕和第三幕、全部英雄与结局"
+    },
+    "zh-Hant": {
+     "name": "完整遊戲",
+     "description": "解鎖第二幕和第三幕、全部英雄與結局"
+    },
+    "th": {
+     "name": "เกมเต็ม",
+     "description": "องก์ 2 และ 3 ฮีโร่และฉากจบทั้งหมด"
+    },
+    "id": {
+     "name": "Game penuh",
+     "description": "Babak 2 dan 3, semua pahlawan dan akhir"
+    },
+    "vi": {
+     "name": "Bản đầy đủ",
+     "description": "Hồi 2 và 3, mọi anh hùng và kết thúc"
+    }
+   }
+  }
+ ]
+}

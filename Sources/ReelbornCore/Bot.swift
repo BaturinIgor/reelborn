@@ -75,7 +75,7 @@ public struct Bot {
                 guard !opts.isEmpty else { return }
                 run.enter(chooseNode(opts, run: run).id)
             case .battle:
-                if var b = run.battle { playBattle(&b, rng: &rng); run.battle = b; run.finishBattle() }
+                if var b = run.battle { playBattle(&b, rng: &rng); run.battle = b; run.finishBattle(); while run.promotion != nil { run.promote(rng.int(2)) } }
             case .reward:
                 let pick = run.reward?.symbols.max { Self.symbolValue($0, run) < Self.symbolValue($1, run) }
                 let take = pick.map { Self.symbolValue($0, run) > 3.5 || run.bag.count < 12 } ?? false

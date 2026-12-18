@@ -182,6 +182,8 @@ final class BattleScene: SKScene {
         hero.position = CGPoint(x: area.minX + area.width * 0.24, y: floorY)
         hero.zPosition = 20
         stage.addChild(hero)
+        refreshSquad()
+        FX.motes(in: stage, rect: CGRect(x: area.minX, y: floorY, width: area.width, height: stageH), count: 8, z: -5)
 
         // Enemies.
         layoutEnemies(animated: false)
@@ -1290,6 +1292,7 @@ final class BattleScene: SKScene {
         let vfx = dominantVFX(result, reel: reelNow)
         let total = result.total
         var heroStruck = false
+        squadActIndex = [:]
         for ev in after.events {
             switch ev {
             case .combo, .setBonus, .ultimate: continue
@@ -1386,16 +1389,60 @@ final class BattleScene: SKScene {
             case .allyAct(let ally, let twice):
                 steps.append(.run { [weak self] in
                     guard let self else { return }
-                    let s = Art.sprite(Art.has("ally_\(ally.rawValue)_attack") ? "ally_\(ally.rawValue)_attack" : "ally_\(ally.rawValue)", height: self.hero.height * 0.7)
-                    s.position = self.hero.position + CGPoint(x: self.hero.height * 0.45, y: s.size.height / 2)
-                    s.zPosition = 22; s.alpha = 0
-                    self.stage.addChild(s)
-                    s.run(.sequence([.group([.fadeIn(withDuration: 0.1), .moveBy(x: 30 * self.u, y: 0, duration: 0.15)]),
-                                     .wait(forDuration: 0.35), .fadeOut(withDuration: 0.2), .removeFromParent()]))
-                    Sound.shared.play(.slash, volume: 0.7, pitch: 1.15)
-                    if twice { FX.shout("x2", in: self.hud, at: s.position + CGPoint(x: 0, y: s.size.height * 0.6), size: 26 * self.u, hold: 0.2, maxWidth: 200) }
+                    let idxs = self.battle.allies.indices.filter { self.battle.allies[$0].id == ally && $0 < self.squadViews.count }
+                    guard !idxs.isEmpty else { return }
+                    let n = self.squadActIndex[ally, default: 0]
+                    self.squadActIndex[ally] = n + 1
+                    let v = self.squadViews[idxs[n % idxs.count]]
+                    let a = self.battle.allies[idxs[n % idxs.count]]
+                    let atk = "\(a.id.art)_attack"
+                    let idle = v.texture
+                    if a.cls == nil, Art.has(atk) { v.texture = Art.tex(atk) }
+                    let lunge = SKAction.sequence([.moveBy(x: 44 * self.u, y: 6 * self.u, duration: 0.09), .wait(forDuration: 0.12),
+                                                   .moveBy(x: -44 * self.u, y: -6 * self.u, duration: 0.18)])
+                    v.run(.sequence([lunge, .run { v.texture = idle }]))
+                    Sound.shared.play(.slash, volume: 0.6, pitch: 1.1 + Float(n % 3) * 0.08)
+                    if twice { FX.shout("x2", in: self.hud, at: v.position + CGPoint(x: 0, y: v.size.height * 1.15), size: 24 * self.u, hold: 0.2, maxWidth: 200) }
                 })
-                steps.append(.wait(forDuration: 0.25))
+                steps.append(.wait(forDuration: 0.16))
+            case .summon(let ally, let level, let rarity, let new):
+                steps.append(.run { [weak self] in
+                    guard let self else { return }
+                    let name = Loc.t("ally.\(ally.rawValue)")
+                    if level == 0 {
+                        FX.shout(Loc.t("squad.full"), in: self.hud, at: self.heroHead + CGPoint(x: 0, y: 30 * self.u), size: 20 * self.u, color: Theme.gold, hold: 0.4, maxWidth: self.area.width * 0.4)
+                        return
+                    }
+                    let idx = self.battle.allies.lastIndex { $0.id == ally && $0.level == level } ?? (self.battle.allies.count - 1)
+                    self.refreshSquad(fresh: idx)
+                    let (p, h) = self.squadSlot(idx)
+                    let c = p + CGPoint(x: 0, y: h * 0.2)
+                    if Art.has("vfx_summon_1") { FX.flipbook("vfx_summon", in: self.stage, at: c, width: h * 1.6, z: 18, frameTime: 0.12) }
+                    else { FX.bloom("vfx_rays", in: self.stage, at: c, side: h * 1.5, z: 18, duration: 0.7, spin: 1) }
+                    FX.rune(in: self.stage, at: c, side: h * 0.9, z: 19)
+                    FX.smoke(in: self.stage, at: p, side: h * 0.8, z: 22, count: 2)
+                    FX.burst(in: self.stage, at: p + CGPoint(x: 0, y: h * 0.5), count: new ? 14 : 10, radius: h * 0.7, size: 18 * self.u, z: 21, color: Theme.gold)
+                    let text = new ? Loc.t("squad.join", name) : Loc.t("squad.merge", String(repeating: "★", count: level), name)
+                    FX.shout(text, in: self.hud, at: p + CGPoint(x: 40 * self.u, y: h + 30 * self.u), size: 20 * self.u, color: Theme.gold, hold: 0.55, maxWidth: self.area.width * 0.45)
+                    Sound.shared.play(new ? .evolve : .chime, volume: 0.8, pitch: new ? 1 : 0.9 + 0.1 * Float(level))
+                    Haptics.hit(new ? 0.7 : 0.5)
+                    if rarity >= 1 && new {
+                        // The jackpot moment: golden 5%, starborn 0.5% (odds rise with every plain summon).
+                        let star = rarity == 2
+                        self.run(.wait(forDuration: 0.3)) { [weak self] in
+                            guard let self else { return }
+                            if star && !UIAccessibility.isReduceMotionEnabled { self.stage.speed = 0.45; self.run(.wait(forDuration: 0.5)) { [weak self] in self?.stage.speed = 1 } }
+                            FX.bloom("vfx_rays", in: self.hud, at: CGPoint(x: self.area.midX, y: self.area.midY + 40 * self.u), side: self.area.width * (star ? 0.9 : 0.6), z: 110, duration: star ? 1.8 : 1.1, spin: 1.2, peak: 0.9)
+                            FX.shout(Loc.t(star ? "squad.starborn" : "squad.golden", name), in: self.hud, at: CGPoint(x: self.area.midX, y: self.area.midY + 60 * self.u),
+                                     size: (star ? 40 : 32) * self.u, color: star ? UIColor(red: 0.75, green: 0.9, blue: 1, alpha: 1) : Theme.gold, z: 121, hold: star ? 1.1 : 0.7,
+                                     maxWidth: self.area.width * 0.7, banner: "combo_banner")
+                            FX.burst(in: self.hud, at: CGPoint(x: self.area.midX, y: self.area.midY + 40 * self.u), count: star ? 50 : 26, radius: self.area.width * 0.35, size: 26 * self.u, z: 111, color: Theme.gold)
+                            if star { Sound.shared.duck(for: 1.6); Sound.shared.play(.fateFull); Sound.shared.play(.fanfare, volume: 0.9) } else { Sound.shared.play(.fanfare, volume: 0.6, pitch: 1.1) }
+                            Haptics.hit(1)
+                        }
+                    }
+                })
+                steps.append(.wait(forDuration: rarity >= 1 && new ? (rarity == 2 ? 1.7 : 1.1) : 0.55))
             case .evolved(_, let into):
                 steps.append(.run { [weak self] in
                     guard let self else { return }
@@ -1424,6 +1471,7 @@ final class BattleScene: SKScene {
             case .enemyDied(let id):
                 steps.append(.run { [weak self] in
                     guard let self, let v = self.enemyViews[id] else { return }
+                    FX.smoke(in: self.stage, at: v.position, side: v.calculateAccumulatedFrame().height * 0.7, z: v.zPosition + 1)
                     v.die(in: self.stage)
                     let boss = self.battle.enemies.first(where: { $0.id == id })?.def.tier == .boss
                     if boss {
@@ -1552,6 +1600,53 @@ final class BattleScene: SKScene {
         // 4. Settle: true values, new intents, new spin (or the end).
         steps.append(.run { [weak self] in self?.settle(after: after) })
         run(.sequence(steps), withKey: "play")
+    }
+
+    /// The squad standing behind the hero (one sprite per ally, rebuilt on summons).
+    private var squadViews: [SKSpriteNode] = []
+    private var squadActIndex: [AllyID: Int] = [:]
+
+    private func squadSlot(_ i: Int) -> (CGPoint, CGFloat) {
+        let h = hero.height * 0.55
+        let room = max(hero.position.x - area.minX - hero.height * 0.2, h * 0.9)
+        let step = min(hero.height * 0.24, room / 3)
+        let col = i % 3, row = i / 3
+        let x = hero.position.x - hero.height * 0.3 - CGFloat(col) * step - CGFloat(row) * step * 0.5
+        let y = hero.position.y + CGFloat(row) * hero.height * 0.1
+        return (CGPoint(x: x, y: y), row == 0 ? h : h * 0.88)
+    }
+
+    /// Draws the squad from the battle state. `fresh` = index of the member that just joined / merged.
+    private func refreshSquad(fresh: Int? = nil) {
+        for v in squadViews { v.removeFromParent() }
+        squadViews = []
+        for (i, a) in battle.allies.enumerated() {
+            let (p, h) = squadSlot(i)
+            let art = Art.has(a.art) ? a.art : a.id.art
+            let s = Art.sprite(art, height: h)
+            s.anchorPoint = CGPoint(x: 0.5, y: 0)
+            s.position = p
+            s.zPosition = 19 - CGFloat(i / 3)
+            let r = a.rarity ?? 0
+            if r == 1 { s.color = Theme.gold; s.colorBlendFactor = 0.28 }
+            if r >= 1 {
+                let aura = Art.sprite("vfx_rays", side: h * (r == 2 ? 1.4 : 1.0))
+                aura.blendMode = .add; aura.alpha = r == 2 ? 0.7 : 0.4; aura.zPosition = -1
+                aura.position = CGPoint(x: 0, y: h * 0.5)
+                if r == 2 { aura.color = UIColor(red: 0.7, green: 0.85, blue: 1, alpha: 1); aura.colorBlendFactor = 0.6 }
+                aura.run(.repeatForever(.rotate(byAngle: .pi * 2, duration: r == 2 ? 6 : 12)))
+                s.addChild(aura)
+            }
+            let stars = Theme.label(String(repeating: "★", count: max(1, a.level)), size: 13 * u, font: Theme.number,
+                                    color: r == 2 ? UIColor(red: 0.75, green: 0.9, blue: 1, alpha: 1) : Theme.gold, stroke: 3)
+            stars.position = CGPoint(x: 0, y: h + 8 * u)
+            stars.zPosition = 2
+            s.addChild(stars)
+            if !UIAccessibility.isReduceMotionEnabled { FX.warpIdle(s, amount: 0.016, period: 2 + Double(i) * 0.17, phase: Float(i)) }
+            stage.addChild(s)
+            squadViews.append(s)
+            if i == fresh { s.yScale = 0.05; s.alpha = 0; s.run(.group([.fadeIn(withDuration: 0.15), .scaleY(to: 1, duration: 0.35)])) }
+        }
     }
 
     private var heroHead: CGPoint { hero.position + CGPoint(x: 0, y: hero.height * 0.95) }

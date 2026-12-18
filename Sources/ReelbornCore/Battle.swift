@@ -25,6 +25,8 @@ public enum BattleEvent: Codable, Equatable {
     case playerGain(block: Int, heal: Int, gold: Int, fate: Int)
     case selfHurt(Int)
     case allyAct(AllyID, twice: Bool)
+    /// A line of summon symbols: a new squad member (new) or a merge (level up). rarity 1 golden, 2 starborn.
+    case summon(AllyID, level: Int, rarity: Int, new: Bool)
     case evolved(instance: Int, into: String)
     case burnTick(enemy: Int, amount: Int)
     case poisonTick(enemy: Int, amount: Int)
@@ -101,6 +103,9 @@ public struct Battle: Codable, Equatable {
     public var target = 0
     public var arcana: Set<ArcanaID>
     public var allies: [AllyInstance]
+    /// Summons since the last golden/starborn one (raises the odds: no endless bad luck).
+    public var summonPity: Int?
+    public static let maxSquad = 6
     public var omen: OmenModifiers
     public var pendingHex = 0
     public var ultArmed: UltimateKind?
@@ -268,6 +273,27 @@ public struct Battle: Codable, Equatable {
         return true
     }
 
+    /// Summon or merge: same unit below ★★★ levels up; otherwise a new member joins (rarity roll with pity);
+    /// a full squad turns the call into fate.
+    mutating func summon(_ id: AllyID) {
+        if let k = allies.firstIndex(where: { $0.id == id && $0.level < 3 }) {
+            allies[k].level += 1
+            events.append(.summon(id, level: allies[k].level, rarity: allies[k].rarity ?? 0, new: false))
+            return
+        }
+        guard allies.count < Self.maxSquad else {
+            fate = min(Self.fateMax, fate + 6)
+            events.append(.summon(id, level: 0, rarity: 0, new: false))
+            return
+        }
+        let p = summonPity ?? 0
+        let roll = Double(rng.int(10_000)) / 10_000
+        let rarity = roll < 0.005 + 0.002 * Double(p) ? 2 : (roll < 0.05 + 0.015 * Double(p) ? 1 : 0)
+        summonPity = rarity > 0 ? 0 : p + 1
+        allies.append(AllyInstance(id: id, level: 1, rarity: rarity == 0 ? nil : rarity))
+        events.append(.summon(id, level: 1, rarity: rarity, new: true))
+    }
+
     /// Lock in the reel: the symbols fire, allies act, then enemies act.
     public mutating func commit() {
         guard phase == .player else { return }
@@ -303,11 +329,14 @@ public struct Battle: Codable, Equatable {
         if total.aoe > 0 { hitAll(total.aoe) }
         applyStatus(poison: total.poison, burn: total.burn, weaken: total.weaken)
 
+        // Summons: a line of a unit's symbol calls it to the field, or merges into the one already there.
+        for combo in result.combos { if let a = AllyID.summoned(by: combo.family) { summon(a) } }
+
         // Squad.
         var comboTags = Set<Tag>()
         for combo in result.combos { for c in combo.cells { comboTags.formUnion(Catalog.symbol(reel.at(c).defID).tags) } }
         for a in allies where !aliveEnemies.isEmpty {
-            let e = a.id.effect(level: a.level)
+            let e = a.effect(squad: allies.count)
             let twice = comboTags.contains(a.id.comboTag)
             events.append(.allyAct(a.id, twice: twice))
             for _ in 0..<(twice ? 2 : 1) {
@@ -316,6 +345,8 @@ public struct Battle: Codable, Equatable {
                 block += e.block
                 let h = min(maxHP - hp, e.heal); hp += max(0, h)
                 applyStatus(poison: e.poison, burn: e.burn, weaken: e.weaken)
+                if e.fate > 0 { fate = min(Self.fateMax, fate + e.fate) }
+                goldGained += e.gold
             }
         }
         if ultArmed == .harvest { let h = min(maxHP - hp, (damageDealt - before) / 2, maxHP * 3 / 10); hp += max(0, h) }

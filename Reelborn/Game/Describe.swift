@@ -3,7 +3,10 @@ import ReelbornCore
 
 /// Turns symbol data into short readable lines for cards, the codex and tooltips.
 enum Describe {
-    static func name(_ id: String) -> String { Loc.t("sym.\(id)") }
+    static func name(_ id: String) -> String {
+        if id.hasPrefix("summon_") { return Loc.t("sym.summon", Loc.t("ally." + id.dropFirst(7))) }
+        return Loc.t("sym.\(id)")
+    }
 
     static func effect(_ e: Effect) -> String {
         var parts: [String] = []

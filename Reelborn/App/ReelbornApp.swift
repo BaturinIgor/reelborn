@@ -51,6 +51,7 @@ final class GameViewController: UIViewController {
         Director.shared.attach(skView)
         if !started {
             started = true
+            Purchase.shared.start()
             Director.shared.start()
         } else {
             Director.shared.relayout()

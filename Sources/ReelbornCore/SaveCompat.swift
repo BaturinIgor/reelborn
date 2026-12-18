@@ -317,7 +317,7 @@ extension Reel {
 
 /// Keys match the property names, so they read what the synthesized `encode(to:)` writes.
 private enum BattleKey: String, CodingKey {
-    case hero, reel, bag, enemies, hp, maxHP, block, fate, goldGained, turn, respinsLeft, nudgesLeft, held, phase, target, arcana, allies, omen, pendingHex, ultArmed, evolvedInto, evolveProgress, events, damageDealt, biggestHit, combosMade, ultimatesUsed, rng, luckyCell, nextEnemyID, nextInstanceID
+    case hero, reel, bag, enemies, hp, maxHP, block, fate, goldGained, turn, respinsLeft, nudgesLeft, held, phase, target, arcana, allies, omen, pendingHex, ultArmed, evolvedInto, evolveProgress, events, damageDealt, biggestHit, combosMade, ultimatesUsed, rng, luckyCell, nextEnemyID, nextInstanceID, summonPity
 }
 
 extension Battle {
@@ -344,6 +344,7 @@ extension Battle {
         target = c.value(.target, or: 0)
         arcana = Set(c.lossyEnums(ArcanaID.self, .arcana) ?? [])
         allies = c.lossyArray(AllyInstance.self, .allies) ?? []
+        summonPity = try? c.decodeIfPresent(Int.self, forKey: .summonPity)
         omen = c.value(.omen, or: OmenModifiers())
         pendingHex = c.value(.pendingHex, or: 0)
         ultArmed = c.rawEnum(UltimateKind.self, .ultArmed)
@@ -370,7 +371,7 @@ extension Battle {
 
 /// Keys match the property names, so they read what the synthesized `encode(to:)` writes.
 private enum RunStateKey: String, CodingKey {
-    case schemaVersion, hero, seed, omenLevel, hp, maxHP, gold, fate, bag, arcana, allies, cols, rows, act, map, position, screen, battle, reward, shop, removePrice, forgeUsed, expansions, bonus, stats, rng, nextID, seenEvents, trail
+    case schemaVersion, hero, seed, omenLevel, hp, maxHP, gold, fate, bag, arcana, allies, cols, rows, act, map, position, screen, battle, reward, shop, removePrice, forgeUsed, expansions, bonus, stats, rng, nextID, seenEvents, trail, promotion, summonPity
 }
 
 extension RunState {
@@ -402,6 +403,8 @@ extension RunState {
         map = m
         position = try? c.decodeIfPresent(Int.self, forKey: .position)
         if let p = position, !ids.contains(p) { position = nil }
+        promotion = try? c.decodeIfPresent(Int.self, forKey: .promotion)
+        summonPity = try? c.decodeIfPresent(Int.self, forKey: .summonPity)
         trail = ((try? c.decodeIfPresent([Int].self, forKey: .trail)) ?? nil)?.filter(ids.contains) ?? (position.map { [$0] } ?? [])
         screen = c.value(.screen, or: .map)
         battle = try? c.decodeIfPresent(Battle.self, forKey: .battle)

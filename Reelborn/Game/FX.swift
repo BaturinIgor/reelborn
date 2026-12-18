@@ -139,8 +139,13 @@ enum FX {
     static func burst(in parent: SKNode, at p: CGPoint, count: Int, radius: CGFloat, size: CGFloat,
                       art: String = "vfx_spark", z: CGFloat = 70, color: UIColor? = nil) {
         guard Art.has(art) else { return }
+        // Painted particle textures (350–355) replace the plain spark when present.
+        let pool: [String] = art == "vfx_spark"
+            ? ["particle_ember", "particle_ember", "particle_star", "vfx_spark"].filter { Art.has($0) }
+            : [art]
         for _ in 0..<count {
-            let s = Art.sprite(art, side: size * CGFloat.random(in: 0.6...1.2))
+            let s = Art.sprite(pool.randomElement() ?? art, side: size * CGFloat.random(in: 0.6...1.2))
+            s.zRotation = CGFloat.random(in: 0..<(2 * .pi))
             s.blendMode = .add
             if let color { s.color = color; s.colorBlendFactor = 0.6 }
             s.position = p
@@ -159,7 +164,7 @@ enum FX {
     static func coins(in parent: SKNode, from: CGPoint, to: CGPoint, count: Int, side: CGFloat,
                       z: CGFloat = 95, land: @escaping () -> Void) {
         for i in 0..<count {
-            let c = Art.sprite("vfx_coin", side: side)
+            let c = Art.sprite(Art.has("particle_coin") ? "particle_coin" : "vfx_coin", side: side)
             c.position = from
             c.zPosition = z
             c.setScale(0.1)
@@ -196,5 +201,80 @@ enum FX {
         s.removeAction(forKey: "flash")
         s.run(.sequence([.colorize(with: color, colorBlendFactor: 0.85, duration: 0.02),
                          .colorize(withColorBlendFactor: 0, duration: duration)]), withKey: "flash")
+    }
+}
+
+extension FX {
+    /// Living idle from one picture: a 3×3 warp grid breathes (chest widens), the head and shoulders
+    /// sway, the feet stay planted. GPU-only, no new art, no frame swaps (so no jitter).
+    static func warpIdle(_ s: SKSpriteNode, amount: Float = 0.018, period: TimeInterval = 2.6, phase: Float = 0) {
+        let src: [vector_float2] = [
+            vector_float2(0, 0), vector_float2(0.5, 0), vector_float2(1, 0),
+            vector_float2(0, 0.5), vector_float2(0.5, 0.5), vector_float2(1, 0.5),
+            vector_float2(0, 1), vector_float2(0.5, 1), vector_float2(1, 1)]
+        func grid(_ t: Float) -> SKWarpGeometryGrid {
+            let sway = amount * sinf(t), breathe = amount * 0.9 * (0.5 + 0.5 * sinf(t * 2 + 1.3))
+            let dst: [vector_float2] = [
+                src[0], src[1], src[2],
+                vector_float2(-breathe + sway * 0.5, 0.5), vector_float2(0.5 + sway * 0.5, 0.5 + breathe * 0.4), vector_float2(1 + breathe + sway * 0.5, 0.5),
+                vector_float2(sway, 1 + breathe * 0.6), vector_float2(0.5 + sway, 1 + breathe), vector_float2(1 + sway, 1 + breathe * 0.6)]
+            return SKWarpGeometryGrid(columns: 2, rows: 2, sourcePositions: src, destinationPositions: dst)
+        }
+        let steps = 8
+        let warps = (0...steps).map { grid(phase + Float($0) / Float(steps) * 2 * .pi) }
+        let times = (0...steps).map { NSNumber(value: period * Double($0) / Double(steps)) }
+        s.warpGeometry = warps[0]
+        s.subdivisionLevels = 2
+        if let a = SKAction.animate(withWarps: warps, times: times, restore: false) {
+            s.run(.repeatForever(a), withKey: "warpIdle")
+        }
+    }
+}
+
+
+extension FX {
+    /// Soft smoke puff that swells and fades (enemy death, summon, landing).
+    static func smoke(in parent: SKNode, at p: CGPoint, side: CGFloat, z: CGFloat = 65, count: Int = 3) {
+        guard Art.has("particle_smoke") else { return }
+        for i in 0..<count {
+            let s = Art.sprite("particle_smoke", side: side * CGFloat.random(in: 0.7...1.1))
+            s.position = CGPoint(x: p.x + CGFloat.random(in: -side * 0.2...side * 0.2), y: p.y)
+            s.zPosition = z; s.alpha = 0; s.setScale(0.6)
+            s.zRotation = CGFloat.random(in: 0..<(2 * .pi))
+            parent.addChild(s)
+            let t = Double.random(in: 0.7...1.0)
+            s.run(.sequence([.wait(forDuration: Double(i) * 0.06),
+                             .group([.sequence([.fadeAlpha(to: 0.75, duration: 0.12), .fadeOut(withDuration: t - 0.12)]),
+                                     .scale(to: 1.5, duration: t), .rotate(byAngle: 0.8, duration: t),
+                                     .moveBy(x: 0, y: side * 0.35, duration: t)]),
+                             .removeFromParent()]))
+        }
+    }
+
+    /// Glowing rune that flares and spins away (summons, curses, arcana).
+    static func rune(in parent: SKNode, at p: CGPoint, side: CGFloat, z: CGFloat = 72, color: UIColor? = nil) {
+        guard Art.has("particle_rune") else { return }
+        let r = Art.sprite("particle_rune", side: side)
+        r.blendMode = .add; r.position = p; r.zPosition = z; r.setScale(0.3); r.alpha = 0
+        if let color { r.color = color; r.colorBlendFactor = 0.5 }
+        parent.addChild(r)
+        r.run(.sequence([.group([.fadeIn(withDuration: 0.1), .scale(to: 1.1, duration: 0.25), .rotate(byAngle: 0.6, duration: 0.25)]),
+                         .group([.fadeOut(withDuration: 0.45), .scale(to: 1.5, duration: 0.45), .rotate(byAngle: 0.5, duration: 0.45)]),
+                         .removeFromParent()]))
+    }
+
+    /// Slow ambient motes drifting upward across `rect` (battle and map atmosphere). Cheap: few sprites, one action each.
+    static func motes(in parent: SKNode, rect: CGRect, count: Int = 10, z: CGFloat = -5) {
+        guard Art.has("particle_mote"), !UIAccessibility.isReduceMotionEnabled else { return }
+        for i in 0..<count {
+            let m = Art.sprite("particle_mote", side: CGFloat.random(in: 10...22))
+            m.blendMode = .add; m.zPosition = z; m.alpha = 0
+            parent.addChild(m)
+            let cycle = SKAction.sequence([
+                .run { [weak m] in m?.position = CGPoint(x: CGFloat.random(in: rect.minX...rect.maxX), y: CGFloat.random(in: rect.minY...rect.midY)) },
+                .group([.sequence([.fadeAlpha(to: CGFloat.random(in: 0.4...0.8), duration: 1.2), .wait(forDuration: 2.6), .fadeOut(withDuration: 1.2)]),
+                        .moveBy(x: CGFloat.random(in: -30...30), y: rect.height * 0.35, duration: 5)])])
+            m.run(.sequence([.wait(forDuration: Double(i) * 0.5), .repeatForever(cycle)]))
+        }
     }
 }

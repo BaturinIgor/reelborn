@@ -23,6 +23,11 @@ public enum Catalog {
         add(.init("feather", tags: [.arrow, .nature], rarity: .uncommon, base: Effect(fate: 1),
                   rules: [.multiplyNeighbors(.tag(.arrow), 2)]))
 
+        // MARK: Squad — a line of three summons a fighter (or merges into the one on the field).
+        for a in AllyID.allCases {
+            add(.init(a.summonSymbol, tags: [a.comboTag], rarity: .uncommon, base: Effect(fate: 1)))
+        }
+
         // MARK: Defence
         add(.init("shield", tags: [.shield], rarity: .common, base: Effect(block: 3),
                   evolve: EvolveRule(partner: .id("lion_crest"), times: 3, into: "aegis")))

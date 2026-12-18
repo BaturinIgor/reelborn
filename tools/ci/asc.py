@@ -159,7 +159,8 @@ def usd_point(points, usd):
         if p["attributes"].get("customerPrice") == usd: return p["id"]
     raise RuntimeError(f"no USA price point {usd}")
 
-def cmd_iaps():
+def cmd_iaps(switch_date=None):
+    """Creates missing IAPs from store_catalog.json. With switch_date (YYYY-MM-DD) and launch_usd: launch price until then."""
     aid = app_id(); cat = catalog()
     have = {x["attributes"]["productId"]: x for x in paged(f"/v1/apps/{aid}/inAppPurchasesV2")}
     for it in cat["iaps"]:
@@ -169,7 +170,7 @@ def cmd_iaps():
         try:
             iap = call2("POST", "/v2/inAppPurchases", {"data": {"type": "inAppPurchases", "attributes": {
                 "name": it["ref"], "productId": pid, "inAppPurchaseType": it["type"], "familySharable": False,
-                "reviewNote": "Bought from the in-game shop or an offer popup; contents are granted instantly. No login."},
+                "reviewNote": it.get("note", "Bought in the game; granted instantly. No login.")},
                 "relationships": {"app": {"data": {"type": "apps", "id": aid}}}}})["data"]
             for loc, v in it["locs"].items():
                 call2("POST", "/v1/inAppPurchaseLocalizations", {"data": {"type": "inAppPurchaseLocalizations",
@@ -177,12 +178,16 @@ def cmd_iaps():
                     "relationships": {"inAppPurchaseV2": {"data": {"type": "inAppPurchases", "id": iap["id"]}}}}})
             pts = paged(f"/v2/inAppPurchases/{iap['id']}/pricePoints", {"filter[territory]": "USA"})
             ppid = usd_point(pts, it["usd"])
+            inc = [{"type": "inAppPurchasePrices", "id": "${p0}", "attributes": {"startDate": switch_date if (switch_date and it.get("launch_usd")) else None},
+                    "relationships": {"inAppPurchasePricePoint": {"data": {"type": "inAppPurchasePricePoints", "id": ppid}}}}]
+            if switch_date and it.get("launch_usd"):
+                inc.append({"type": "inAppPurchasePrices", "id": "${p1}", "attributes": {"startDate": None, "endDate": switch_date},
+                            "relationships": {"inAppPurchasePricePoint": {"data": {"type": "inAppPurchasePricePoints", "id": usd_point(pts, it["launch_usd"])}}}})
             call2("POST", "/v1/inAppPurchasePriceSchedules", {"data": {"type": "inAppPurchasePriceSchedules",
                 "relationships": {"inAppPurchase": {"data": {"type": "inAppPurchases", "id": iap["id"]}},
                                   "baseTerritory": {"data": {"type": "territories", "id": "USA"}},
-                                  "manualPrices": {"data": [{"type": "inAppPurchasePrices", "id": "${p0}"}]}}},
-                "included": [{"type": "inAppPurchasePrices", "id": "${p0}", "attributes": {"startDate": None},
-                              "relationships": {"inAppPurchasePricePoint": {"data": {"type": "inAppPurchasePricePoints", "id": ppid}}}}]})
+                                  "manualPrices": {"data": [{"type": "inAppPurchasePrices", "id": x["id"]} for x in inc]}}},
+                "included": inc})
             call2("POST", "/v1/inAppPurchaseAvailabilities", {"data": {"type": "inAppPurchaseAvailabilities",
                 "attributes": {"availableInNewTerritories": True},
                 "relationships": {"inAppPurchase": {"data": {"type": "inAppPurchases", "id": iap["id"]}},
@@ -890,22 +895,28 @@ def cmd_store_basics(switch_date=None):
         say("- category: Games / Strategy, Card")
     except Exception as e: say(f"- category ERROR {e}")
     try:
-        regular = _usd_point(aid, 4.99)
         prices, inc = [], []
+        if switch_date == "free":
+            free = _usd_point(aid, 0.0)
+            inc.append({"type": "appPrices", "id": "${p0}", "attributes": {"startDate": None, "endDate": None},
+                        "relationships": {"appPricePoint": {"data": {"type": "appPricePoints", "id": free}}}})
+            switch_date = None; regular = None
+        else:
+            regular = _usd_point(aid, 4.99)
         if switch_date:
             launch = _usd_point(aid, 2.99)
             inc.append({"type": "appPrices", "id": "${p0}", "attributes": {"startDate": None, "endDate": switch_date},
                         "relationships": {"appPricePoint": {"data": {"type": "appPricePoints", "id": launch}}}})
             inc.append({"type": "appPrices", "id": "${p1}", "attributes": {"startDate": switch_date, "endDate": None},
                         "relationships": {"appPricePoint": {"data": {"type": "appPricePoints", "id": regular}}}})
-        else:
+        elif regular:
             inc.append({"type": "appPrices", "id": "${p0}", "attributes": {"startDate": None, "endDate": None},
                         "relationships": {"appPricePoint": {"data": {"type": "appPricePoints", "id": regular}}}})
         call("POST", "/appPriceSchedules", {"data": {"type": "appPriceSchedules", "relationships": {
                 "app": {"data": {"type": "apps", "id": aid}},
                 "baseTerritory": {"data": {"type": "territories", "id": "USA"}},
                 "manualPrices": {"data": [{"type": "appPrices", "id": x["id"]} for x in inc]}}}, "included": inc})
-        say("- price: " + (f"$2.99 until {switch_date}, then $4.99" if switch_date else "$4.99"))
+        say("- price: " + ("Free" if regular is None else (f"$2.99 until {switch_date}, then $4.99" if switch_date else "$4.99")))
     except Exception as e: say(f"- price ERROR {e}")
 
 def cmd_gc_version():
@@ -1036,8 +1047,8 @@ if __name__ == "__main__":
     try:
         if c in ("meta_push", "shots_push"):
             {"meta_push": cmd_meta_push, "shots_push": cmd_shots_push}[c](set(",".join(args).split(",")) - {""} or None)
-        elif c in ("attach_build", "submit", "iap_submit", "app_avail", "iap_delete_old", "store_basics"):
-            {"store_basics": cmd_store_basics, "attach_build": cmd_attach_build, "submit": cmd_submit, "iap_submit": cmd_iap_submit, "app_avail": cmd_app_avail, "iap_delete_old": cmd_iap_delete_old}[c](args[0] if args else None)
+        elif c in ("attach_build", "submit", "iap_submit", "app_avail", "iap_delete_old", "store_basics", "iaps"):
+            {"store_basics": cmd_store_basics, "iaps": cmd_iaps, "attach_build": cmd_attach_build, "submit": cmd_submit, "iap_submit": cmd_iap_submit, "app_avail": cmd_app_avail, "iap_delete_old": cmd_iap_delete_old}[c](args[0] if args else None)
         else:
             {"review_prep": cmd_review_prep, "iap_status": cmd_iap_status, "iap_shots": cmd_iap_shots, "status": cmd_status, "bundle": cmd_bundle, "testflight": cmd_testflight,
              "iaps": cmd_iaps, "iap_notes": cmd_iap_notes, "builds": cmd_builds, "compliance": cmd_compliance, "subs": cmd_subs, "gamecenter": cmd_gamecenter, "crashes": cmd_crashes, "certs": cmd_certs, "diag": cmd_diag, "certs_snapshot": cmd_certs_snapshot, "certs_revoke_new": cmd_certs_revoke_new, "certs_revoke_api": cmd_certs_revoke_api, "age_show": cmd_age_show, "review_show": cmd_review_show, "age_set": cmd_age_set,
