@@ -46,14 +46,16 @@ enum Loc {
             "victory": "Victory", "defeat": "Defeat", "tap": "Tap to continue",
             "combo": "COMBO", "mega": "MEGA COMBO", "phase2": "Phase two!", "blocked": "Blocked %d",
             "ult_ready": "ULTIMATE", "hold": "Hold", "nudge": "Nudge", "overkill": "OVERKILL",
-            "evolved": "Evolved!", "hexed": "Hex!", "curses": "+%d curses", "drained": "-%d fate", "set": "SET BONUS!", "map_tip": "Choose your path", "tip_controls": "Tap a reel to hold it · swipe to nudge · tap an enemy to target",
+            "evolved": "Evolved!", "hexed": "Hex!", "curses": "+%d curses", "drained": "-%d fate", "set": "SET BONUS!", "map_tip": "Choose your path",
+            "story.1": "Above the world, the Weaver of Fate spins every life on her loom of stars.", "story.2": "One night a single thread snapped. A small knight's fate fell free.", "story.3": "Deep in the catacombs he found a relic older than the Weaver herself: the reel machine.", "story.4": "Its reels answered his touch. Now he spins his own fate, one turn at a time.", "story.5": "Down through crypts, a drowned cathedral and halls of stars, the Weaver is waiting.", "story.end1": "The loom shattered. Every thread fell free.", "story.end2": "Dawn rose over a world where no one's fate is spun for them anymore.", "story.skip": "Skip", "tip_controls": "Tap a reel to hold it · swipe to nudge · tap an enemy to target",
         ],
         "ru": [
             "strike": "УДАР", "respin": "Перекрут", "turn": "Ход %d", "act": "Акт %d",
             "victory": "Победа", "defeat": "Поражение", "tap": "Нажми, чтобы продолжить",
             "combo": "КОМБО", "mega": "МЕГА-КОМБО", "phase2": "Вторая фаза!", "blocked": "Блок %d",
             "ult_ready": "УЛЬТА", "hold": "Держать", "nudge": "Сдвиг", "overkill": "ДОБИВАНИЕ",
-            "evolved": "Эволюция!", "hexed": "Сглаз!", "curses": "+%d проклятия", "drained": "-%d судьбы", "set": "НАБОР!", "map_tip": "Выбери путь", "tip_controls": "Тап по барабану: придержать · свайп: сдвинуть · тап по врагу: цель",
+            "evolved": "Эволюция!", "hexed": "Сглаз!", "curses": "+%d проклятия", "drained": "-%d судьбы", "set": "НАБОР!", "map_tip": "Выбери путь",
+            "story.1": "Над миром Ткачиха судьбы прядёт каждую жизнь на звёздном станке.", "story.2": "Однажды ночью одна нить оборвалась. Судьба маленького рыцаря стала свободной.", "story.3": "В глубине катакомб он нашёл реликвию древнее самой Ткачихи: машину барабанов.", "story.4": "Барабаны откликнулись на его касание. Теперь он сам вращает свою судьбу, ход за ходом.", "story.5": "Через склепы, затонувший собор и звёздные залы. Ткачиха ждёт его.", "story.end1": "Станок рассыпался. Все нити стали свободны.", "story.end2": "Над миром взошёл рассвет, и больше ничью судьбу не прядут за него.", "story.skip": "Пропустить", "tip_controls": "Тап по барабану: придержать · свайп: сдвинуть · тап по врагу: цель",
         ],
     ]
 }

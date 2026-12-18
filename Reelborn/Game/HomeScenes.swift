@@ -20,7 +20,9 @@ final class HomeScene: MenuScene {
             entries.append(("btn_primary", Loc.t("home.continue"), { Director.shared.resume(r) }))
             entries.append(("btn_secondary", Loc.t("home.new"), { Director.shared.present(HeroSelectScene()) }))
         } else {
-            entries.append(("btn_primary", Loc.t("home.play"), { Director.shared.present(HeroSelectScene()) }))
+            entries.append(("btn_primary", Loc.t("home.play"), {
+                Director.shared.present(StoryScene.introThen { Director.shared.present(HeroSelectScene()) } ?? HeroSelectScene())
+            }))
         }
         entries.append(("btn_secondary", Loc.t("home.stars"), { Director.shared.present(ConstellationScene(hero: Store.profile.lastHero)) }))
         entries.append(("btn_secondary", Loc.t("home.codex"), { Director.shared.present(CodexScene()) }))

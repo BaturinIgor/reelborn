@@ -37,6 +37,7 @@ final class Director {
         case "select": present(HeroSelectScene()); return
         case "stars": Store.profile.stardust = 120; present(ConstellationScene(hero: .knight)); return
         case "codex": present(CodexScene()); return
+        case "story": present(StoryScene(pages: StoryScene.intro + StoryScene.ending) { [weak self] in self?.present(HomeScene()) }); return
         case "settings": present(SettingsScene()); return
         case "end": run.debugReward(.fight); finishRun(won: true); return
         case "strike": break
@@ -64,7 +65,10 @@ final class Director {
         let earned = Store.profile.record(summary, arcanaSeen: run.arcana)
         Store.saveProfile()
         Store.saveRun(nil)
-        present(RunEndScene(summary: summary, earned: earned))
+        let end = RunEndScene(summary: summary, earned: earned)
+        // Beating the Weaver (act 3 boss) earns the ending pages first.
+        if won && run.act >= 3 { present(StoryScene(pages: StoryScene.ending) { [weak self] in self?.present(end) }) }
+        else { present(end) }
     }
 
     func newRun() {
@@ -144,7 +148,7 @@ final class Director {
         scene.size = v.bounds.size
         scene.scaleMode = .resizeFill
         let menu = scene is HomeScene || scene is HeroSelectScene || scene is SettingsScene
-            || scene is CodexScene || scene is ConstellationScene || scene is RunEndScene
+            || scene is CodexScene || scene is ConstellationScene || scene is RunEndScene || scene is StoryScene
         Sound.shared.music(scene is BattleScene ? "battle" : menu ? "menu" : "map")
         (scene as? SafeScene)?.safe = v.safeAreaInsets
         if v.scene == nil { v.presentScene(scene) }

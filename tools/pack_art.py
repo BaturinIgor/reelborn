@@ -18,7 +18,7 @@ os.makedirs(OUT, exist_ok=True)
 
 # longest side in pixels, per folder
 SIZE = {"symbols": 256, "enemies": 560, "hero": 560, "allies": 420, "arcana": 520, "ui": 512,
-        "ult": 512, "machine": 1100, "vfx": 1024, "bg": 1600, "events": 1024, "ui2": 900}
+        "ult": 512, "machine": 1100, "vfx": 1024, "bg": 1600, "events": 1024, "ui2": 900, "story": 1600}
 PER_NAME = {"machine_gear_big": 420, "machine_gear_small": 300, "spin_button_idle": 360, "spin_button_ready": 360,
             "hold_lock": 200, "nudge_up": 160, "nudge_down": 160, "vfx_coin": 128, "vfx_coin_side": 128,
             "ult_button_knight": 300, "tile_highlight": 384, "vfx_spark": 256, "vfx_ember": 256,
