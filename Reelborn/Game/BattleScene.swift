@@ -689,7 +689,7 @@ final class BattleScene: SKScene {
         Sound.shared.play(.reelSpin, volume: 0.6)
         busy = true
         refreshControls()
-        reel.spin(columns: cols, to: battle.reel, fillers: fillers(), fast: true, tease: battle.preview.combos.count >= 2) { [weak self] in
+        reel.spin(columns: cols, to: battle.reel, fillers: fillers(), fast: true, tease: worthTease(battle.preview)) { [weak self] in
             guard let self else { return }
             self.busy = false
             self.reel.setHeld(self.battle.held, animated: false)
@@ -719,7 +719,7 @@ final class BattleScene: SKScene {
         run(.sequence([.wait(forDuration: max(0.6, t)), .run { [weak self] in
             guard let self else { return }
             self.hero.pose("master", fade: 0.2)
-            self.reel.spin(columns: changed, to: self.battle.reel, fillers: self.fillers(), fast: true, tease: self.battle.preview.combos.count >= 2) {
+            self.reel.spin(columns: changed, to: self.battle.reel, fillers: self.fillers(), fast: true, tease: self.worthTease(self.battle.preview)) {
                 self.busy = false
                 self.reel.setSilenced(self.battle.preview.silenced)
                 self.refreshControls()
@@ -1113,7 +1113,7 @@ final class BattleScene: SKScene {
         case .player:
             reel.setHeld([], animated: true)
             Sound.shared.play(.reelSpin, volume: 0.6)
-            reel.spin(columns: Array(0..<b.reel.cols), to: b.reel, fillers: fillers(), tease: b.preview.combos.count >= 2) { [weak self] in
+            reel.spin(columns: Array(0..<b.reel.cols), to: b.reel, fillers: fillers(), tease: worthTease(b.preview)) { [weak self] in
                 guard let self else { return }
                 self.busy = false
                 self.reel.setSilenced(self.battle.preview.silenced)
@@ -1143,6 +1143,11 @@ final class BattleScene: SKScene {
         box.alpha = 0; box.setScale(0.9)
         stage.addChild(box)
         box.run(.sequence([.group([.fadeIn(withDuration: 0.2), .scale(to: 1, duration: 0.2)]), .wait(forDuration: 2.8), .fadeOut(withDuration: 0.4), .removeFromParent()]))
+    }
+
+    /// Big outcomes earn a slow, glowing last reel: two or more lines, a line of 4+, or a set bonus.
+    private func worthTease(_ p: SpinResult) -> Bool {
+        p.combos.count >= 2 || p.combos.contains { $0.cells.count >= 4 } || !p.setsFired.isEmpty
     }
 
     private func announceBoss() {

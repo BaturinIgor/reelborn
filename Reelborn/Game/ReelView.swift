@@ -188,7 +188,9 @@ final class ReelView: SKNode {
         for (i, c) in columns.enumerated() {
             let old = (0..<rows).map { r -> String in
                 (cells[c][safe: r]?.userData?["id"] as? String) ?? fillers.randomElement() ?? "sword" }
-            let k = max(rows + 2, (fast ? 5 : 8) + i * 2)
+            let teased = tease && i == columns.count - 1 && columns.count > 1
+            // A teased reel carries a longer strip so it can visibly crawl through the last symbols.
+            let k = max(rows + 2, (fast ? 5 : 8) + i * 2) + (teased ? 9 : 0)
             var items: [(Int, String)] = (0..<rows).map { ($0, reel.at(Cell(c, $0)).defID) }
             for j in rows..<k { items.append((j, fillers.randomElement() ?? "sword")) }
             for (j, id) in old.enumerated() { items.append((k + j, id)) }
@@ -198,19 +200,31 @@ final class ReelView: SKNode {
             let dist = CGFloat(k) * ch
             strip.position = CGPoint(x: 0, y: dist)
             var t = (fast ? 0.32 : 0.5) + Double(i) * (fast ? 0.07 : 0.12)
-            if tease && i == columns.count - 1 && columns.count > 1 {
-                t += 0.7
-                let glow = Art.sprite("tile_highlight", width: cw * 1.1)
-                glow.size.height = window.height * 1.04
+            if teased {
+                let lead = t
+                t += 1.2
+                // Gold column glow that swells while the reel slows, plus a quickening heartbeat.
+                let glow = Art.sprite("tile_highlight", width: cw * 1.15)
+                glow.size.height = window.height * 1.05
                 glow.position = CGPoint(x: colX(c), y: window.midY)
                 glow.blendMode = .add; glow.alpha = 0; glow.zPosition = 29
                 addChild(glow)
-                glow.run(.sequence([.wait(forDuration: t - 0.7), .run { Haptics.tick() }, .fadeAlpha(to: 0.9, duration: 0.15),
-                                    .repeat(.sequence([.fadeAlpha(to: 0.5, duration: 0.12), .fadeAlpha(to: 0.9, duration: 0.12)]), count: 2),
-                                    .fadeOut(withDuration: 0.25), .removeFromParent()]))
+                glow.run(.sequence([.wait(forDuration: lead * 0.6), .fadeAlpha(to: 0.55, duration: 0.2),
+                                    .repeat(.sequence([.fadeAlpha(to: 1, duration: 0.14), .fadeAlpha(to: 0.6, duration: 0.14)]),
+                                            count: Int((t - lead * 0.6) / 0.28)),
+                                    .fadeAlpha(to: 1, duration: 0.05), .fadeOut(withDuration: 0.35), .removeFromParent()]))
+                var beats: [SKAction] = [.wait(forDuration: lead * 0.6)]
+                var gap = 0.34, at = lead * 0.6, n = 0
+                while at + gap < t - 0.05 {
+                    let step = n
+                    beats.append(.run { Haptics.tick(); Sound.shared.play(.tick, volume: 0.5, pitch: 0.8 + Float(step) * 0.07) })
+                    beats.append(.wait(forDuration: gap)); at += gap; gap = max(0.12, gap * 0.86); n += 1
+                }
+                run(.sequence(beats))
             }
             let fall = SKAction.moveTo(y: -ch * 0.16, duration: t)
-            fall.timingFunction = { x in 1 - pow(1 - x, 2.6) }
+            let ease = teased ? 4.2 : 2.6
+            fall.timingFunction = { x in 1 - pow(1 - x, Float(ease)) }
             let back = SKAction.moveTo(y: 0, duration: 0.14)
             back.timingMode = .easeOut
             strip.run(.sequence([fall, back, .run { [weak self] in
