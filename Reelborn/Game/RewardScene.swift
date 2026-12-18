@@ -159,8 +159,8 @@ final class RewardScene: SKScene {
         let footTop = -h * 0.29, footBottom = -h * 0.44
         let upperCap = max(1, Int((upperTop - upperBottom) / lineH))
         let footCap = max(0, Int((footTop - footBottom) / lineH))
-        let lines = Self.cardLines(Describe.lines(d), size: ts, width: tw, cap: upperCap + footCap)
-        let upper = Array(lines.prefix(upperCap)), foot = Array(lines.dropFirst(upperCap))
+        // Whole rules stay on one side of the ribbon: a rule never starts above it and ends below it.
+        let (upper, foot) = Self.splitRules(Describe.lines(d), size: ts, width: tw, upperCap: upperCap, footCap: footCap)
         let up = Theme.block(upper, size: ts, width: tw)
         up.position = CGPoint(x: 0, y: upperTop - ts * 0.6)
         up.zPosition = 3
@@ -201,6 +201,24 @@ final class RewardScene: SKScene {
             out += l
         }
         return out
+    }
+
+    /// Rules in order: as many whole rules above the ribbon as fit, the rest whole below it.
+    /// Only when one rule alone is taller than both areas is it cut (at a line break).
+    private static func splitRules(_ rules: [String], size: CGFloat, width: CGFloat, upperCap: Int, footCap: Int) -> ([String], [String]) {
+        var upper: [String] = [], foot: [String] = [], below = false
+        for r in rules {
+            let l = Theme.wrap(r, font: Theme.number, size: size, width: width)
+            if !below, upper.count + l.count <= upperCap { upper += l; continue }
+            below = true
+            if foot.count + l.count <= footCap { foot += l; continue }
+            if upper.isEmpty && foot.isEmpty {
+                let all = Array(l.prefix(upperCap + footCap))
+                return (Array(all.prefix(upperCap)), Array(all.dropFirst(upperCap)))
+            }
+            break
+        }
+        return (upper, foot)
     }
 
     private func intro() {

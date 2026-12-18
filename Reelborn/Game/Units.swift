@@ -173,6 +173,8 @@ final class EnemyView: SKNode {
 
     /// One plain sentence for the intent tooltip ("Attacks for 6", "Hexes a symbol").
     private(set) var intentLine = ""
+    /// Where the intent icon sits, in the enemy's parent's coordinates (tooltips anchor to it, off the body).
+    var intentAnchor: CGPoint { CGPoint(x: position.x + intentIcon.position.x * xScale, y: position.y + intentIcon.position.y * yScale) }
 
     func update(_ s: EnemyState, animated: Bool) {
         let it = s.intent

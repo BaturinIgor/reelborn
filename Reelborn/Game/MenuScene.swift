@@ -98,11 +98,21 @@ class MenuScene: SKScene, SafeScene {
         t.position = CGPoint(x: 0, y: top - t.frame.height / 2)
         b.addChild(t)
         let titleBottom = top - t.frame.height
-        let minIcon = max(34 * u, min(w, h) * 0.24)
-        let dSize = max(Theme.minText, 11.5 * u), lineH = dSize * 1.22, dw = w * 0.84
-        let room = titleBottom - bottom - minIcon - gap * 2
-        let cap = max(1, Int((room - dSize * 0.1) / lineH))
-        let lines = Theme.capped(detail, size: dSize, width: dw, maxLines: cap)
+        // The whole rule is always shown: the icon gives way first, then the text size (never under minText).
+        let dw = w * 0.84
+        var minIcon = max(34 * u, min(w, h) * 0.24)
+        var dSize = max(Theme.minText, 11.5 * u)
+        var lines = Theme.wrap(detail, font: Theme.number, size: dSize, width: dw)
+        func capFor(_ icon: CGFloat, _ s: CGFloat) -> Int { max(1, Int((titleBottom - bottom - icon - gap * 2 - s * 0.1) / (s * 1.22))) }
+        for (icon, s) in [(minIcon, dSize), (max(22 * u, minIcon * 0.6), dSize),
+                          (max(22 * u, minIcon * 0.6), max(Theme.minText, dSize * 0.9)),
+                          (18 * u, Theme.minText)] {
+            let l = Theme.wrap(detail, font: Theme.number, size: s, width: dw)
+            minIcon = icon; dSize = s; lines = l
+            if l.count <= capFor(icon, s) { break }
+        }
+        if lines.count > capFor(minIcon, dSize) { lines = Theme.capped(detail, size: dSize, width: dw, maxLines: capFor(minIcon, dSize)) }
+        let lineH = dSize * 1.22
         let d = Theme.block(lines, size: dSize, width: dw)
         let n = CGFloat(max(1, lines.count))
         d.position = CGPoint(x: 0, y: bottom + (n - 1) * lineH + dSize * 0.55); d.zPosition = 2

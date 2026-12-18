@@ -67,15 +67,32 @@ enum FX {
     }
 
     /// Big readable number that pops and floats up.
+    private struct Floater { let parent: ObjectIdentifier; let p: CGPoint; let w: CGFloat; let h: CGFloat; let start: Double; let end: Double }
+    private static var live: [Floater] = []
+
     static func number(_ text: String, in parent: SKNode, at p: CGPoint, size: CGFloat, color: UIColor,
                        z: CGFloat = 80, rise: CGFloat = 46, delay: TimeInterval = 0) {
         let l = Theme.label(text, size: size, color: color, stroke: max(3, size * 0.14))
-        l.position = p
+        // Floaters never land on each other: a number that would overlap one still on screen
+        // steps down a row (and aside), so "Blocked 3", "+15" and "37" all stay readable.
+        let now = CACurrentMediaTime(), start = now + delay, end = start + 1.15
+        let key = ObjectIdentifier(parent)
+        live.removeAll { $0.end < now }
+        var q = p
+        let w = l.frame.width, hgt = size * 1.1
+        for step in 0..<5 {
+            let hit = live.contains { $0.parent == key && $0.end > start && $0.start < end
+                && abs($0.p.x - q.x) < ($0.w + w) / 2 && abs($0.p.y - q.y) < max($0.h, hgt) }
+            if !hit { break }
+            q = CGPoint(x: p.x + (step % 2 == 0 ? 1 : -1) * w * 0.25, y: q.y - hgt)
+        }
+        live.append(Floater(parent: key, p: q, w: w, h: hgt, start: start, end: end))
+        l.position = q
         l.zPosition = z
         l.setScale(0.2)
         l.alpha = 0
         parent.addChild(l)
-        let jitter = CGFloat.random(in: -10...10)
+        let jitter = CGFloat.random(in: -6...6)
         l.run(.sequence([
             .wait(forDuration: delay),
             .group([.fadeIn(withDuration: 0.05), .scale(to: 1.25, duration: 0.11)]),

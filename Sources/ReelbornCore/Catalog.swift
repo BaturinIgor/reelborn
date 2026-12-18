@@ -142,7 +142,7 @@ public enum Catalog {
         // until it arrives the base symbol's art stands in (drop the art: argument then).
         add(.init("hellfire", family: "fireball", tags: [.fire], rarity: .rare,
                   base: Effect(damage: 3, poison: 1, burn: 2), evolvedOnly: true))
-        add(.init("fortune_blade", family: "dagger", tags: [.blade, .luck], rarity: .rare,
+        add(.init("fortune_blade", family: "dagger", tags: [.blade, .gold], rarity: .rare,
                   base: Effect(damage: 5, gold: 2), rules: [.perNeighbor(.id("dagger"), Effect(damage: 2))], evolvedOnly: true))
         add(.init("reaper_scythe", family: "bone", tags: [.bone, .blade], rarity: .rare,
                   base: Effect(damage: 3, aoe: 2), evolvedOnly: true))
