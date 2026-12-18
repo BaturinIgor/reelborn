@@ -899,7 +899,7 @@ final class BattleScene: SKScene {
             run(.wait(forDuration: 0.35)) { [weak self] in
                 guard let self else { return }
                 let from = self.convert(self.reel.position, from: self.reel.parent ?? self)
-                let to = self.convert(.zero, from: self.fateMask)
+                let to = self.convert(CGPoint.zero, from: self.fateMask)
                 let ember = Art.sprite(Art.has("vfx_spark") ? "vfx_spark" : "fx_glow", side: 34 * self.u)
                 ember.blendMode = .add; ember.color = Theme.fate; ember.colorBlendFactor = 0.6
                 ember.position = from; ember.zPosition = 95
