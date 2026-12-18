@@ -47,7 +47,7 @@ final class EventScene: SKScene {
 
         // Illustration.
         let side = min(area.height - 16 * u, area.width * 0.46)
-        let pic = Art.sprite(ev.art, side: side)
+        let pic = Art.sprite(Art.has(ev.art) ? ev.art : (Events.standIn[ev.id] ?? "bg_map"), side: side)
         pic.position = CGPoint(x: area.minX + side / 2 + 4 * u, y: area.midY)
         stage.addChild(pic)
         // HP and gold, so a choice that costs either can be weighed (the battle plaques, refreshed after a choice).
