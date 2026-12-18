@@ -61,6 +61,7 @@ final class BattleScene: SKScene {
     private var intentTipShown = false
     private var ultName = OutlinedLabel()
     private var ultReadyText = OutlinedLabel()
+    private var ultWasReady = false
 
     private var u: CGFloat = 1
     private var area = CGRect.zero
@@ -450,6 +451,8 @@ final class BattleScene: SKScene {
             ultReadyText.run(.repeatForever(.sequence([.fadeAlpha(to: 0.6, duration: 0.5), .fadeAlpha(to: 1, duration: 0.5)])), withKey: "pulse")
         } else { ultButton.setScale(1); ultReadyText.alpha = 1 }
         ultGlow.removeAllActions()
+        if b.ultReady && !ended && !ultWasReady { Sound.shared.play(.fateFull, volume: 0.8); Haptics.hit(0.5) }
+        ultWasReady = b.ultReady && !ended
         if b.ultReady && !ended {
             ultGlow.run(.repeatForever(.group([.rotate(byAngle: .pi, duration: 6),
                                                .sequence([.fadeAlpha(to: 0.9, duration: 0.7), .fadeAlpha(to: 0.5, duration: 0.7)])])))
@@ -625,7 +628,7 @@ final class BattleScene: SKScene {
         guard canAct else { return }
         battle.toggleHold(c)
         reel.setHeld(battle.held, animated: true)
-        Haptics.tap(); Sound.shared.play(.card, volume: 0.7, pitch: battle.held.contains(c) ? 1.1 : 0.9)
+        Haptics.tap(); Sound.shared.play(.hold, volume: 0.8, pitch: battle.held.contains(c) ? 1.1 : 0.9)
         refreshControls()
     }
 
@@ -643,7 +646,7 @@ final class BattleScene: SKScene {
             self.reel.setSilenced(self.battle.preview.silenced)
             self.refreshControls()
         }
-        Haptics.tick(); Sound.shared.play(.tick)
+        Haptics.tick(); Sound.shared.play(.nudge)
     }
 
     private func tapEnemy(_ id: Int) {
@@ -683,7 +686,7 @@ final class BattleScene: SKScene {
         let cols = (0..<battle.reel.cols).filter { !battle.held.contains($0) }
         guard battle.respin() else { return }
         lessonDone(.hold)
-        Sound.shared.play(.spin, volume: 0.7, pitch: 1.2)
+        Sound.shared.play(.reelSpin, volume: 0.6)
         busy = true
         refreshControls()
         reel.spin(columns: cols, to: battle.reel, fillers: fillers(), fast: true, tease: battle.preview.combos.count >= 2) { [weak self] in
@@ -711,7 +714,7 @@ final class BattleScene: SKScene {
                             width: hero.height * 1.5, z: 25, frameTime: 0.07)
         FX.shout(Loc.t("ult_ready"), in: hud, at: center, size: 54 * u, color: Theme.fate, hold: 0.45, maxWidth: area.width * 0.8)
         FX.shake(stage, strength: 6 * u)
-        Haptics.hit(0.8); Sound.shared.play(.heavy); Sound.shared.play(.fanfare, volume: 0.8)
+        Haptics.hit(0.8); Sound.shared.play(.hitHeavy); Sound.shared.play(.ult)
         let changed = (0..<before.cols).filter { c in (0..<before.rows).contains { before.at(Cell(c, $0)) != battle.reel.at(Cell(c, $0)) } }
         run(.sequence([.wait(forDuration: max(0.6, t)), .run { [weak self] in
             guard let self else { return }
@@ -810,7 +813,7 @@ final class BattleScene: SKScene {
                 FX.shout(mega ? Loc.t("mega") : "\(Loc.t("combo")) ×\(result.combos.count)", in: self.hud, at: CGPoint(x: p.x, y: p.y + self.reel.ch * 0.2),
                          size: (mega ? 50 : 40) * self.u, color: mega ? Theme.fate : Theme.gold, hold: 0.35, maxWidth: self.reel.frameSize.width * 0.8, banner: "combo_banner")
                 FX.shake(self.stage, strength: (mega ? 9 : 5) * self.u, duration: 0.35)
-                Haptics.hit(mega ? 1 : 0.6); Sound.shared.play(mega ? .fanfare : .sparkle)
+                Haptics.hit(mega ? 1 : 0.6); Sound.shared.play(mega ? .mega : .sparkle)
             })
             steps.append(.wait(forDuration: mega ? 0.75 : 0.5))
         }
@@ -870,13 +873,13 @@ final class BattleScene: SKScene {
                     guard let self else { return }
                     if block > 0 {
                         self.shownBlock += block; self.hero.guardUp()
-                        Sound.shared.play(.card, volume: 0.7)
+                        Sound.shared.play(.shield, volume: 0.8)
                         FX.number("+\(block)", in: self.stage, at: self.heroHead, size: 24 * self.u, color: Theme.block)
                         FX.flipbook("vfx_shield", in: self.stage, at: self.heroChest, width: self.hero.height * 1.5, z: 26, frameTime: 0.07)
                     }
                     if heal > 0 {
                         self.shownHP += heal
-                        Sound.shared.play(.sparkle, volume: 0.6, pitch: 1.2)
+                        Sound.shared.play(.heal, volume: 0.8)
                         FX.flipbook("vfx_heal", in: self.stage, at: self.heroChest, width: self.hero.height * 1.6, z: 26)
                         FX.number("+\(heal)", in: self.stage, at: self.heroHead + CGPoint(x: 20 * self.u, y: 0), size: 24 * self.u, color: Theme.heal, delay: 0.1)
                     }
@@ -891,7 +894,7 @@ final class BattleScene: SKScene {
                             self.shownGold += add
                             self.refreshHUD(animated: false)
                             self.goldIcon.run(.sequence([.scale(to: 1.3, duration: 0.05), .scale(to: 1, duration: 0.08)]))
-                            Haptics.tick(); Sound.shared.play(.coin, volume: 0.6)
+                            Haptics.tick(); Sound.shared.play(.coins, volume: 0.6)
                         }
                     }
                     if fate > 0 {
@@ -917,7 +920,7 @@ final class BattleScene: SKScene {
                         if blocked > 0 { FX.number(Loc.t("blocked", blocked), in: self.stage, at: v.headPoint + CGPoint(x: 0, y: 30 * self.u), size: 14 * self.u, color: Theme.block, z: 85, delay: 0.1) }
                         FX.burst(in: self.stage, at: p, count: min(14, 4 + amount / 3), radius: v.height * 0.5, size: 22 * self.u, z: 62)
                         FX.shake(self.stage, strength: min(14, 2 + CGFloat(amount) * 0.25) * self.u)
-                        Haptics.hit(min(1, 0.3 + CGFloat(amount) / 40)); Sound.shared.play(amount >= 20 ? .heavy : .hit, pitch: amount >= 20 ? 0.9 : 1.05)
+                        Haptics.hit(min(1, 0.3 + CGFloat(amount) / 40)); Sound.shared.play(Sfx.hit(heavy: amount >= 20), pitch: amount >= 20 ? 0.95 : 1.05)
                         if bigHit && first {
                             // Hit-stop: freeze a heartbeat so the big number lands.
                             self.stage.isPaused = true
@@ -960,7 +963,7 @@ final class BattleScene: SKScene {
                     self.stage.addChild(s)
                     s.run(.sequence([.scale(to: 1.1, duration: 0.25), .scale(to: 1, duration: 0.1), .wait(forDuration: 0.6),
                                      .group([.fadeOut(withDuration: 0.25), .scale(to: 0.5, duration: 0.25)]), .removeFromParent()]))
-                    Sound.shared.play(.fanfare, volume: 0.9)
+                    Sound.shared.play(.evolve)
                     FX.shout(Loc.t("evolved"), in: self.hud, at: p + CGPoint(x: 0, y: self.reel.cw * 1.1), size: 34 * self.u, color: Theme.gold, hold: 0.6, maxWidth: self.reel.frameSize.width)
                     Haptics.hit(0.9)
                 })
@@ -977,7 +980,7 @@ final class BattleScene: SKScene {
                 steps.append(.run { [weak self] in
                     guard let self, let v = self.enemyViews[id] else { return }
                     v.die(in: self.stage)
-                    Sound.shared.play(.crumble)
+                    Sound.shared.play(.enemyDie); Sound.shared.play(.crumble, volume: 0.6)
                     FX.shake(self.stage, strength: 7 * self.u)
                     Haptics.hit(0.9)
                 })
@@ -991,7 +994,7 @@ final class BattleScene: SKScene {
                     FX.shout(Loc.t("overkill"), in: self.hud, at: p, size: 40 * self.u, color: Theme.damage, hold: 0.5, maxWidth: self.area.width * 0.45, banner: "combo_banner")
                     FX.burst(in: self.hud, at: p, count: 22, radius: 160 * self.u, size: 26 * self.u, z: 12)
                     FX.shake(self.stage, strength: 7 * self.u, duration: 0.3)
-                    Haptics.hit(1); Sound.shared.play(.heavy, pitch: 0.85)
+                    Haptics.hit(1); Sound.shared.play(.hitHeavy2, pitch: 0.85); Sound.shared.play(.stone, volume: 0.7, pitch: 0.8)
                 })
                 steps.append(.wait(forDuration: 0.5))
             case .enemyAttack(let id, let amount, let blocked):
@@ -1005,9 +1008,9 @@ final class BattleScene: SKScene {
                             FX.flipbook("vfx_slash", in: self.stage, at: self.heroChest, width: self.hero.height * 1.4, z: 60, rotation: .pi)
                             FX.number("-\(amount)", in: self.stage, at: self.heroHead, size: min(56, 24 + CGFloat(amount)) * self.u, color: Theme.damage)
                             FX.shake(self.stage, strength: min(12, 3 + CGFloat(amount) * 0.3) * self.u)
-                            Haptics.hit(0.7); Sound.shared.play(.hit, pitch: 0.8)
+                            Haptics.hit(0.7); Sound.shared.play(.slash, volume: 0.8); Sound.shared.play(Sfx.hit(heavy: amount >= 10), pitch: 0.85)
                         } else {
-                            self.hero.guardUp()
+                            self.hero.guardUp(); Sound.shared.play(.block, volume: 0.8)
                         }
                         if blocked > 0 {
                             // Several attackers in one turn: each "Blocked" sits lower than the last, never under the top bar.
@@ -1024,6 +1027,7 @@ final class BattleScene: SKScene {
                 steps.append(.run { [weak self] in
                     guard let self, let v = self.enemyViews[id] else { return }
                     FX.flipbook("vfx_shield", in: self.stage, at: v.hitPoint, width: v.height * 1.3, z: 40, frameTime: 0.07)
+                    Sound.shared.play(.shield, volume: 0.6, pitch: 0.9)
                     FX.number("+\(amount)", in: self.stage, at: v.headPoint, size: 20 * self.u, color: Theme.block)
                 })
                 steps.append(.wait(forDuration: 0.35))
@@ -1037,7 +1041,7 @@ final class BattleScene: SKScene {
             case .enemyHeal(let id, let amount):
                 steps.append(.run { [weak self] in
                     guard let self, let v = self.enemyViews[id] else { return }
-                    v.heal(amount)
+                    v.heal(amount); Sound.shared.play(.heal, volume: 0.6, pitch: 0.85)
                     FX.flipbook("vfx_heal", in: self.stage, at: v.hitPoint, width: v.height * 1.4, z: 40)
                     FX.number("+\(amount)", in: self.stage, at: v.headPoint, size: 20 * self.u, color: Theme.heal)
                 })
@@ -1045,6 +1049,7 @@ final class BattleScene: SKScene {
             case .cursesAdded(let n):
                 steps.append(.run { [weak self] in
                     guard let self else { return }
+                    Sound.shared.play(.curse)
                     FX.flipbook("vfx_curse", in: self.stage, at: self.heroChest, width: self.hero.height * 1.4, z: 27)
                     FX.shout(Loc.t("curses", n), in: self.hud, at: self.reel.position, size: 28 * self.u, color: Theme.fate, hold: 0.4, maxWidth: self.reel.frameSize.width)
                 })
@@ -1052,6 +1057,7 @@ final class BattleScene: SKScene {
             case .hexed:
                 steps.append(.run { [weak self] in
                     guard let self else { return }
+                    Sound.shared.play(.hex)
                     FX.flipbook("vfx_curse", in: self.stage, at: self.reel.position, width: self.reel.frameSize.width * 0.5, z: 70)
                     FX.bloom("icon_hex", in: self.stage, at: self.reel.position, side: self.reel.ch * 2, z: 60, duration: 0.7, peak: 0.9)
                     FX.shout(Loc.t("hexed"), in: self.hud, at: self.reel.position, size: 30 * self.u, color: Theme.fate, hold: 0.35, maxWidth: self.reel.frameSize.width)
@@ -1071,6 +1077,7 @@ final class BattleScene: SKScene {
                 steps.append(.run { [weak self] in
                     guard let self, let v = self.enemyViews[id] else { return }
                     FX.flash(v.body, color: Theme.damage, duration: 0.6)
+                    Sound.shared.play(.phase); Sound.shared.play(.bossEnter, volume: 0.7, pitch: 0.85)
                     FX.bloom("vfx_rays", in: self.stage, at: v.hitPoint, side: v.height * 2.4, z: 15, duration: 1.0, spin: -0.8, peak: 0.8)
                     FX.shout(Loc.t("phase2"), in: self.hud, at: CGPoint(x: self.size.width / 2, y: self.size.height * 0.62), size: 44 * self.u, color: Theme.damage, hold: 0.6, maxWidth: self.area.width * 0.8)
                     self.bossSays("boss.\(v.def.id).phase2", over: v)
@@ -1105,7 +1112,7 @@ final class BattleScene: SKScene {
         case .lost: end(won: false)
         case .player:
             reel.setHeld([], animated: true)
-            Sound.shared.play(.spin, volume: 0.7)
+            Sound.shared.play(.reelSpin, volume: 0.6)
             reel.spin(columns: Array(0..<b.reel.cols), to: b.reel, fillers: fillers(), tease: b.preview.combos.count >= 2) { [weak self] in
                 guard let self else { return }
                 self.busy = false
@@ -1142,7 +1149,7 @@ final class BattleScene: SKScene {
         guard let e = battle.enemies.first(where: { $0.def.tier == .boss }), let v = enemyViews[e.id] else { return }
         FX.bloom("vfx_rays", in: stage, at: v.hitPoint, side: v.height * 2.2, z: 15, duration: 1.4, spin: 0.5, peak: 0.7)
         FX.shake(stage, strength: 8 * u, duration: 0.5)
-        Haptics.hit(1)
+        Haptics.hit(1); Sound.shared.play(.bossEnter)
         let name = Loc.t("enemy.\(e.def.id)")
         FX.shout(name == "enemy.\(e.def.id)" ? Loc.t("boss") : name, in: hud, at: CGPoint(x: size.width / 2, y: size.height * 0.62),
                  size: 40 * u, color: Theme.damage, hold: 0.9, maxWidth: area.width * 0.8, banner: "combo_banner")
@@ -1247,11 +1254,11 @@ final class BattleScene: SKScene {
             hero.pose("victory", fade: 0.15)
             FX.bloom("vfx_rays", in: hud, at: center, side: area.width * 0.9, z: 10, duration: 2.2, spin: 1.2, peak: 0.85)
             FX.burst(in: hud, at: center, count: 40, radius: area.width * 0.45, size: 34 * u, z: 12)
-            Haptics.hit(1); Sound.shared.play(.win)
+            Haptics.hit(1); Sound.shared.play(.victory); Sound.shared.play(.win, volume: 0.6)
         } else {
             hero.pose("hurt", fade: 0.2)
             hero.run(.fadeAlpha(to: 0.5, duration: 0.6))
-            Sound.shared.play(.fail)
+            Sound.shared.play(.defeat)
         }
         let banner = Art.sprite(won ? "banner_victory" : "banner_defeat", width: min(area.width * 0.6, 460 * u))
         banner.position = center + CGPoint(x: 0, y: area.height * 0.4)

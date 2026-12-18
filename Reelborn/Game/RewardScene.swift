@@ -225,7 +225,7 @@ final class RewardScene: SKScene {
     private func choose(_ id: String?) {
         guard !picked else { return }
         picked = true
-        Haptics.tap(); Sound.shared.play(.card)
+        Haptics.tap(); Sound.shared.play(.open, volume: 0.8)
         if let id, let c = cards.first(where: { $0.1 == id })?.0 {
             FX.bloom("vfx_rays", in: stage, at: c.position, side: c.size.width * 2.2, z: 5, duration: 0.7, spin: 0.8)
             c.run(.sequence([.scale(to: 1.15, duration: 0.12), .group([.scale(to: 0.3, duration: 0.35), .fadeOut(withDuration: 0.35),

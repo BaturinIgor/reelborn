@@ -160,7 +160,7 @@ final class ShopScene: MenuScene {
     }
 
     private func bought(at p: CGPoint) {
-        Haptics.hit(0.5); Sound.shared.play(.coin)
+        Haptics.hit(0.5); Sound.shared.play(.coins)
         FX.coins(in: stage, from: CGPoint(x: area.maxX - 60 * u, y: area.maxY - 22 * u), to: p, count: 6, side: 18 * u, land: {})
         FX.burst(in: stage, at: p, count: 12, radius: 70 * u, size: 20 * u, z: 41)
         run(.wait(forDuration: 0.5)) { [weak self] in self?.layout() }

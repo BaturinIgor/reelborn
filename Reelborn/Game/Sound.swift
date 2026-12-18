@@ -9,7 +9,22 @@ enum Sfx: String, CaseIterable {
          spin = "sfx_dice_roll", reelStop = "sfx_dice_land", sparkle = "sfx_sparkle",
          heavy = "sfx_stamp", hit = "sfx_thud", fail = "sfx_fail", win = "sfx_win",
          fanfare = "sfx_fanfare", pop = "sfx_merge_pop", chest = "sfx_pack_open",
-         chime = "sfx_dig_reveal", crumble = "sfx_dig_crumble"
+         chime = "sfx_dig_reveal", crumble = "sfx_dig_crumble",
+         // Kenney Impact Sounds / Music Jingles / RPG Audio (CC0): one distinct sound per big moment.
+         ult = "sfx_ult", mega = "sfx_mega", victory = "sfx_victory", evolve = "sfx_evolve", heal = "sfx_heal",
+         defeat = "sfx_defeat", phase = "sfx_phase", bossEnter = "sfx_boss_enter", fateFull = "sfx_fate_full",
+         hitHeavy = "sfx_hit_heavy", hitHeavy2 = "sfx_hit_heavy2", hitMed = "sfx_hit_med", hitMed2 = "sfx_hit_med2",
+         block = "sfx_block", shield = "sfx_shield", stone = "sfx_reel_stop", stone2 = "sfx_reel_stop2",
+         curse = "sfx_curse", hex = "sfx_hex", enemyDie = "sfx_enemy_die", slash = "sfx_slash", coins = "sfx_coins",
+         hold = "sfx_hold", nudge = "sfx_nudge", reelSpin = "sfx_reel_spin", page = "sfx_page", open = "sfx_open"
+
+    /// Two takes of the same impact alternate so repeated hits never sound machine-gunned.
+    static func hit(heavy: Bool) -> Sfx {
+        flip.toggle()
+        return heavy ? (flip ? .hitHeavy : .hitHeavy2) : (flip ? .hitMed : .hitMed2)
+    }
+    static func stoneStop() -> Sfx { flip.toggle(); return flip ? .stone : .stone2 }
+    private static var flip = false
 }
 
 final class Sound {

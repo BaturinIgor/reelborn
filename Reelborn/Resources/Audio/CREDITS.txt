@@ -26,4 +26,11 @@ sfx_coin, sfx_stamp
 sfx_dig_crumble, sfx_dice_land, sfx_merge_pop
                   "100 CC0 SFX" by rubberduck, CC0
                   https://opengameart.org/content/100-cc0-sfx
+sfx_ult, sfx_mega, sfx_victory, sfx_evolve, sfx_heal, sfx_defeat, sfx_phase
+                  Kenney "Music Jingles", CC0 - www.kenney.nl
+sfx_boss_enter, sfx_fate_full, sfx_hit_heavy(2), sfx_hit_med(2), sfx_block, sfx_shield,
+sfx_reel_stop(2), sfx_hex, sfx_enemy_die
+                  Kenney "Impact Sounds", CC0 - www.kenney.nl
+sfx_curse, sfx_slash, sfx_coins, sfx_hold, sfx_nudge, sfx_reel_spin, sfx_page, sfx_open
+                  Kenney "RPG Audio", CC0 - www.kenney.nl
 Changes: trimmed silence, mono 44.1 kHz, level-normalised.

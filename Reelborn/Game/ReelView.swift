@@ -218,7 +218,7 @@ final class ReelView: SKNode {
                 self.fill(c, (0..<self.rows).map { ($0, reel.at(Cell(c, $0)).defID) })
                 for r in 0..<self.rows { self.cells[c][r].userData = ["id": reel.at(Cell(c, r)).defID] }
                 self.cells[c].forEach { $0.run(.sequence([.scale(to: 1.12, duration: 0.06), .scale(to: 1, duration: 0.1)])) }
-                Haptics.tick(); Sound.shared.play(.reelStop, volume: 0.5, pitch: Sound.step(i))
+                Haptics.tick(); Sound.shared.play(Sfx.stoneStop(), volume: 0.55, pitch: Sound.step(i))
                 finished += 1
                 if finished == columns.count { done() }
             }]))

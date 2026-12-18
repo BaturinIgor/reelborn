@@ -132,7 +132,7 @@ final class StoryScene: SKScene, SafeScene {
 
         p.run(.fadeIn(withDuration: 0.6))
         for o in old { o.run(.sequence([.fadeOut(withDuration: 0.6), .removeFromParent()])) }
-        Sound.shared.play(.card, volume: 0.6)
+        Sound.shared.play(.page, volume: 0.6)
         run(.sequence([.wait(forDuration: 0.8), .run { [weak self] in self?.busy = false }]))
         // Screenshots / idle: turn the page by itself after a while.
         removeAction(forKey: "auto")
