@@ -50,6 +50,24 @@ final class EventScene: SKScene {
         let pic = Art.sprite(ev.art, side: side)
         pic.position = CGPoint(x: area.minX + side / 2 + 4 * u, y: area.midY)
         stage.addChild(pic)
+        // HP and gold, so a choice that costs either can be weighed.
+        let rowY = pic.position.y + side / 2 - 20 * u
+        let shadeRow = SKShapeNode(rectOf: CGSize(width: 190 * u, height: 32 * u), cornerRadius: 10 * u)
+        shadeRow.fillColor = UIColor(white: 0, alpha: 0.55); shadeRow.strokeColor = .clear
+        shadeRow.position = CGPoint(x: pic.position.x - side / 2 + 103 * u, y: rowY); shadeRow.zPosition = 2
+        stage.addChild(shadeRow)
+        let heart = Art.sprite(Art.has("icon_heart") ? "icon_heart" : "icon_heal", side: 22 * u)
+        heart.position = CGPoint(x: shadeRow.position.x - 80 * u, y: rowY); heart.zPosition = 3
+        stage.addChild(heart)
+        let hpL = Theme.label("\(run.hp)/\(run.maxHP)", size: 15 * u)
+        hpL.horizontalAlignmentMode = .left; hpL.position = CGPoint(x: heart.position.x + 14 * u, y: rowY); hpL.zPosition = 3
+        stage.addChild(hpL)
+        let coin = Art.sprite("vfx_coin", side: 20 * u)
+        coin.position = CGPoint(x: shadeRow.position.x + 30 * u, y: rowY); coin.zPosition = 3
+        stage.addChild(coin)
+        let goldL = Theme.label("\(run.gold)", size: 15 * u, color: Theme.gold)
+        goldL.horizontalAlignmentMode = .left; goldL.position = CGPoint(x: coin.position.x + 13 * u, y: rowY); goldL.zPosition = 3
+        stage.addChild(goldL)
 
         // Text column.
         let x0 = area.minX + side + 26 * u

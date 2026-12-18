@@ -152,6 +152,12 @@ final class HeroSelectScene: MenuScene {
             if !unlocked {
                 let lock = Art.sprite("icon_locked", side: 34 * u); lock.position = CGPoint(x: 0, y: fr.height * 0.08); lock.zPosition = 3
                 b.addChild(lock)
+                // How to get this hero: the run count is always reachable, so show what is left of it.
+                let need: [HeroID: Int] = [.witch: 3, .rogue: 6, .necromancer: 10, .alchemist: 15]
+                let left = max(1, (need[id] ?? 1) - p.runs)
+                let hint = Theme.paragraph(Loc.t("unlock.runs", left), size: 12 * u, color: Theme.cream, width: fr.width * 0.84, maxLines: 3)
+                hint.position = CGPoint(x: 0, y: -fr.height * 0.12); hint.zPosition = 3
+                b.addChild(hint)
             }
             if id == hero {
                 let glow = Art.sprite("vfx_rays", side: fr.width * 1.6); glow.blendMode = .add; glow.alpha = 0.35; glow.zPosition = -1
