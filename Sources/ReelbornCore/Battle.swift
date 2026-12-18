@@ -250,7 +250,7 @@ public struct Battle: Codable, Equatable {
                 applyStatus(poison: e.poison, burn: e.burn, weaken: e.weaken)
             }
         }
-        if ultArmed == .harvest { let h = min(maxHP - hp, (damageDealt - before) / 2); hp += max(0, h) }
+        if ultArmed == .harvest { let h = min(maxHP - hp, (damageDealt - before) / 2, maxHP * 3 / 10); hp += max(0, h) }
         biggestHit = max(biggestHit, damageDealt - before)
         if arcana.contains(.priestess) { hp = min(maxHP, hp + 2) }
 

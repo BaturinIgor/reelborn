@@ -147,7 +147,12 @@ public struct RunState: Codable, Equatable {
         fate = bonus.fate
         bag = []; arcana = bonus.arcana; allies = bonus.ally.map { [AllyInstance(id: $0)] } ?? []
         var start = h.startingBag
-        for _ in 0..<max(0, min(bonus.removeStarting, 2)) where start.count > Self.minBagSize { start.removeLast() }
+        for _ in 0..<max(0, min(bonus.removeStarting, 2)) where start.count > Self.minBagSize {
+            // Drop a copy of the most common starter, never the hero's one-of-a-kind signature symbol.
+            let counts = Dictionary(start.map { ($0, 1) }, uniquingKeysWith: +)
+            if let common = counts.max(by: { $0.value < $1.value || ($0.value == $1.value && $0.key > $1.key) })?.key,
+               let i = start.lastIndex(of: common) { start.remove(at: i) }
+        }
         for s in start + bonus.extraSymbols { addSymbol(s) }
         if omen >= 5 { addSymbol("curse_chain") }
         for s in bag { stats.symbolsOwned.insert(s.defID) }
