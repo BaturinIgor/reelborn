@@ -130,7 +130,7 @@ final class CodexScene: MenuScene {
     enum Tab: Int { case symbols, enemies, arcana }
     private var tab = Tab.symbols
     private var detail: String?
-    override var backgroundArt: [String] { ["bg_menu"] }
+    override var backgroundArt: [String] { ["bg_codex", "bg_menu"] }
     override var titleKey: String { "codex.title" }
 
     override func build() {
