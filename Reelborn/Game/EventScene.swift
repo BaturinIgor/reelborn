@@ -195,6 +195,13 @@ final class EventScene: SKScene {
         if upgraded > 0 { parts.append((Loc.t("out.upgraded", upgraded), false)) }
         if after.bag < before.bag, newSyms.isEmpty { parts.append((Loc.t("out.removeRandom"), true)) }
         if parts.isEmpty { parts.append((Loc.t("out.nothing"), false)) }
+        // A line of story after the choice: what the world says back.
+        let choiceID = Events.event(eventID).choices[k].id
+        var flavourKey = "event.\(eventID).\(choiceID).after"
+        if eventID == "sphinx", choiceID.hasPrefix("answer_") {
+            flavourKey = after.arcana > before.arcana ? "event.sphinx.right" : "event.sphinx.wrong"
+        }
+        let flavour = Loc.t(flavourKey) == flavourKey ? nil : Loc.t(flavourKey)
         let anyLoss = parts.contains { $0.1 }
         let anyGain = parts.contains { !$0.1 } && !(parts.count == 1 && parts[0].0 == Loc.t("out.nothing"))
         refreshRow(animated: true)
@@ -209,6 +216,18 @@ final class EventScene: SKScene {
         let res = SKNode()
         let rs = 17 * u, lineH = rs * 1.3
         var lineCount = 0
+        var flavourH: CGFloat = 0
+        if let flavour {
+            let fs = 14 * u
+            let fw = first.size.width * 1.15
+            let lines = Theme.wrap(flavour, font: Theme.number, size: fs, width: fw)
+            let blk = Theme.block(lines, size: fs, font: Theme.number, color: Theme.cream, stroke: 3, width: fw)
+            flavourH = CGFloat(lines.count) * fs * 1.3 + 10 * u
+            blk.position = CGPoint(x: 0, y: flavourH)
+            blk.alpha = 0
+            blk.run(.sequence([.wait(forDuration: 0.15), .fadeIn(withDuration: 0.35)]))
+            res.addChild(blk)
+        }
         for (text, loss) in parts {
             let lines = Theme.wrap(text, font: Theme.title, size: rs, width: first.size.width)
             let blk = Theme.block(lines, size: rs, font: Theme.title, color: loss ? Theme.damage : Theme.gold, stroke: 4, width: first.size.width)
@@ -216,7 +235,7 @@ final class EventScene: SKScene {
             res.addChild(blk)
             lineCount += max(1, lines.count)
         }
-        res.position = CGPoint(x: x, y: area.midY - 10 * u + CGFloat(lineCount - 1) * lineH / 2)
+        res.position = CGPoint(x: x, y: area.midY - 10 * u + CGFloat(lineCount - 1) * lineH / 2 - flavourH / 2)
         res.setScale(0.3); res.alpha = 0
         stage.addChild(res)
         res.run(.group([.fadeIn(withDuration: 0.2), .scale(to: 1, duration: 0.25)]))

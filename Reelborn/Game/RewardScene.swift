@@ -196,17 +196,25 @@ final class RewardScene: SKScene {
         // Effect text: under the ring and above the name ribbon; what does not fit there goes to the foot
         // (the rarity line gives way, the name colour already shows it). The ribbon is never covered.
         // A symbol with many rules gets a smaller picture and more text room: a rule is never dropped.
-        let ts = max(Theme.minText, 10.5 * u), lineH = ts * 1.22, tw = w * 0.8
-        let footTop = -h * 0.29, footBottom = -h * 0.44
-        let footCap = max(0, Int((footTop - footBottom) / lineH))
+        let ts = max(Theme.minText, 10.5 * u), lineH = ts * 1.22
+        var tw = w * 0.8
+        let footTop = -h * 0.29
+        var footBottom = -h * 0.44
+        var footCap = max(0, Int((footTop - footBottom) / lineH))
         let rules = Describe.lines(d)
-        let needed = rules.reduce(0) { $0 + Theme.wrap($1, font: Theme.number, size: ts, width: tw).count }
         var artSide = w * 0.42, artY = h * 0.2, upperTop = -h * 0.01
-        for (k, (sd, ay, ut)) in [(0.42, 0.2, -0.01), (0.32, 0.225, 0.07), (0.25, 0.245, 0.125)].enumerated() {
+        // Smaller picture first, then wider text, then a deeper foot: a rule is never dropped.
+        let tiers: [(Double, Double, Double, Double, Double)] = [
+            (0.42, 0.2, -0.01, 0.8, 0.44), (0.32, 0.225, 0.07, 0.8, 0.44),
+            (0.25, 0.245, 0.125, 0.8, 0.44), (0.25, 0.245, 0.125, 0.9, 0.47)]
+        for (k, (sd, ay, ut, tf, fb)) in tiers.enumerated() {
             artSide = w * CGFloat(sd); artY = h * CGFloat(ay); upperTop = h * CGFloat(ut)
+            tw = w * CGFloat(tf); footBottom = -h * CGFloat(fb)
+            footCap = max(0, Int((footTop - footBottom) / lineH))
+            let needed = rules.reduce(0) { $0 + Theme.wrap($1, font: Theme.number, size: ts, width: tw).count }
             let upperCap = max(1, Int((upperTop + h * 0.19) / lineH))
             let (a, b) = Self.splitRules(rules, size: ts, width: tw, upperCap: upperCap, footCap: footCap)
-            if a.count + b.count >= needed || k == 2 { break }
+            if a.count + b.count >= needed || k == tiers.count - 1 { break }
         }
         let art = Art.sprite(d.art, side: artSide)
         art.position = CGPoint(x: 0, y: artY)
