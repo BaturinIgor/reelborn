@@ -47,6 +47,7 @@ final class BattleScene: SKScene {
     private var ultButton: ButtonNode!
     private var ultGlow = SKSpriteNode()
     private let fateText = Theme.label("", size: 14)
+    private var countedGold: Int?
     private var pauseButton: ButtonNode?
     private var pauseLayer: SKNode?
     private var tipBox: SKNode?
@@ -333,10 +334,27 @@ final class BattleScene: SKScene {
         blockChip.isHidden = shownBlock <= 0
         Theme.set(blockText, "\(shownBlock)", size: 15 * u, color: .white, stroke: 3)
         if goldPlaque.parent != nil {
-            Theme.set(goldText, "\(shownGold)", size: goldPlaque.size.height * 0.42, color: Theme.gold, stroke: 3.5)
-            goldText.verticalAlignmentMode = .center
-            Theme.fit(goldText, width: goldPlaque.size.width * 0.6)
-            goldText.run(.sequence([.scale(to: 1.15, duration: 0.05), .scale(to: 1, duration: 0.1)]))
+            let from = countedGold ?? shownGold, to = shownGold
+            countedGold = to
+            let sizeG = goldPlaque.size.height * 0.42, maxW = goldPlaque.size.width * 0.6
+            func show(_ v: Int) {
+                Theme.set(goldText, "\(v)", size: sizeG, color: Theme.gold, stroke: 3.5)
+                goldText.verticalAlignmentMode = .center
+                Theme.fit(goldText, width: maxW)
+            }
+            goldText.removeAction(forKey: "count")
+            if animated && from != to {
+                // Gold counts up (or down) with ticks instead of jumping.
+                let steps = min(12, abs(to - from))
+                var acts: [SKAction] = []
+                for i in 1...steps {
+                    let v = from + (to - from) * i / steps
+                    acts.append(.run { show(v); if i % 3 == 0 { Sound.shared.play(.tick, volume: 0.35, pitch: 1 + Float(i) * 0.02) } })
+                    acts.append(.wait(forDuration: 0.035))
+                }
+                goldText.run(.sequence(acts), withKey: "count")
+                goldText.run(.sequence([.scale(to: 1.2, duration: 0.08), .wait(forDuration: Double(steps) * 0.035), .scale(to: 1, duration: 0.12)]))
+            } else { show(to) }
         } else {
             Theme.set(goldText, "\(shownGold)", size: 20 * u, color: Theme.gold, stroke: 3.5)
             goldText.horizontalAlignmentMode = .right
@@ -858,9 +876,15 @@ final class BattleScene: SKScene {
             case .overkill:
                 steps.append(.run { [weak self] in
                     guard let self else { return }
-                    FX.shout(Loc.t("overkill"), in: self.hud, at: CGPoint(x: self.size.width * 0.72, y: self.size.height * 0.6), size: 34 * self.u, color: Theme.damage, hold: 0.4, maxWidth: self.area.width * 0.4)
+                    let p = CGPoint(x: self.size.width * 0.72, y: self.size.height * 0.6)
+                    // Overkill is a payoff: banner, rays, a shower of sparks and a heavy beat.
+                    FX.bloom("vfx_rays", in: self.hud, at: p, side: 300 * self.u, z: 9, duration: 0.9, spin: 1.0, peak: 0.8)
+                    FX.shout(Loc.t("overkill"), in: self.hud, at: p, size: 40 * self.u, color: Theme.damage, hold: 0.5, maxWidth: self.area.width * 0.45, banner: "combo_banner")
+                    FX.burst(in: self.hud, at: p, count: 22, radius: 160 * self.u, size: 26 * self.u, z: 12)
+                    FX.shake(self.stage, strength: 7 * self.u, duration: 0.3)
+                    Haptics.hit(1); Sound.shared.play(.heavy, pitch: 0.85)
                 })
-                steps.append(.wait(forDuration: 0.3))
+                steps.append(.wait(forDuration: 0.5))
             case .enemyAttack(let id, let amount, let blocked):
                 steps.append(.run { [weak self] in
                     guard let self, let v = self.enemyViews[id] else { return }
