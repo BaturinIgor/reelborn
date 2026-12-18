@@ -158,7 +158,7 @@ public struct RunState: Codable, Equatable {
                let i = start.lastIndex(of: common) { start.remove(at: i) }
         }
         for s in start + bonus.extraSymbols { addSymbol(s) }
-        if omen >= 5 { addSymbol("curse_chain") }
+        if omen >= 8 { addSymbol("curse_chain") }
         for s in bag { stats.symbolsOwned.insert(s.defID) }
     }
 

@@ -45,7 +45,9 @@ public enum BattleEvent: Codable, Equatable {
 /// Global tuning knobs, set from `reelsim` runs (target: normal fights 3–5 turns, bosses 8–12).
 public enum Balance {
     /// Index = act - 1. Later acts already have bigger base numbers, so their scale is lower.
-    public static var enemyHP = [4.5, 3.45, 4.1]
+    public static var enemyHP = [4.5, 3.2, 4.1]
+    /// Bosses use a lower share of the act multiplier so a boss fight lasts ~10–12 turns, not 17.
+    public static var bossShare = 0.8
     public static var enemyDamage = [1.04, 0.95, 1.12]
     public static func hp(_ act: Int) -> Double { enemyHP[max(0, min(2, act - 1))] }
     public static func damage(_ act: Int) -> Double { enemyDamage[max(0, min(2, act - 1))] }
@@ -110,7 +112,7 @@ public struct Battle: Codable, Equatable {
 
     public static let fateMax = 100
     /// The Hermit's bonus applies while the permanent bag has at most this many symbols.
-    public static let hermitMaxBag = 10
+    public static let hermitMaxBag = 14
 
     public init(hero: HeroID, bag: [SymbolInstance], encounter: Encounter, hp: Int, maxHP: Int, fate: Int,
                 cols: Int, rows: Int, arcana: Set<ArcanaID>, allies: [AllyInstance], omen: OmenModifiers, rng: SeededRNG) {
@@ -275,6 +277,8 @@ public struct Battle: Codable, Equatable {
         combosMade += result.combos.count
 
         // Player side.
+        // Justice turns the price of power into power: self-damage hits the enemy instead.
+        if arcana.contains(.justice) { total.damage += total.selfDamage }
         let selfHurt = arcana.contains(.justice) ? 0 : total.selfDamage
         if selfHurt > 0 { hp -= selfHurt; events.append(.selfHurt(selfHurt)) }
         block += total.block
@@ -372,7 +376,7 @@ public struct Battle: Codable, Equatable {
 
     mutating func addEnemy(_ id: String) {
         let d = Bestiary.enemy(id)
-        let tierMult: Double = d.tier == .boss ? omen.bossHP : d.tier == .elite ? omen.eliteHP : 1
+        let tierMult: Double = d.tier == .boss ? omen.bossHP * Balance.bossShare : d.tier == .elite ? omen.eliteHP : 1
         let hp = Int((Double(rng.int(in: d.hp)) * Balance.hp(d.act) * omen.enemyHP * tierMult).rounded())
         nextEnemyID += 1
         let intent = Self.intent(d, step: 0, phase2: false)
