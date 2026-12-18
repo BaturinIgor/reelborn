@@ -207,7 +207,7 @@ final class EnemyView: SKNode {
         case .block: intentLine = Loc.t("intent.block", it.value)
         case .buff: intentLine = Loc.t("intent.buff")
         case .curse: intentLine = Loc.t("intent.curse")
-        case .hex: intentLine = Loc.t("intent.hex")
+        case .hex: intentLine = it.value > 1 ? Loc.t("intent.hexN", it.value) : Loc.t("intent.hex")
         case .drain: intentLine = Loc.t("intent.drain")
         case .heal: intentLine = Loc.t("intent.heal")
         case .summon: intentLine = Loc.t("intent.summon")

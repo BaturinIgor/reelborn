@@ -275,6 +275,7 @@
  "intent.drain": "Drains your Fate",
  "intent.heal": "Heals",
  "intent.hex": "Hexes a symbol",
+ "intent.hexN": "Hexes %d symbols",
  "intent.summon": "Calls allies",
  "lore.arcana.chariot": "Two beasts pull apart; will alone drives them forward.",
  "lore.arcana.death": "Not an end, only a cut. Every thread she severs is a story that can be tied again.",
