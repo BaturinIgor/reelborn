@@ -75,6 +75,7 @@ final class EnemyView: SKNode {
     let bar: BarNode
     private let intentIcon = SKSpriteNode()
     private let intentText = OutlinedLabel()
+    private let intentBubble = SKSpriteNode()
     private let statusRow = SKNode()
     private let targetGlow: SKSpriteNode
     let height: CGFloat
@@ -85,7 +86,7 @@ final class EnemyView: SKNode {
     init(state: EnemyState, height: CGFloat, unit: CGFloat) {
         enemyID = state.id; def = state.def; self.height = height; u = unit
         shownHP = state.hp
-        bar = BarNode(width: max(70 * unit, min(110 * unit, height * 0.75)), tint: Theme.damage)
+        bar = BarNode(width: max(100 * unit, min(165 * unit, height * 1.05)), tint: Theme.damage, style: .enemy)
         targetGlow = Art.sprite("vfx_spark", side: height * 0.9)
         super.init()
         body.anchorPoint = CGPoint(x: 0.5, y: 0)
@@ -106,24 +107,56 @@ final class EnemyView: SKNode {
         addChild(targetGlow)
         addChild(body)
 
-        bar.position = CGPoint(x: 0, y: height + 16 * unit)
+        let boss = def.tier == .boss
+        // A boss stands taller, so its bar sits over its crown instead of above it.
+        // A boss fills the whole stage height, so its bar, intent and statuses stand at its left, at chest height,
+        // in the open space between it and the hero.
+        bar.position = boss
+            ? CGPoint(x: -(body.size.width * 0.42 + bar.width / 2), y: height * 0.55)
+            : CGPoint(x: 0, y: height + 16 * unit)
+        if boss {
+            // Slow dark aura behind the boss: it reads as "this one is different" at a glance.
+            let aura = Art.sprite("vfx_rays", side: height * 1.5)
+            aura.position = CGPoint(x: 0, y: height * 0.5)
+            aura.zPosition = -2; aura.alpha = 0.45; aura.blendMode = .add
+            aura.color = Theme.fate; aura.colorBlendFactor = 0.6
+            aura.run(.repeatForever(.rotate(byAngle: .pi * 2, duration: 40)))
+            aura.run(.repeatForever(.sequence([.fadeAlpha(to: 0.3, duration: 1.8), .fadeAlpha(to: 0.55, duration: 1.8)])))
+            addChild(aura)
+        }
         bar.zPosition = 5
         addChild(bar)
         bar.set(state.hp, max: state.maxHP, animated: false)
 
-        intentIcon.position = CGPoint(x: -12 * unit, y: bar.position.y + 30 * unit)
+        intentIcon.position = CGPoint(x: bar.position.x - 12 * unit, y: bar.position.y + 36 * unit)
         intentIcon.zPosition = 6
         addChild(intentIcon)
-        intentText.position = CGPoint(x: 12 * unit, y: intentIcon.position.y)
+        if Art.has("intent_bubble") {
+            intentBubble.texture = Art.tex("intent_bubble")
+            intentBubble.size = CGSize(width: 40 * unit, height: 40 * unit * 854 / 775)
+            intentBubble.zPosition = 5
+            addChild(intentBubble)
+        }
+        intentText.position = CGPoint(x: bar.position.x + 12 * unit, y: intentIcon.position.y)
         intentText.zPosition = 6
         addChild(intentText)
-        statusRow.position = CGPoint(x: 0, y: bar.position.y - 22 * unit)
+        statusRow.position = CGPoint(x: bar.position.x, y: bar.position.y - 36 * unit)
         statusRow.zPosition = 6
         addChild(statusRow)
 
         let idle = SKAction.sequence([.scaleY(to: 1.03, duration: 1.1 + Double.random(in: 0...0.4)), .scaleY(to: 1, duration: 1.1)])
         idle.timingMode = .easeInEaseOut
         body.run(.repeatForever(idle))
+        // A slight sway and bob so nobody stands frozen between turns.
+        let d = 1.6 + Double.random(in: 0...0.6)
+        let sway = SKAction.sequence([.rotate(toAngle: 0.018, duration: d), .rotate(toAngle: -0.018, duration: d)])
+        sway.timingMode = .easeInEaseOut
+        body.run(.repeatForever(sway))
+        if def.tier == .boss || def.id.contains("wisp") || def.id.contains("moth") || def.id.contains("wraith") || def.id.contains("angel") {
+            let bob = SKAction.sequence([.moveBy(x: 0, y: 5 * unit, duration: 1.4), .moveBy(x: 0, y: -5 * unit, duration: 1.4)])
+            bob.timingMode = .easeInEaseOut
+            body.run(.repeatForever(bob))
+        }
         update(state, animated: false)
     }
     required init?(coder: NSCoder) { fatalError() }
@@ -138,6 +171,13 @@ final class EnemyView: SKNode {
         } else { targetGlow.run(.fadeOut(withDuration: 0.15)) }
     }
 
+    /// One plain sentence for the intent tooltip ("Attacks for 6", "Hexes a symbol").
+    private(set) var intentLine = ""
+    /// Where the intent icon sits, in the enemy's parent's coordinates (tooltips anchor to it, off the body).
+    /// Left edge of the intent/HP column (the HP bar and the intent icon), in the parent's coordinates.
+    var infoLeftX: CGFloat { position.x + min(bar.position.x - bar.width / 2, intentIcon.position.x - 20) * xScale }
+    var intentAnchor: CGPoint { CGPoint(x: position.x + intentIcon.position.x * xScale, y: position.y + intentIcon.position.y * yScale) }
+
     func update(_ s: EnemyState, animated: Bool) {
         let it = s.intent
         let icon: String
@@ -150,21 +190,35 @@ final class EnemyView: SKNode {
         case .summon: icon = "icon_summon"
         }
         intentIcon.texture = Art.tex(icon)
-        intentIcon.size = CGSize(width: 30 * u, height: 30 * u)
+        intentIcon.size = intentBubble.parent != nil ? CGSize(width: 25 * u, height: 25 * u) : CGSize(width: 30 * u, height: 30 * u)
         var text = ""
         switch it.kind {
         case .attack, .attackBlock:
             let act = s.def.act
             let v = max(0, Int((Double(it.value + s.strength - s.weaken) * Balance.damage(act)).rounded()))
-            text = it.times > 1 ? "\(v)x\(it.times)" : "\(v)"
+            text = it.times > 1 ? "\(v)×\(it.times)" : "\(v)"
         case .curse, .hex, .drain: text = "\(it.value)"
         default: text = ""
+        }
+        switch it.kind {
+        case .attack, .attackBlock:
+            let v = max(0, Int((Double(it.value + s.strength - s.weaken) * Balance.damage(s.def.act)).rounded()))
+            intentLine = Loc.t("intent.attack", v * max(1, it.times)) + (it.kind == .attackBlock ? " · " + Loc.t("intent.block", it.value) : "")
+        case .block: intentLine = Loc.t("intent.block", it.value)
+        case .buff: intentLine = Loc.t("intent.buff")
+        case .curse: intentLine = Loc.t("intent.curse")
+        case .hex: intentLine = it.value > 1 ? Loc.t("intent.hexN", it.value) : Loc.t("intent.hex")
+        case .drain: intentLine = Loc.t("intent.drain")
+        case .heal: intentLine = Loc.t("intent.heal")
+        case .summon: intentLine = Loc.t("intent.summon")
         }
         Theme.set(intentText, text, size: 20 * u, color: it.kind == .attack || it.kind == .attackBlock ? Theme.damage : Theme.cream)
         intentText.horizontalAlignmentMode = .left
         intentText.verticalAlignmentMode = .center
-        intentText.position.x = 2 * u
+        intentText.position.x = intentBubble.parent != nil ? 9 * u : 2 * u
         intentIcon.position.x = text.isEmpty ? 0 : -14 * u
+        intentBubble.position = CGPoint(x: intentIcon.position.x, y: intentIcon.position.y + intentBubble.size.height * 0.06)
+        intentBubble.isHidden = intentIcon.texture == nil
         if animated {
             intentIcon.run(.sequence([.scale(to: 1.35, duration: 0.1), .scale(to: 1, duration: 0.15)]))
         }
@@ -190,8 +244,19 @@ final class EnemyView: SKNode {
         bar.set(shownHP, max: s.maxHP, animated: animated)
     }
 
+    /// Called with 75, 50 or 25 when a boss's shown HP first drops past that share.
+    var onMilestone: ((Int) -> Void)?
+    private var milestonesHit: Set<Int> = []
+
     func takeHit(_ amount: Int) {
+        let was = shownHP
         shownHP -= amount
+        if def.tier == .boss, bar.maxValue > 0 {
+            for m in [75, 50, 25] where !milestonesHit.contains(m) {
+                let line = bar.maxValue * m / 100
+                if was > line && shownHP <= line && shownHP > 0 { milestonesHit.insert(m); onMilestone?(m) }
+            }
+        }
         bar.set(shownHP, max: bar.maxValue, animated: true)
         FX.flash(body)
         body.removeAction(forKey: "knock")
@@ -225,7 +290,7 @@ final class EnemyView: SKNode {
     func die(in parent: SKNode) {
         removeAllActions()
         bar.run(.fadeOut(withDuration: 0.15))
-        intentIcon.run(.fadeOut(withDuration: 0.1)); intentText.run(.fadeOut(withDuration: 0.1)); statusRow.run(.fadeOut(withDuration: 0.1))
+        intentIcon.run(.fadeOut(withDuration: 0.1)); intentBubble.run(.fadeOut(withDuration: 0.1)); intentText.run(.fadeOut(withDuration: 0.1)); statusRow.run(.fadeOut(withDuration: 0.1))
         targetGlow.run(.fadeOut(withDuration: 0.1))
         FX.flash(body, color: .white, duration: 0.3)
         FX.burst(in: parent, at: hitPoint, count: 16, radius: height * 0.8, size: 34 * u, art: "vfx_ember")

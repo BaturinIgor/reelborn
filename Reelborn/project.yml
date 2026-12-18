@@ -13,7 +13,7 @@ settings:
   base:
     SWIFT_VERSION: "5.0"
     SWIFT_STRICT_CONCURRENCY: minimal
-    TARGETED_DEVICE_FAMILY: "1"
+    TARGETED_DEVICE_FAMILY: "1,2"
     DEVELOPMENT_TEAM: ""
     CODE_SIGN_STYLE: Automatic
     MARKETING_VERSION: "1.0"
@@ -48,22 +48,23 @@ targets:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.dawnwell.reelborn
         PRODUCT_MODULE_NAME: Reelborn
-        TARGETED_DEVICE_FAMILY: "1"
+        TARGETED_DEVICE_FAMILY: "1,2"
     info:
       path: App/Info.plist
       properties:
         CFBundleDisplayName: Reelborn
         CFBundleDevelopmentRegion: en
-        CFBundleLocalizations: [en, ru]
         CFBundleShortVersionString: $(MARKETING_VERSION)
         CFBundleVersion: $(CURRENT_PROJECT_VERSION)
         LSRequiresIPhoneOS: true
         UILaunchScreen: {}
+        CADisableMinimumFrameDurationOnPhone: true
         UIRequiresFullScreen: true
         UIStatusBarHidden: true
         UIViewControllerBasedStatusBarAppearance: false
-        UIAppFonts: ["Fonts/Nunito-Black.ttf", "Fonts/YesevaOne-Regular.ttf"]
+        UIAppFonts: ["Fonts/AlegreyaSC-Black.ttf", "Fonts/CormorantSC-Bold.ttf"]
         UISupportedInterfaceOrientations: [UIInterfaceOrientationLandscapeRight, UIInterfaceOrientationLandscapeLeft]
+        UISupportedInterfaceOrientations~ipad: [UIInterfaceOrientationLandscapeRight, UIInterfaceOrientationLandscapeLeft]
         ITSAppUsesNonExemptEncryption: false
-        CFBundleLocalizations: [en, ru, de, fr, es, pt, pt-BR, it, nl, pl, tr, sv, uk, ja, ko, zh-Hans, zh-Hant, th, id, vi, da, nb, fi]
+        CFBundleLocalizations: [en, ru, de, fr, es, pt, it, nl, pl, tr, sv, uk, ja, ko, zh-Hans, zh-Hant, th, id, vi, da, nb, fi]
         CFBundleAllowMixedLocalizations: true

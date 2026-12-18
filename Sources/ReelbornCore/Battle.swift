@@ -45,8 +45,12 @@ public enum BattleEvent: Codable, Equatable {
 /// Global tuning knobs, set from `reelsim` runs (target: normal fights 3–5 turns, bosses 8–12).
 public enum Balance {
     /// Index = act - 1. Later acts already have bigger base numbers, so their scale is lower.
-    public static var enemyHP = [3.8, 3.1, 3.2]
-    public static var enemyDamage = [0.9, 0.75, 0.9]
+    public static var enemyHP = [4.5, 3.35, 4.1]
+    /// Bosses use a lower share of the act multiplier so a boss fight lasts ~10–12 turns, not 17.
+    public static var bossShare = 0.75
+    /// Shorter boss fights hit a little harder so the boss still threatens the run.
+    public static var bossDamage = 1.03
+    public static var enemyDamage = [1.04, 0.95, 1.12]
     public static func hp(_ act: Int) -> Double { enemyHP[max(0, min(2, act - 1))] }
     public static func damage(_ act: Int) -> Double { enemyDamage[max(0, min(2, act - 1))] }
     public static func block(_ act: Int) -> Double { hp(act) * 0.8 }
@@ -63,10 +67,10 @@ public struct OmenModifiers: Codable, Equatable {
     public var bossHP: Double = 1
     public init() {}
     public init(level: Int) {
-        enemyHP = 1 + 0.02 * Double(level)
-        enemyDamage = 1 + 0.02 * Double(level)
-        if level >= 2 { eliteHP = 1.10 }
-        if level >= 4 { bossHP = 1.10 }
+        enemyHP = 1 + 0.015 * Double(level)
+        enemyDamage = 1 + 0.015 * Double(level)
+        if level >= 3 { eliteHP = 1.10 }
+        if level >= 6 { bossHP = 1.10 }
         if level >= 8 { enemyDamage += 0.10 }
         if level >= 12 { eliteHP += 0.10 }
         if level >= 16 { bossHP += 0.15 }
@@ -74,6 +78,8 @@ public struct OmenModifiers: Codable, Equatable {
 }
 
 public struct Battle: Codable, Equatable {
+    /// Fate for a Strike that made no line (consolation, so dry turns still move toward the ultimate).
+    public static let dryFate = 3
     public var hero: HeroID
     public var reel: Reel
     /// Run bag plus temporary curses for this battle.
@@ -103,10 +109,14 @@ public struct Battle: Codable, Equatable {
     public var combosMade = 0
     public var ultimatesUsed = 0
     public var rng: SeededRNG
+    /// The cell Luck rewrote on the last spin (the UI flashes it). nil when Luck did not fire.
+    public var luckyCell: Cell? = nil
     var nextEnemyID = 0
     var nextInstanceID: Int
 
     public static let fateMax = 100
+    /// The Hermit's bonus applies while the permanent bag has at most this many symbols.
+    public static let hermitMaxBag = 14
 
     public init(hero: HeroID, bag: [SymbolInstance], encounter: Encounter, hp: Int, maxHP: Int, fate: Int,
                 cols: Int, rows: Int, arcana: Set<ArcanaID>, allies: [AllyInstance], omen: OmenModifiers, rng: SeededRNG) {
@@ -128,14 +138,24 @@ public struct Battle: Codable, Equatable {
 
     public func modifiers() -> ResolveModifiers {
         var m = ResolveModifiers()
-        if arcana.contains(.magician) { m.lineBonus += 1 }
+        if arcana.contains(.magician) { m.minLine = 2 }
         if arcana.contains(.empress) { m.tagMultiplier[.nature] = 1.5; m.tagMultiplier[.potion] = 1.5 }
         if arcana.contains(.emperor) { m.tagMultiplier[.shield] = 1.5 }
         if arcana.contains(.chariot) { m.tagMultiplier[.blade] = (m.tagMultiplier[.blade] ?? 1) * 1.3 }
         if arcana.contains(.strength) { m.tagFlat[.blade] = Effect(damage: 1); m.tagFlat[.blunt] = Effect(damage: 1) }
-        if arcana.contains(.hermit), bag.filter({ !$0.temporary }).count <= 12 { m.globalMultiplier *= 1.25 }
+        if arcana.contains(.hermit), bag.filter({ !$0.temporary }).count <= Self.hermitMaxBag { m.globalMultiplier *= 1.25 }
         if arcana.contains(.tower) { m.tagMultiplier[.explosive] = 2 }
         if arcana.contains(.star) { m.fateMultiplier = 1.5 }
+        func mul(_ t: Tag, _ k: Double) { m.tagMultiplier[t] = (m.tagMultiplier[t] ?? 1) * k }
+        if arcana.contains(.hierophant) { mul(.holy, 1.5); mul(.celestial, 1.5) }
+        if arcana.contains(.hangedMan) { mul(.ice, 1.5); mul(.lightning, 1.5) }
+        if arcana.contains(.judgement) { mul(.arrow, 1.5); mul(.rune, 1.5) }
+        if arcana.contains(.lovers) { mul(.gem, 1.5); mul(.gold, 1.5) }
+        if arcana.contains(.death) { mul(.bone, 1.5) }
+        if arcana.contains(.sun) { mul(.fire, 1.5); m.fateMultiplier *= 1.25 }
+        if arcana.contains(.temperance) { m.tagFlat[.potion] = Effect(heal: 2) }
+        if arcana.contains(.devil) { m.globalMultiplier *= 1.4 }
+        if arcana.contains(.world) { m.globalMultiplier *= 1.1 }
         switch ultArmed {
         case .coven?: m.tagMultiplier[.fire] = (m.tagMultiplier[.fire] ?? 1) * 3; m.tagMultiplier[.poison] = (m.tagMultiplier[.poison] ?? 1) * 3
         case .harvest?: m.tagMultiplier[.bone] = (m.tagMultiplier[.bone] ?? 1) * 3
@@ -155,6 +175,48 @@ public struct Battle: Codable, Equatable {
         if held.contains(col) { held.remove(col) } else if held.count < reel.cols - 1 { held.insert(col) }
     }
 
+    /// Luck: lucky symbols in the bag, the rogue's knack and two arcana. Each point is a 6% chance
+    /// per spin (max 60%) that a near-line (two of a kind with a gap) is completed.
+    public var luck: Int {
+        var l = bag.filter { Catalog.symbol($0.defID).tags.contains(.luck) }.count
+        if hero == .rogue { l += 2 }
+        if arcana.contains(.wheel) { l += 2 }
+        if arcana.contains(.star) { l += 1 }
+        if arcana.contains(.moon) { l += 3 }
+        return min(10, l)
+    }
+    public static func luckChance(_ luck: Int) -> Double { min(0.6, Double(max(0, luck)) * 0.06) }
+
+    mutating func applyLuck() {
+        luckyCell = nil
+        guard luck > 0, rng.chance(Self.luckChance(luck)) else { return }
+        let base = Resolver.resolve(reel, mods: modifiers()).combos.count
+        var options: [(Cell, SymbolInstance)] = []
+        for r in 0..<reel.rows {
+            for c0 in 0...(max(0, reel.cols - 3)) where reel.cols >= 3 {
+                let w = (c0..<c0 + 3).map { Cell($0, r) }
+                let defs = w.map { Catalog.symbol(reel.at($0).defID) }
+                for gap in 0..<3 {
+                    let others = (0..<3).filter { $0 != gap }
+                    let a = defs[others[0]], b = defs[others[1]]
+                    guard !a.isCurse, a.family == b.family, defs[gap].family != a.family,
+                          !held.contains(w[gap].col) else { continue }
+                    options.append((w[gap], reel.at(w[others[0]])))
+                }
+            }
+        }
+        for (cell, src) in rng.shuffled(options) {
+            var trial = reel
+            trial.replace(cell, with: SymbolInstance(id: nextInstanceID + 1, defID: src.defID, temporary: true))
+            if Resolver.resolve(trial, mods: modifiers()).combos.count > base {
+                nextInstanceID += 1
+                reel = trial
+                luckyCell = cell
+                return
+            }
+        }
+    }
+
     /// Respin every column that is not held.
     @discardableResult
     public mutating func respin() -> Bool {
@@ -162,6 +224,7 @@ public struct Battle: Codable, Equatable {
         respinsLeft -= 1
         reel.spin(columns: (0..<reel.cols).filter { !held.contains($0) }, bag: bag, rng: &rng)
         applyHex()
+        applyLuck()
         return true
     }
 
@@ -218,12 +281,16 @@ public struct Battle: Codable, Equatable {
         combosMade += result.combos.count
 
         // Player side.
+        // Justice turns the price of power into power: self-damage hits the enemy instead.
+        if arcana.contains(.justice) { total.damage += total.selfDamage }
         let selfHurt = arcana.contains(.justice) ? 0 : total.selfDamage
         if selfHurt > 0 { hp -= selfHurt; events.append(.selfHurt(selfHurt)) }
         block += total.block
         let healed = min(maxHP - hp, total.heal)
         hp += max(0, healed)
         goldGained += total.gold
+        // A turn with no line still feeds the machine a little: dry spins bring the ultimate closer.
+        if result.combos.isEmpty { total.fate += Self.dryFate }
         fate = min(Self.fateMax, fate + total.fate)
         events.append(.playerGain(block: total.block, heal: max(0, healed), gold: total.gold, fate: total.fate))
 
@@ -248,7 +315,7 @@ public struct Battle: Codable, Equatable {
                 applyStatus(poison: e.poison, burn: e.burn, weaken: e.weaken)
             }
         }
-        if ultArmed == .harvest { let h = min(maxHP - hp, (damageDealt - before) / 2); hp += max(0, h) }
+        if ultArmed == .harvest { let h = min(maxHP - hp, (damageDealt - before) / 2, maxHP * 3 / 10); hp += max(0, h) }
         biggestHit = max(biggestHit, damageDealt - before)
         if arcana.contains(.priestess) { hp = min(maxHP, hp + 2) }
 
@@ -270,12 +337,13 @@ public struct Battle: Codable, Equatable {
             enemies[k].hp -= b; damageDealt += b
             enemies[k].burn = b / 2
             events.append(.burnTick(enemy: enemies[k].id, amount: b))
-            if !enemies[k].isAlive { events.append(.enemyDied(enemies[k].id)) }
+            if !enemies[k].isAlive { events.append(.enemyDied(enemies[k].id)); deathHeal() }
         }
         ultArmed = nil
         pendingHex = 0
-        if hp <= 0 { phase = .lost; return }
-        if aliveEnemies.isEmpty { phase = .won; return }
+        // A strike that kills the last enemy wins, even if self damage took the hero to 0 on the same spin.
+        if aliveEnemies.isEmpty { hp = max(1, hp); phase = .won; return }
+        if hp <= 0 { hp = 0; phase = .lost; return }
         enemyTurn()
         if hp <= 0 { hp = 0; phase = .lost; return }
         if aliveEnemies.isEmpty { phase = .won; return }
@@ -284,14 +352,19 @@ public struct Battle: Codable, Equatable {
 
     // MARK: Internals
 
+    /// Death arcana: every kill heals 4.
+    mutating func deathHeal() { if arcana.contains(.death) { hp = min(maxHP, hp + 4) } }
+
     mutating func startTurn() {
         turn += 1
         block = (turn == 1 && arcana.contains(.emperor)) ? 10 : 0
         held = []
-        respinsLeft = 1 + (arcana.contains(.fool) ? 1 : 0)
-        nudgesLeft = 1 + (arcana.contains(.wheel) ? 1 : 0)
+        respinsLeft = 1 + (arcana.contains(.fool) ? 1 : 0) + (arcana.contains(.world) ? 1 : 0)
+        nudgesLeft = 1 + (arcana.contains(.wheel) ? 1 : 0) + (arcana.contains(.world) ? 1 : 0)
+        if arcana.contains(.devil), turn > 1 { hp = max(1, hp - 2) }
         reel.spinAll(bag: bag, rng: &rng)
         applyHex()
+        applyLuck()
         let p = preview
         respinsLeft += p.extraHolds
         nudgesLeft += p.extraNudges
@@ -309,7 +382,7 @@ public struct Battle: Codable, Equatable {
 
     mutating func addEnemy(_ id: String) {
         let d = Bestiary.enemy(id)
-        let tierMult: Double = d.tier == .boss ? omen.bossHP : d.tier == .elite ? omen.eliteHP : 1
+        let tierMult: Double = d.tier == .boss ? omen.bossHP * Balance.bossShare : d.tier == .elite ? omen.eliteHP : 1
         let hp = Int((Double(rng.int(in: d.hp)) * Balance.hp(d.act) * omen.enemyHP * tierMult).rounded())
         nextEnemyID += 1
         let intent = Self.intent(d, step: 0, phase2: false)
@@ -344,6 +417,7 @@ public struct Battle: Codable, Equatable {
         events.append(.hit(enemy: enemies[k].id, amount: dealt, blocked: blocked, aoe: aoe))
         if !enemies[k].isAlive {
             events.append(.enemyDied(enemies[k].id))
+            deathHeal()
             if overkill >= 10 { events.append(.overkill(overkill)) }
         }
     }
@@ -357,8 +431,10 @@ public struct Battle: Codable, Equatable {
     }
 
     mutating func damagePlayer(_ raw: Int, from enemy: Int) {
-        let act = enemies.first { $0.id == enemy }?.def.act ?? 1
-        let amount = max(0, Int((Double(raw) * Balance.damage(act) * omen.enemyDamage).rounded()))
+        let src = enemies.first { $0.id == enemy }?.def
+        let act = src?.act ?? 1
+        let bossK = src?.tier == .boss ? Balance.bossDamage : 1
+        let amount = max(0, Int((Double(raw) * Balance.damage(act) * omen.enemyDamage * bossK).rounded()))
         let blocked = min(block, amount)
         block -= blocked
         hp -= amount - blocked

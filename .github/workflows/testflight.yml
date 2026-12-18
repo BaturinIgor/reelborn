@@ -1,0 +1,97 @@
+# Signed Release archive uploaded to App Store Connect / TestFlight. Started by hand or by Claude via the API.
+name: TestFlight
+on:
+  workflow_dispatch:
+    inputs:
+      marketing_version: { description: "Version (CFBundleShortVersionString)", default: "1.0.0" }
+      runner: { description: "macOS runner", default: "macos-15" }
+permissions:
+  contents: read
+concurrency:
+  group: testflight
+  cancel-in-progress: false
+jobs:
+  upload:
+    runs-on: ${{ inputs.runner || 'macos-15' }}
+    timeout-minutes: 90
+    env:
+      DEVELOPMENT_TEAM: ${{ secrets.APPLE_TEAM_ID }}
+      MARKETING_VERSION: ${{ inputs.marketing_version || '1.0.0' }}
+      BUILD_NUMBER: ${{ github.run_number }}
+      ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+      ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Xcode
+        run: |
+          XC=$(ls -d /Applications/Xcode_26*.app 2>/dev/null | sort -V | tail -1)
+          [ -z "$XC" ] && XC=$(ls -d /Applications/Xcode_16*.app | sort -V | tail -1)
+          echo "Using $XC"; sudo xcode-select -s "$XC"; xcodebuild -version
+          brew list xcodegen >/dev/null 2>&1 || brew install xcodegen
+      - name: Key
+        env:
+          ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
+        run: |
+          test -n "$DEVELOPMENT_TEAM" -a -n "$ASC_KEY_P8" -a -n "$ASC_KEY_ID" -a -n "$ASC_ISSUER_ID" || { echo "::error::APPLE_TEAM_ID / ASC_KEY_* secrets missing"; exit 1; }
+          mkdir -p "$RUNNER_TEMP/asc"; printf '%s\n' "$ASC_KEY_P8" > "$RUNNER_TEMP/asc/AuthKey_$ASC_KEY_ID.p8"
+          echo "ASC_KEY_PATH=$RUNNER_TEMP/asc/AuthKey_$ASC_KEY_ID.p8" >> "$GITHUB_ENV"
+          python3 -m pip install --quiet --break-system-packages pyjwt cryptography requests || python3 -m pip install --quiet pyjwt cryptography requests
+      - name: App icon present?
+        run: test -f Reelborn/App/Assets.xcassets/AppIcon.appiconset/icon_1024.png || { echo "::error::app icon missing (prompt 335)"; exit 1; }
+      - name: Generate project
+        working-directory: Reelborn
+        run: xcodegen generate
+      - name: Snapshot throw-away signing certs
+        continue-on-error: true
+        env:
+          ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
+          CERT_SNAPSHOT: ${{ runner.temp }}/certs_before.txt
+        run: python3 tools/ci/asc.py certs_snapshot
+      - name: Archive (signed, Release)
+        working-directory: Reelborn
+        run: |
+          set -o pipefail
+          xcodebuild archive -project Reelborn.xcodeproj -scheme Reelborn -configuration Release \
+            -destination 'generic/platform=iOS' -archivePath "$RUNNER_TEMP/Reelborn.xcarchive" -allowProvisioningUpdates \
+            -authenticationKeyPath "$ASC_KEY_PATH" -authenticationKeyID "$ASC_KEY_ID" -authenticationKeyIssuerID "$ASC_ISSUER_ID" \
+            DEVELOPMENT_TEAM="$DEVELOPMENT_TEAM" MARKETING_VERSION="$MARKETING_VERSION" CURRENT_PROJECT_VERSION="$BUILD_NUMBER" \
+            2>&1 | tee "$RUNNER_TEMP/archive.log" | grep -E "error:|warning: |ARCHIVE" | head -200
+      - name: Check privacy manifest
+        run: |
+          APP=$(find "$RUNNER_TEMP/Reelborn.xcarchive/Products/Applications" -maxdepth 1 -name "*.app" | head -1)
+          find "$APP" -name "*.xcprivacy" -print -exec plutil -p {} \;
+      - name: Upload to App Store Connect (TestFlight)
+        run: |
+          set -o pipefail
+          cat > "$RUNNER_TEMP/ExportOptions.plist" <<PL
+          <?xml version="1.0" encoding="UTF-8"?>
+          <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+          <plist version="1.0"><dict>
+            <key>method</key><string>app-store-connect</string>
+            <key>destination</key><string>upload</string>
+            <key>teamID</key><string>${DEVELOPMENT_TEAM}</string>
+            <key>signingStyle</key><string>automatic</string>
+            <key>uploadSymbols</key><true/>
+            <key>manageAppVersionAndBuildNumber</key><false/>
+          </dict></plist>
+          PL
+          xcodebuild -exportArchive -archivePath "$RUNNER_TEMP/Reelborn.xcarchive" \
+            -exportOptionsPlist "$RUNNER_TEMP/ExportOptions.plist" -exportPath "$RUNNER_TEMP/export" -allowProvisioningUpdates \
+            -authenticationKeyPath "$ASC_KEY_PATH" -authenticationKeyID "$ASC_KEY_ID" -authenticationKeyIssuerID "$ASC_ISSUER_ID" \
+            2>&1 | tee "$RUNNER_TEMP/upload.log" | tail -40
+          echo "### Uploaded build $MARKETING_VERSION ($BUILD_NUMBER) to App Store Connect" >> "$GITHUB_STEP_SUMMARY"
+      - name: Revoke this run's throw-away signing cert
+        if: always()
+        continue-on-error: true
+        env:
+          ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
+          CERT_SNAPSHOT: ${{ runner.temp }}/certs_before.txt
+        run: python3 tools/ci/asc.py certs_revoke_new
+      - name: Keep logs
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: testflight-logs-${{ github.run_number }}
+          path: ${{ runner.temp }}/*.log
+          if-no-files-found: ignore
+          retention-days: 7

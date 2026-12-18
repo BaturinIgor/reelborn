@@ -1,14 +1,15 @@
 Reelborn: audio credits
 =======================
 
-MUSIC (interim, to be replaced by a dark-fantasy score)
-music_menu.m4a    "lvl 2 - The Village"
-music_battle.m4a  "lvl 9 - The Volcanic Ascent"
-                  from "Indie Meditations FREE Music Pack"
-                  Music by Yanni Ziangos a.k.a. YannZ, CC BY 4.0
-                  https://opengameart.org/content/indie-meditations-free-music-pack
-                  https://creativecommons.org/licenses/by/4.0/
-                  (converted to AAC 64 kbps and loudness-normalised; otherwise unchanged)
+MUSIC
+music_menu.m4a    "The Whispering Shadows Dungeon" by Clement Panchout, CC BY 4.0
+                  https://opengameart.org/content/dark-the-whispering-shadows-dungeon
+music_map.m4a     "RPG Underworld Theme (loop)" by jocolloman (Joseph Collard), CC BY 4.0
+                  https://opengameart.org/content/rpg-underworld-theme-loop
+music_battle.m4a  "Battle Theme" by Wolfgang_, CC0
+                  https://opengameart.org/content/battle-theme-0
+                  (CC BY tracks: https://creativecommons.org/licenses/by/4.0/)
+                  (converted to AAC 128 kbps, silence trimmed, loudness-normalised; otherwise unchanged)
 
 SOUND EFFECTS
 sfx_win.caf       "Level Up! - piano" by bart, CC BY 3.0
@@ -18,11 +19,16 @@ sfx_fanfare.caf   "Won!" (orchestral winning jingle) by spuispuin, CC BY 4.0
                   https://opengameart.org/content/won-orchestral-winning-jingle
 sfx_click, sfx_tick, sfx_fail, sfx_sparkle, sfx_thud
                   Kenney "Interface Sounds", CC0 - www.kenney.nl
-sfx_card_flip, sfx_pack_open, sfx_dice_roll
-                  Kenney "Casino Audio", CC0 - www.kenney.nl
 sfx_coin, sfx_stamp
                   Kenney "RPG Audio", CC0 - www.kenney.nl
-sfx_dig_crumble, sfx_dice_land, sfx_merge_pop
+sfx_dig_crumble, sfx_merge_pop
                   "100 CC0 SFX" by rubberduck, CC0
                   https://opengameart.org/content/100-cc0-sfx
+sfx_ult, sfx_mega, sfx_victory, sfx_evolve, sfx_heal, sfx_defeat, sfx_phase
+                  Kenney "Music Jingles", CC0 - www.kenney.nl
+sfx_boss_enter, sfx_fate_full, sfx_hit_heavy(2), sfx_hit_med(2), sfx_block, sfx_shield,
+sfx_reel_stop(2), sfx_hex, sfx_enemy_die
+                  Kenney "Impact Sounds", CC0 - www.kenney.nl
+sfx_curse, sfx_slash, sfx_coins, sfx_hold, sfx_nudge, sfx_reel_spin, sfx_page, sfx_open
+                  Kenney "RPG Audio", CC0 - www.kenney.nl
 Changes: trimmed silence, mono 44.1 kHz, level-normalised.

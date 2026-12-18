@@ -47,9 +47,35 @@ final class EventScene: SKScene {
 
         // Illustration.
         let side = min(area.height - 16 * u, area.width * 0.46)
-        let pic = Art.sprite(ev.art, side: side)
+        let pic = Art.sprite(Art.has(ev.art) ? ev.art : (Events.standIn[ev.id] ?? "bg_map"), side: side)
         pic.position = CGPoint(x: area.minX + side / 2 + 4 * u, y: area.midY)
         stage.addChild(pic)
+        // HP and gold, so a choice that costs either can be weighed (the battle plaques, refreshed after a choice).
+        let rowY = pic.position.y + side / 2 - 22 * u
+        let bar = BarNode(width: 150 * u, tint: nil, style: .hero)
+        bar.set(run.hp, max: run.maxHP, animated: false)
+        bar.position = CGPoint(x: pic.position.x - side / 2 + 8 * u + 75 * u, y: rowY); bar.zPosition = 3
+        stage.addChild(bar)
+        hpBar = bar
+        let barH = bar.calculateAccumulatedFrame().height
+        if Art.has("plaque_gold") {
+            let plaque = Art.sprite("plaque_gold", height: barH * 0.95)
+            plaque.position = CGPoint(x: bar.position.x + 75 * u + 6 * u + plaque.size.width / 2, y: rowY); plaque.zPosition = 3
+            stage.addChild(plaque)
+            let gl = Theme.label("", size: plaque.size.height * 0.42, color: Theme.gold, stroke: 3)
+            gl.position = CGPoint(x: plaque.position.x + plaque.size.width * 0.1, y: rowY); gl.zPosition = 4
+            stage.addChild(gl)
+            goldL = gl; goldW = plaque.size.width * 0.6
+        } else {
+            let coin = Art.sprite("vfx_coin", side: 20 * u)
+            coin.position = CGPoint(x: bar.position.x + 95 * u, y: rowY); coin.zPosition = 3
+            stage.addChild(coin)
+            let gl = Theme.label("", size: 15 * u, color: Theme.gold)
+            gl.horizontalAlignmentMode = .left; gl.position = CGPoint(x: coin.position.x + 13 * u, y: rowY); gl.zPosition = 3
+            stage.addChild(gl)
+            goldL = gl; goldW = 80 * u
+        }
+        refreshRow(animated: false)
 
         // Text column.
         let x0 = area.minX + side + 26 * u
@@ -59,30 +85,54 @@ final class EventScene: SKScene {
         title.position = CGPoint(x: x0, y: area.maxY - 28 * u)
         Theme.fit(title, width: colW)
         stage.addChild(title)
-        let story = Theme.label(Loc.t("event.\(eventID).text"), size: 14 * u, font: Theme.title, color: Theme.cream, stroke: 2.5)
+        let story = Theme.label(Loc.t(eventID == "sphinx" && run.sphinxRiddle > 0 ? "event.sphinx.text\(run.sphinxRiddle)" : "event.\(eventID).text"), size: 14 * u, font: Theme.title, color: Theme.cream, stroke: 2.5)
         story.horizontalAlignmentMode = .left; story.verticalAlignmentMode = .top
         story.numberOfLines = 0; story.preferredMaxLayoutWidth = colW
         story.position = CGPoint(x: x0, y: title.position.y - 22 * u)
         story.name = "story"
         stage.addChild(story)
 
-        let bh = 50 * u, gap = 10 * u
+        // Title line + odds lines. A long odds line breaks at its " · " (success / else), never mid-word,
+        // and every button is as tall as the tallest one's real lines.
+        let capS = max(Theme.minText, 15 * u), subS = max(Theme.minText, 11 * u), gap = 8 * u
+        let textW = colW * 0.72, textX = colW * 0.07   // clear of the plaque's gem on the left
+        func oddsLines(_ c: EventChoice) -> [String] {
+            guard !c.outcomes.isEmpty else { return [] }
+            // A riddle's answers keep their outcome hidden: knowing the story is the edge.
+            if c.id.hasPrefix("answer_") { return [Loc.t("event.riddle")] }
+            let full = Describe.outcomes(c.outcomes)
+            var parts = [full]
+            if Theme.label(full, size: subS).frame.width > textW {
+                for sep in [" · ", " ・", "・"] where full.contains(sep) {
+                    parts = full.components(separatedBy: sep).map { $0.trimmingCharacters(in: .whitespaces) }
+                    break
+                }
+            }
+            // Every part is wrapped with the real font, so the button is sized by the lines actually drawn.
+            return parts.flatMap { Theme.wrap($0, font: Theme.number, size: subS, width: textW) }
+        }
+        let lines = ev.choices.map(oddsLines)
+        let maxN = CGFloat(lines.map(\.count).max() ?? 0)
+        let bh = max(50 * u, capS * 1.3 + maxN * subS * 1.25 + 14 * u)
         var y = area.minY + bh / 2 + 4 * u + CGFloat(ev.choices.count - 1) * (bh + gap)
-        for c in ev.choices {
+        for (ci, c) in ev.choices.enumerated() {
             let b = ButtonNode(art: "btn_primary", disabledArt: "btn_disabled", size: CGSize(width: colW, height: bh))
             b.position = CGPoint(x: x0 + colW / 2, y: y)
             let name = Loc.t("event.\(eventID).\(c.id)") + (c.cost > 0 ? "  (" + Loc.t("out.cost", c.cost) + ")" : "")
             Theme.set(b.caption, name, size: 15 * u, font: Theme.title)
             b.caption.verticalAlignmentMode = .center
-            b.caption.position = CGPoint(x: 0, y: c.outcomes.isEmpty ? 0 : 8 * u)
-            Theme.fit(b.caption, width: colW * 0.86)
-            if !c.outcomes.isEmpty {
-                let sub = Theme.label(Describe.outcomes(c.outcomes), size: 11 * u, color: Theme.cream, stroke: 2.5)
-                sub.position = CGPoint(x: 0, y: -10 * u); sub.zPosition = 1
-                Theme.fit(sub, width: colW * 0.86)
+            let sl = lines[ci]
+            let block = capS * 1.15 + CGFloat(sl.count) * subS * 1.25
+            b.caption.position = CGPoint(x: textX, y: sl.isEmpty ? 0 : block / 2 - capS * 0.55)
+            Theme.fit(b.caption, width: textW)
+            for (i, t) in sl.enumerated() {
+                let sub = Theme.label(t, size: subS, color: Theme.cream, stroke: 2.5)
+                sub.verticalAlignmentMode = .center
+                sub.position = CGPoint(x: textX, y: block / 2 - capS * 1.15 - (CGFloat(i) + 0.5) * subS * 1.25); sub.zPosition = 1
+                Theme.fit(sub, width: textW)
                 b.addChild(sub)
             }
-            b.isEnabled = run.gold >= c.cost
+            b.isEnabled = run.canChoose(event: eventID, choice: buttons.count)
             b.userData = ["id": c.id]
             let idx = buttons.count
             b.action = { [weak self] in self?.choose(idx) }
@@ -95,56 +145,120 @@ final class EventScene: SKScene {
         }
     }
 
-    private struct Snap { var gold, hp, maxHP, fate, bag, arcana, allies, curses: Int }
+    private var hpBar: BarNode?
+    private var goldL: OutlinedLabel?
+    private var goldW: CGFloat = 80
+    private var leaving = false
+
+    private func refreshRow(animated: Bool) {
+        hpBar?.set(run.hp, max: run.maxHP, animated: animated)
+        if let g = goldL {
+            let size = g.fontSize
+            Theme.set(g, "\(run.gold)", size: size, color: Theme.gold, stroke: 3)
+            g.verticalAlignmentMode = .center
+            Theme.fit(g, width: goldW)
+        }
+    }
+
+    private struct Snap { var gold, hp, maxHP, fate, bag, arcana, allies, curses, levels: Int }
     private func snap() -> Snap {
         let r = run
         return Snap(gold: r.gold, hp: r.hp, maxHP: r.maxHP, fate: r.fate, bag: r.bag.count, arcana: r.arcana.count,
-                    allies: r.allies.count, curses: r.bag.filter { Catalog.symbol($0.defID).isCurse }.count)
+                    allies: r.allies.count, curses: r.bag.filter { Catalog.symbol($0.defID).isCurse }.count,
+                    levels: 0)
     }
 
     private func choose(_ k: Int) {
         guard !done else { return }
         let before = snap()
         let lastBag = Set(run.bag.map(\.id))
+        let beforeBag = run.bag
         Director.shared.run.choose(event: eventID, choice: k)
         guard run.screen != .event(eventID) else { return }   // could not afford
         done = true
         Haptics.tap()
         let after = snap()
-        var parts: [String] = []
-        if after.gold != before.gold { parts.append(Loc.t("out.gold", after.gold - before.gold)) }
-        if after.maxHP != before.maxHP { parts.append(Loc.t("out.maxHP", after.maxHP - before.maxHP)) }
-        else if after.hp != before.hp { parts.append(Loc.t("out.hp", after.hp - before.hp)) }
-        if after.fate != before.fate { parts.append(Loc.t("out.fate", after.fate - before.fate)) }
-        let newSyms = run.bag.filter { !lastBag.contains($0.id) }.map { Describe.name($0.defID) }
-        parts += newSyms.map { "+ " + $0 }
-        if after.curses < before.curses { parts.append(Loc.t("out.removeCurses", before.curses - after.curses)) }
-        if after.arcana > before.arcana, let a = run.arcana.last { parts.append("+ " + Loc.t("arc.\(a.rawValue)")) }
-        if after.allies > before.allies, let a = run.allies.last { parts.append("+ " + Loc.t("ally.\(a.id.rawValue)")) }
-        if after.bag < before.bag, newSyms.isEmpty { parts.append(Loc.t("out.removeRandom")) }
+        // Each change on its own line: losses in red, gains in gold.
+        var parts: [(String, Bool)] = []
+        if after.gold != before.gold { parts.append((Loc.t("out.gold", after.gold - before.gold), after.gold < before.gold)) }
+        if after.maxHP != before.maxHP { parts.append((Loc.t("out.maxHP", after.maxHP - before.maxHP), after.maxHP < before.maxHP)) }
+        else if after.hp != before.hp { parts.append((Loc.t("out.hp", after.hp - before.hp), after.hp < before.hp)) }
+        if after.fate != before.fate { parts.append((Loc.t("out.fate", after.fate - before.fate), after.fate < before.fate)) }
+        let newSyms = run.bag.filter { !lastBag.contains($0.id) }
+        parts += newSyms.map { ("+ " + Describe.name($0.defID), Catalog.symbol($0.defID).isCurse) }
+        if after.curses < before.curses { parts.append((Loc.t("out.removeCurses", before.curses - after.curses), false)) }
+        if after.arcana > before.arcana, let a = run.arcana.last { parts.append(("+ " + Loc.t("arc.\(a.rawValue)"), false)) }
+        if after.allies > before.allies, let a = run.allies.last { parts.append(("+ " + Loc.t("ally.\(a.id.rawValue)"), false)) }
+        // Upgrades: only symbols that were already in the bag (a new symbol is not an upgrade).
+        let oldLevels = Dictionary(beforeBag.map { ($0.id, $0.level) }, uniquingKeysWith: { a, _ in a })
+        let upgraded = run.bag.filter { s in oldLevels[s.id].map { s.level > $0 } ?? false }.count
+        if upgraded > 0 { parts.append((Loc.t("out.upgraded", upgraded), false)) }
+        if after.bag < before.bag, newSyms.isEmpty { parts.append((Loc.t("out.removeRandom"), true)) }
+        if parts.isEmpty { parts.append((Loc.t("out.nothing"), false)) }
+        // A line of story after the choice: what the world says back.
+        let choiceID = Events.event(eventID).choices[k].id
+        var flavourKey = "event.\(eventID).\(choiceID).after"
+        if eventID == "sphinx", choiceID.hasPrefix("answer_") {
+            flavourKey = after.arcana > before.arcana ? "event.sphinx.right" : "event.sphinx.wrong"
+        }
+        let flavour = Loc.t(flavourKey) == flavourKey ? nil : Loc.t(flavourKey)
+        let anyLoss = parts.contains { $0.1 }
+        let anyGain = parts.contains { !$0.1 } && !(parts.count == 1 && parts[0].0 == Loc.t("out.nothing"))
+        refreshRow(animated: true)
+        // The outcome is heard, not just read: a win rings, a loss stings.
+        if anyGain { Sound.shared.play(after.gold > before.gold ? .coins : .sparkle) }
+        if anyLoss { Sound.shared.play(.curse, volume: anyGain ? 0.5 : 0.9) }
+        if anyGain && !anyLoss { Haptics.hit(0.5) }
 
         for b in buttons { b.run(.fadeOut(withDuration: 0.2)) }
         guard let first = buttons.first else { return }
         let x = first.position.x
-        let res = Theme.label(parts.isEmpty ? Loc.t("out.nothing") : parts.joined(separator: "\n"), size: 17 * u,
-                              font: Theme.title, color: Theme.gold)
-        res.numberOfLines = 0; res.preferredMaxLayoutWidth = first.size.width
-        res.position = CGPoint(x: x, y: area.midY - 10 * u)
+        let res = SKNode()
+        let rs = 17 * u, lineH = rs * 1.3
+        var lineCount = 0
+        var flavourH: CGFloat = 0
+        if let flavour {
+            let fs = 14 * u
+            let fw = first.size.width * 1.15
+            let lines = Theme.wrap(flavour, font: Theme.number, size: fs, width: fw)
+            let blk = Theme.block(lines, size: fs, font: Theme.number, color: Theme.cream, stroke: 3, width: fw)
+            flavourH = CGFloat(lines.count) * fs * 1.3 + 10 * u
+            blk.position = CGPoint(x: 0, y: flavourH)
+            blk.alpha = 0
+            blk.run(.sequence([.wait(forDuration: 0.15), .fadeIn(withDuration: 0.35)]))
+            res.addChild(blk)
+        }
+        for (text, loss) in parts {
+            let lines = Theme.wrap(text, font: Theme.title, size: rs, width: first.size.width)
+            let blk = Theme.block(lines, size: rs, font: Theme.title, color: loss ? Theme.damage : Theme.gold, stroke: 4, width: first.size.width)
+            blk.position = CGPoint(x: 0, y: -CGFloat(lineCount) * lineH)
+            res.addChild(blk)
+            lineCount += max(1, lines.count)
+        }
+        res.position = CGPoint(x: x, y: area.midY - 10 * u + CGFloat(lineCount - 1) * lineH / 2 - flavourH / 2)
         res.setScale(0.3); res.alpha = 0
         stage.addChild(res)
         res.run(.group([.fadeIn(withDuration: 0.2), .scale(to: 1, duration: 0.25)]))
-        FX.burst(in: stage, at: res.position, count: 14, radius: 90 * u, size: 22 * u, z: 40)
+        if anyLoss {
+            Haptics.hit(0.5)
+        } else if anyGain {
+            FX.burst(in: stage, at: CGPoint(x: x, y: area.midY - 10 * u), count: 14, radius: 90 * u, size: 22 * u, z: 40)
+        }
 
         let next = ButtonNode(art: "btn_secondary", size: CGSize(width: 170 * u, height: 44 * u))
         Theme.set(next.caption, Loc.t("btn.continue"), size: 16 * u, font: Theme.title)
         next.caption.verticalAlignmentMode = .center
         next.position = CGPoint(x: x, y: area.minY + 26 * u)
-        next.action = { Director.shared.route() }
+        next.action = { [weak self] in
+            guard let self, !self.leaving else { return }
+            self.leaving = true
+            Director.shared.route()
+        }
         next.alpha = 0
         next.run(.sequence([.wait(forDuration: 0.4), .fadeIn(withDuration: 0.2)]))
         stage.addChild(next)
         buttons = [next]
-        if Director.shared.shot != nil { run(.wait(forDuration: 1.6)) { Director.shared.route() } }
+        if Director.shared.shot != nil { run(.wait(forDuration: 1.6)) { next.action?() } }
     }
 
     override func touchesEnded(_ touches: Set<UITouch>, with event: UIEvent?) {

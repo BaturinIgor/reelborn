@@ -7,7 +7,16 @@ import ReelbornCore
 /// numbers fly, coins fly to the purse, then the enemies answer and the reel spins again.
 final class BattleScene: SKScene {
     var safe = UIEdgeInsets.zero
-    private var battle: Battle { get { Director.shared.run.battle! } set { Director.shared.run.battle = newValue } }
+    /// The run's battle. After the battle ends the run clears it, but this scene may still lay out
+    /// during the cross-fade, so the last known battle is kept instead of crashing on nil.
+    private var lastBattle: Battle?
+    private var battle: Battle {
+        get {
+            if let b = Director.shared.run.battle { lastBattle = b; return b }
+            return lastBattle!
+        }
+        set { if Director.shared.run.battle != nil { Director.shared.run.battle = newValue }; lastBattle = newValue }
+    }
 
     private let stage = SKNode()          // shaken on big hits
     private let hud = SKNode()
@@ -20,7 +29,18 @@ final class BattleScene: SKScene {
     private var blockText = OutlinedLabel()
     private var goldText = OutlinedLabel()
     private var goldIcon = SKSpriteNode()
+    private var goldPlaque = SKSpriteNode()
+    private let luckChip = SKNode()
+    private var luckText = OutlinedLabel()
+    private var turnRibbon = SKSpriteNode()
+    private var respinBadge = SKSpriteNode()
+    private var respinBadgeText = OutlinedLabel()
+    private var nudgeBadge = SKSpriteNode()
+    private var nudgeBadgeText = OutlinedLabel()
     private var turnText = OutlinedLabel()
+    private var strikeCaption = OutlinedLabel()
+    private var floorY: CGFloat = 0
+    private var stageH: CGFloat = 0
     private var preview = SKNode()
     private var strikeButton: ButtonNode!
     private var respinButton: ButtonNode!
@@ -28,10 +48,22 @@ final class BattleScene: SKScene {
     private var nudgeCount = OutlinedLabel()
     private var ultButton: ButtonNode!
     private var ultGlow = SKSpriteNode()
+    private let fateText = Theme.label("", size: 14)
+    private var countedGold: Int?
+    private var pauseButton: ButtonNode?
+    private var pauseLayer: SKNode?
+    private var tipBox: SKNode?
+    private var blockedStack = 0
     private var fateFrame = SKSpriteNode()
     private var fateFill = SKSpriteNode()
     private var fateMask = SKSpriteNode()
-    private var hint = OutlinedLabel()
+    private var hintBox = SKNode()
+    private var shownLesson: String?
+    private var lesson: Lesson?
+    private var intentTipShown = false
+    private var ultName = OutlinedLabel()
+    private var ultReadyText = OutlinedLabel()
+    private var ultWasReady = false
 
     private var u: CGFloat = 1
     private var area = CGRect.zero
@@ -48,25 +80,52 @@ final class BattleScene: SKScene {
     // MARK: Setup
 
     override func didMove(to view: SKView) {
+        speed = Prefs.fast ? 1.7 : 1
         backgroundColor = .black
         addChild(stage)
         stage.addChild(hud)
         hud.zPosition = 100
         preloadArt()
         layout()
-        if let shot = Director.shared.shot { runShot(shot) }
+        if let shot = Director.shared.shot { runShot(shot) } else { openingSpin() }
+    }
+
+    /// The first hand is dealt by the machine too: every reel spins in, not a static board.
+    private func openingSpin() {
+        guard battle.phase == .player, battle.turn <= 1, battle.held.isEmpty else { return }
+        busy = true
+        refreshControls()
+        run(.wait(forDuration: 0.35)) { [weak self] in
+            guard let self else { return }
+            self.reel.spin(columns: Array(0..<self.battle.reel.cols), to: self.battle.reel, fillers: self.fillers(),
+                           fast: true, tease: self.worthTease(self.battle.preview)) { [weak self] in
+                guard let self else { return }
+                self.busy = false
+                self.refreshControls()
+                self.celebratePreview()
+            }
+        }
     }
 
     private func preloadArt() {
         var names = ["machine_border", "machine_slot", "hold_lock", "spin_button_ready", "spin_button_idle", "btn_primary",
                      "btn_disabled", "hpbar_frame", "hpbar_fill", "vfx_coin", "vfx_spark", "vfx_ember", "vfx_rays",
                      "tile_highlight", "ult_meter_frame", "ult_meter_fill", "banner_victory", "banner_defeat"]
-        for v in ["vfx_slash", "vfx_fire_explosion", "vfx_lightning", "vfx_heal", "vfx_enemy_death", "vfx_ult_knight"] {
+        for v in ["vfx_slash", "vfx_fire_explosion", "vfx_lightning", "vfx_heal", "vfx_enemy_death", "vfx_ult_knight", "vfx_shield", "vfx_combo_line",
+                  "vfx_mega_combo", "vfx_hit_spark", "vfx_bomb_explosion", "vfx_curse", "vfx_luck", "vfx_evolve"] {
             for i in 1...5 { names.append("\(v)_\(i)") }
         }
         names += battle.bag.map { Catalog.symbol($0.defID).art }
+        // Hero poses decode before the first hit/ultimate, so the swap never hitches mid-animation.
+        let ha = battle.heroDef.art
+        for m in ["master", "windup", "attack", "hurt", "victory", "ultimate"] { names += ["\(ha)_\(m)", "hero_\(ha)_\(m)"] }
+        names += (1...5).map { "vfx_ult_\(ha)_\($0)" }
         names += battle.enemies.flatMap { [$0.def.art, $0.def.art + "_attack"] }
-        Art.preload(names)
+        // What the first frame shows is decoded now; effects, poses and attack frames decode in the background.
+        let now = Set(names.prefix(18)).union(battle.bag.map { Catalog.symbol($0.defID).art }).union(battle.enemies.map(\.def.art))
+            .union(["\(ha)_master", "hero_\(ha)_master"])
+        Art.preload(Array(now))
+        Art.warm(names.filter { !now.contains($0) })
     }
 
     /// Builds (or rebuilds after a size change) every node from the current battle state.
@@ -85,73 +144,106 @@ final class BattleScene: SKScene {
         let act = Director.shared.run.act
         bg = SKSpriteNode(texture: Art.first(["bg_act\(act)_battle", "bg_act1_battle"]))
         if let t = bg.texture {
-            let k = max(size.width / t.size().width, size.height / t.size().height)
+            // 4% overscan: the stage shakes on big hits, and the edge of the painting must never show.
+            let k = max(size.width / t.size().width, size.height / t.size().height) * 1.04
             bg.size = CGSize(width: t.size().width * k, height: t.size().height * k)
         }
         bg.position = CGPoint(x: size.width / 2, y: size.height / 2)
         bg.zPosition = -100
         stage.addChild(bg)
 
+        // Layout follows the style anchor: the fight stands across the top, the machine sits
+        // at the bottom centre, the strike dial on its right, ultimate and fate on its left.
         let topH = 44 * u
-        let controlsH = 64 * u
         let b = battle
-        let box = CGSize(width: area.width * 0.52, height: area.height - topH - controlsH - 6 * u)
+        let box = CGSize(width: area.width * 0.5, height: area.height * 0.5)
         let cw = ReelView.cellWidth(cols: b.reel.cols, rows: b.reel.rows, fitting: box)
         reel = ReelView(cols: b.reel.cols, rows: b.reel.rows, cellWidth: cw)
         let fs = reel.frameSize
-        let sideW = area.width - fs.width
-        let heroW = sideW * 0.42
-        reel.position = CGPoint(x: area.minX + heroW + fs.width / 2, y: area.maxY - topH - fs.height / 2)
+        reel.position = CGPoint(x: area.midX, y: area.minY + fs.height / 2 + 2 * u)
         reel.zPosition = 10
         stage.addChild(reel)
         reel.show(b.reel)
         reel.setHeld(b.held, animated: false)
         reel.setSilenced(b.preview.silenced)
+        let reelTop = reel.position.y + fs.height / 2
+        floorY = reelTop + 4 * u
+        stageH = area.maxY - topH - floorY
 
-        // Hero.
-        let floorY = area.minY + controlsH * 0.55
-        let heroH = min(area.height * 0.56, heroW * 1.25)
+        // Hero: left part of the stage.
+        // Room above the head for "Blocked N" and the shield number, clear of the top bar.
+        let heroH = min(stageH - 40 * u, area.width * 0.2)
         hero = HeroView(hero: b.heroDef, height: heroH)
-        hero.position = CGPoint(x: area.minX + 26 * u + (heroW - 26 * u) / 2, y: floorY)
+        hero.position = CGPoint(x: area.minX + area.width * 0.24, y: floorY)
         hero.zPosition = 20
         stage.addChild(hero)
 
         // Enemies.
         layoutEnemies(animated: false)
 
-        // Fate meter (left edge) and ultimate button.
-        fateFrame = Art.sprite("ult_meter_frame", height: min(area.height * 0.5, 190 * u))
-        fateFrame.position = CGPoint(x: area.minX + fateFrame.size.width / 2, y: area.maxY - topH - fateFrame.size.height / 2 - 4 * u)
+        // Left of the machine: fate meter and ultimate button.
+        let leftW = reel.position.x - fs.width / 2 - area.minX
+        fateFrame = Art.sprite("ult_meter_frame", height: min(fs.height * 0.92, 170 * u))
+        fateFrame.position = CGPoint(x: area.minX + fateFrame.size.width / 2 + 4 * u, y: area.minY + fateFrame.size.height / 2 + 4 * u)
         fateFrame.zPosition = 31
         hud.addChild(fateFrame)
-        let fillH = fateFrame.size.height * 1192 / 1207
-        fateFill = Art.sprite("ult_meter_fill", height: fillH)
+        // The glass tube of the frame art is opaque (x 64-124, y 156-536 of 192x600 px), so the fill is drawn
+        // above the frame, sized to the tube, in a brighter violet.
+        let fw = fateFrame.size.width, fh = fateFrame.size.height
+        let tubeW = fw * 60 / 192, tubeH = fh * 380 / 600
+        let tubeC = CGPoint(x: fateFrame.position.x + fw * (94.0 / 192 - 0.5), y: fateFrame.position.y + fh * (0.5 - 346.0 / 600))
+        fateFill = Art.sprite("ult_meter_fill", height: tubeH)
+        fateFill.size = CGSize(width: tubeW, height: tubeH)
+        fateFill.color = Theme.fate; fateFill.colorBlendFactor = 0.45
         let crop = SKCropNode()
-        fateMask = SKSpriteNode(color: .white, size: CGSize(width: fateFill.size.width * 1.3, height: fillH))
+        fateMask = SKSpriteNode(color: .white, size: CGSize(width: tubeW * 1.3, height: tubeH))
         fateMask.anchorPoint = CGPoint(x: 0.5, y: 0)
-        fateMask.position = CGPoint(x: 0, y: -fillH / 2)
+        fateMask.position = CGPoint(x: 0, y: -tubeH / 2)
         crop.maskNode = fateMask
         crop.addChild(fateFill)
-        crop.position = fateFrame.position
-        crop.zPosition = 30
+        crop.position = tubeC
+        crop.zPosition = 32
         hud.addChild(crop)
+        // The meter says what it is and how full it is (players missed it without a label).
+        fateText.position = CGPoint(x: fateFrame.position.x, y: fateFrame.position.y + fateFrame.size.height / 2 + 12 * u)
+        fateText.zPosition = 33
+        hud.addChild(fateText)
 
-        let ultSide = min(controlsH * 1.25, 78 * u)
-        ultGlow = Art.sprite("vfx_rays", side: ultSide * 2.6)
+        let ultRoomX = fateFrame.position.x + fateFrame.size.width / 2
+        let ultSide = max(48 * u, min(leftW - (ultRoomX - area.minX) - 10 * u, 92 * u, fs.height * 0.55))
+        ultGlow = Art.sprite("vfx_rays", side: ultSide * 2.4)
         ultGlow.blendMode = .add
         ultGlow.alpha = 0
         ultGlow.zPosition = 39
         ultButton = ButtonNode(art: Art.has("ult_button_\(b.heroDef.art)") ? "ult_button_\(b.heroDef.art)" : "ult_button_knight", size: CGSize(width: ultSide, height: ultSide))
-        ultButton.position = CGPoint(x: area.minX + ultSide / 2 + 2 * u, y: area.minY + ultSide / 2)
+        ultButton.position = CGPoint(x: (ultRoomX + reel.position.x - fs.width / 2) / 2, y: area.minY + ultSide / 2 + 10 * u)
         ultButton.zPosition = 40
         ultGlow.position = ultButton.position
         ultButton.action = { [weak self] in self?.tapUltimate() }
         hud.addChild(ultGlow)
         hud.addChild(ultButton)
+        // The ultimate says its name, and "Ready!" on the disc when Fate is full.
+        let ultRoomW = max(60 * u, reel.position.x - fs.width / 2 - ultRoomX - 4 * u)
+        ultName = Theme.label(Loc.t("ult.\(b.heroDef.id.rawValue)"), size: 13 * u, font: Theme.title, color: Theme.cream, stroke: 3)
+        ultName.position = CGPoint(x: ultButton.position.x, y: ultButton.position.y + ultSide / 2 + 10 * u)
+        ultName.zPosition = 41
+        Theme.fit(ultName, width: ultRoomW)
+        hud.addChild(ultName)
+        ultReadyText = Theme.label(Loc.t("ult.ready"), size: 15 * u, font: Theme.title, color: Theme.gold, stroke: 4)
+        ultReadyText.position = CGPoint(x: ultButton.position.x, y: ultButton.position.y - ultSide * 0.32)
+        ultReadyText.zPosition = 42
+        Theme.fit(ultReadyText, width: max(ultSide * 1.1, 50 * u))
+        hud.addChild(ultReadyText)
 
         // Top bar: HP + block, turn, preview, gold.
-        heroBar = BarNode(width: min(200 * u, area.width * 0.24), tint: nil)
-        heroBar.position = CGPoint(x: area.minX + heroBar.calculateAccumulatedFrame().width / 2 + 4 * u, y: area.maxY - topH / 2)
+        let barY = area.maxY - topH / 2
+        let top = TopBarNode(width: size.width + 12 * u, height: topH * 1.12)
+        top.position = CGPoint(x: size.width / 2, y: barY + topH * 0.04)
+        top.zPosition = -1
+        hud.addChild(top)
+        buildPauseButton(y: barY - topH / 2 - 26 * u)
+        heroBar = BarNode(width: min(topH * 0.98 * 1851 / 418, area.width * 0.27), tint: nil, style: .hero)
+        heroBar.position = CGPoint(x: area.minX + heroBar.calculateAccumulatedFrame().width / 2 + 2 * u, y: barY)
         hud.addChild(heroBar)
         blockChip = SKNode()
         let bIcon = Art.sprite("status_block", side: 36 * u)
@@ -162,76 +254,157 @@ final class BattleScene: SKScene {
         blockChip.position = CGPoint(x: heroBar.position.x + heroBar.calculateAccumulatedFrame().width / 2 + 18 * u, y: heroBar.position.y)
         hud.addChild(blockChip)
 
-        goldIcon = Art.sprite("vfx_coin", side: 26 * u)
-        goldText = Theme.label("0", size: 20 * u, color: Theme.gold, stroke: 3.5)
-        goldText.horizontalAlignmentMode = .right
-        goldText.position = CGPoint(x: area.maxX - 4 * u, y: area.maxY - topH / 2)
+        if Art.has("plaque_gold") {
+            let gh = topH * 0.86
+            goldPlaque = Art.sprite("plaque_gold", height: gh)
+            goldPlaque.position = CGPoint(x: area.maxX - goldPlaque.size.width / 2 - 2 * u, y: barY)
+            hud.addChild(goldPlaque)
+            goldIcon = Art.sprite("vfx_coin", side: gh * 0.62)
+            goldIcon.alpha = 0.01   // the plaque already shows the coin; this one only pulses
+            goldIcon.position = CGPoint(x: goldPlaque.frame.minX + goldPlaque.size.width * 0.12, y: barY)
+            goldText = Theme.label("0", size: gh * 0.42, color: Theme.gold, stroke: 3.5)
+            goldText.position = CGPoint(x: goldPlaque.frame.minX + goldPlaque.size.width * 0.6, y: barY)
+        } else {
+            goldIcon = Art.sprite("vfx_coin", side: 26 * u)
+            goldText = Theme.label("0", size: 20 * u, color: Theme.gold, stroke: 3.5)
+            goldText.horizontalAlignmentMode = .right
+            goldText.position = CGPoint(x: area.maxX - 4 * u, y: barY)
+        }
         hud.addChild(goldText)
         hud.addChild(goldIcon)
+        // Luck: a clover and its number left of the gold (hidden at 0).
+        let lh = topH * 0.62
+        luckChip.removeAllChildren()
+        let clover = Art.sprite("sym_clover", side: lh)
+        clover.position = CGPoint(x: -lh * 0.45, y: 0)
+        luckChip.addChild(clover)
+        luckText = Theme.label("0", size: lh * 0.62, color: Theme.heal, stroke: 3.5)
+        luckText.position = CGPoint(x: lh * 0.35, y: 0)
+        luckChip.addChild(luckText)
+        let goldLeft = Art.has("plaque_gold") ? goldPlaque.frame.minX : goldText.position.x - 70 * u
+        luckChip.position = CGPoint(x: goldLeft - lh * 0.9, y: barY)
+        luckChip.zPosition = 41
+        hud.addChild(luckChip)
         turnText = Theme.label("", size: 15 * u, font: Theme.title, color: Theme.cream, stroke: 3)
-        turnText.position = CGPoint(x: blockChip.position.x + 70 * u, y: area.maxY - topH / 2)
+        turnText.position = CGPoint(x: blockChip.position.x + 76 * u, y: barY)
+        if Art.has("plaque_turn") {
+            turnRibbon = Art.sprite("plaque_turn", height: topH * 0.95)
+            turnRibbon.position = CGPoint(x: turnText.position.x, y: barY - 1 * u)
+            hud.addChild(turnRibbon)
+        }
         hud.addChild(turnText)
 
         preview = SKNode()
         preview.position = CGPoint(x: reel.position.x, y: area.maxY - topH / 2)
         hud.addChild(preview)
 
-        // Controls under the machine.
-        let cy = area.minY + controlsH / 2 - 2 * u
-        let spinSide = controlsH * 1.15
-        respinButton = ButtonNode(art: "spin_button_ready", disabledArt: "spin_button_idle", size: CGSize(width: spinSide, height: spinSide))
-        respinButton.position = CGPoint(x: reel.position.x - fs.width / 2 + spinSide * 0.55, y: cy)
+        // Right of the machine: the big strike dial, respin above it.
+        let rightMinX = reel.position.x + fs.width / 2
+        let rightW = area.maxX - rightMinX
+        let dialSide = max(60 * u, min(rightW - 16 * u, fs.height * 0.62, 120 * u))
+        let rx = rightMinX + rightW / 2
+        strikeButton = ButtonNode(art: "spin_button_ready", disabledArt: "spin_button_idle", size: CGSize(width: dialSide, height: dialSide))
+        strikeButton.position = CGPoint(x: rx, y: area.minY + dialSide / 2 + 20 * u)
+        strikeButton.zPosition = 40
+        strikeButton.action = { [weak self] in self?.tapStrike() }
+        hud.addChild(strikeButton)
+        strikeCaption = Theme.label(Loc.t("strike"), size: 17 * u, font: Theme.title, color: Theme.gold, stroke: 3.5)
+        strikeCaption.position = CGPoint(x: rx, y: area.minY + 10 * u)
+        Theme.fit(strikeCaption, width: rightW - 8 * u)
+        strikeCaption.zPosition = 41
+        hud.addChild(strikeCaption)
+
+        let respinW = min(rightW - 18 * u, 140 * u)
+        let fancyRespin = Art.has("btn_respin")
+        respinButton = ButtonNode(art: fancyRespin ? "btn_respin" : "btn_secondary",
+                                  size: CGSize(width: respinW, height: fancyRespin ? respinW * 488 / 1527 : 34 * u))
+        respinButton.position = CGPoint(x: rx, y: strikeButton.position.y + dialSide / 2 + 26 * u)
         respinButton.zPosition = 40
         respinButton.action = { [weak self] in self?.tapRespin() }
         hud.addChild(respinButton)
-        respinCount = Theme.label("", size: 16 * u, color: Theme.cream, stroke: 3)
-        respinCount.position = CGPoint(x: respinButton.position.x + spinSide * 0.42, y: cy - spinSide * 0.32)
+        respinCount = Theme.label("", size: 14 * u, font: Theme.title, color: Theme.cream, stroke: 3)
+        respinCount.position = respinButton.position + CGPoint(x: fancyRespin ? respinW * 0.1 : 0, y: 0)
         respinCount.zPosition = 41
         hud.addChild(respinCount)
+        if Art.has("count_badge") {
+            let bs = 24 * u
+            respinBadge = Art.sprite("count_badge", side: bs)
+            respinBadge.position = respinButton.position + CGPoint(x: respinW / 2 - bs * 0.2, y: respinButton.size.height / 2 - bs * 0.15)
+            respinBadge.zPosition = 42
+            hud.addChild(respinBadge)
+            respinBadgeText = Theme.label("", size: 13 * u, color: .white, stroke: 2.5)
+            respinBadgeText.verticalAlignmentMode = .center
+            respinBadgeText.position = respinBadge.position
+            respinBadgeText.zPosition = 43
+            hud.addChild(respinBadgeText)
+            nudgeBadge = Art.sprite("count_badge", side: bs)
+            nudgeBadge.zPosition = 42
+            hud.addChild(nudgeBadge)
+            nudgeBadgeText = Theme.label("", size: 13 * u, color: .white, stroke: 2.5)
+            nudgeBadgeText.verticalAlignmentMode = .center
+            nudgeBadgeText.zPosition = 43
+            hud.addChild(nudgeBadgeText)
+        }
 
-        let strikeW = min(190 * u, fs.width * 0.42)
-        strikeButton = ButtonNode(art: "btn_primary", disabledArt: "btn_disabled", size: CGSize(width: strikeW, height: strikeW * 294 / 780))
-        strikeButton.position = CGPoint(x: reel.position.x + fs.width / 2 - strikeW / 2, y: cy)
-        strikeButton.zPosition = 40
-        strikeButton.setCaption(Loc.t("strike"), size: 22 * u)
-        strikeButton.action = { [weak self] in self?.tapStrike() }
-        hud.addChild(strikeButton)
-
+        // Nudge belongs to the reels: its label sits on the machine's bottom border, right of the centre gem.
+        let bottomBorder = reel.window.minY + fs.height / 2
         nudgeCount = Theme.label("", size: 13 * u, font: Theme.title, color: Theme.cream, stroke: 3)
-        nudgeCount.position = CGPoint(x: (respinButton.position.x + strikeButton.position.x - strikeW / 2 + spinSide * 0.5) / 2, y: cy + 9 * u)
+        nudgeCount.position = CGPoint(x: reel.position.x + fs.width * 0.26, y: reel.position.y - fs.height / 2 + bottomBorder * 0.5)
+        nudgeCount.zPosition = 42
         hud.addChild(nudgeCount)
-        hint = Theme.label("", size: 11 * u, font: Theme.title, color: Theme.dim, stroke: 2.5)
-        hint.position = CGPoint(x: reel.position.x, y: reel.position.y - reel.frameSize.height / 2 + 4 * u)
-        hint.zPosition = 40
-        hud.addChild(hint)
+        // Lessons: a dark scroll in the machine's top border (it grows upwards for a second line),
+        // never over the fighters.
+        hintBox = SKNode()
+        hintBox.position = CGPoint(x: reel.position.x, y: reel.position.y + reel.window.maxY)
+        hintBox.zPosition = 44
+        hintBox.isHidden = true
+        hud.addChild(hintBox)
+        shownLesson = nil
 
         shownHP = b.hp; shownBlock = b.block; shownGold = Director.shared.run.gold + b.goldGained; shownFate = b.fate
         refreshHUD(animated: false)
+        // Shown in the CI "boss" shot too, so reviewers see the entrance.
+        if !built && battle.turn <= 1 && (Director.shared.shot == nil || Director.shared.shot == "boss"),
+           battle.enemies.contains(where: { $0.def.tier == .boss }) {
+            entrance = true; refreshControls()
+            run(.wait(forDuration: 0.5)) { [weak self] in self?.announceBoss() }
+        }
         built = true
     }
 
     private func layoutEnemies(animated: Bool) {
         let b = battle
-        let fs = reel.frameSize
-        let zoneMinX = reel.position.x + fs.width / 2 + 6 * u
-        let zone = CGRect(x: zoneMinX, y: area.minY, width: area.maxX - zoneMinX, height: area.height)
+        let zoneMinX = area.minX + area.width * 0.42
+        let zone = CGRect(x: zoneMinX, y: floorY, width: area.maxX - zoneMinX - 6 * u, height: stageH)
         let alive = b.enemies.filter { $0.isAlive || enemyViews[$0.id] != nil }
         let n = max(1, alive.count)
-        let floorY = area.minY + 64 * u * 0.55
         for (i, e) in alive.enumerated() {
             let tierK: CGFloat = e.def.tier == .boss ? 1.3 : e.def.tier == .elite ? 1.12 : 1
-            let h = min(area.height * 0.46, zone.width / CGFloat(n) * 1.25) * tierK * (n == 1 ? 1.15 : 1)
+            // HP bar + intent sit about 62u above the head; keep them under the top bar (odd ones stand 6u higher).
+            // Bosses get 28u more headroom: their bar sits over the crown (EnemyView), so they tower over the hero.
+            let cap = e.def.tier == .boss ? stageH - 10 * u : stageH - 78 * u
+            let h = min(min(stageH * 0.8, zone.width / CGFloat(n) * 1.1) * tierK * (n == 1 ? 1.1 : 1), cap)
             let view = enemyViews[e.id] ?? {
                 let v = EnemyView(state: e, height: h, unit: u)
                 v.zPosition = 20 + CGFloat(i)
                 stage.addChild(v)
                 enemyViews[e.id] = v
+                v.onMilestone = { [weak self, weak v] m in
+                    guard let self, let v else { return }
+                    // A boss breaking: crack flash, a short freeze, a sting, and the share left in big type.
+                    FX.bloom("vfx_hit_spark_2", in: self.stage, at: v.hitPoint, side: v.height * 1.4, z: v.zPosition + 1, duration: 0.5, peak: 0.9)
+                    FX.shake(self.stage, strength: 6 * self.u, duration: 0.3)
+                    Haptics.hit(0.8); Sound.shared.play(.phase, volume: 0.7, pitch: m == 25 ? 1.2 : 1)
+                    self.hitStop(0.08)
+                    FX.shout("\(m)%", in: self, at: CGPoint(x: v.position.x, y: v.position.y + v.height * 0.5),
+                             size: 34 * self.u, color: m == 25 ? Theme.damage : Theme.gold, hold: 0.4, maxWidth: 160 * self.u)
+                }
                 if animated { v.alpha = 0; v.run(.fadeIn(withDuration: 0.3)) }
                 return v
             }()
             let slot = zone.width / CGFloat(n)
             let x = zone.minX + slot * (CGFloat(i) + 0.5)
-            let y = floorY + (i % 2 == 1 ? 14 * u : 0)
+            let y = floorY + (i % 2 == 1 ? 6 * u : 0)
             if animated { view.run(.move(to: CGPoint(x: x, y: y), duration: 0.25)) } else { view.position = CGPoint(x: x, y: y) }
             view.zPosition = 20 + (i % 2 == 1 ? 0 : 2) + CGFloat(i) * 0.1
         }
@@ -244,11 +417,42 @@ final class BattleScene: SKScene {
         let b = battle
         heroBar.set(shownHP, max: b.maxHP, animated: animated)
         blockChip.isHidden = shownBlock <= 0
+        luckChip.isHidden = b.luck <= 0
+        Theme.set(luckText, "\(b.luck)", size: luckText.fontSize, color: Theme.heal, stroke: 3.5)
         Theme.set(blockText, "\(shownBlock)", size: 15 * u, color: .white, stroke: 3)
-        Theme.set(goldText, "\(shownGold)", size: 20 * u, color: Theme.gold, stroke: 3.5)
-        goldText.horizontalAlignmentMode = .right
-        goldIcon.position = CGPoint(x: goldText.position.x - goldText.frame.width - 16 * u, y: goldText.position.y)
+        if goldPlaque.parent != nil {
+            let from = countedGold ?? shownGold, to = shownGold
+            countedGold = to
+            let sizeG = goldPlaque.size.height * 0.42, maxW = goldPlaque.size.width * 0.6
+            func show(_ v: Int) {
+                Theme.set(goldText, "\(v)", size: sizeG, color: Theme.gold, stroke: 3.5)
+                goldText.verticalAlignmentMode = .center
+                Theme.fit(goldText, width: maxW)
+            }
+            goldText.removeAction(forKey: "count")
+            if animated && from != to {
+                // Gold counts up (or down) with ticks instead of jumping.
+                let steps = min(12, abs(to - from))
+                var acts: [SKAction] = []
+                for i in 1...steps {
+                    let v = from + (to - from) * i / steps
+                    acts.append(.run { show(v); if i % 3 == 0 { Sound.shared.play(.tick, volume: 0.35, pitch: 1 + Float(i) * 0.02) } })
+                    acts.append(.wait(forDuration: 0.035))
+                }
+                goldText.run(.sequence(acts), withKey: "count")
+                goldText.run(.sequence([.scale(to: 1.2, duration: 0.08), .wait(forDuration: Double(steps) * 0.035), .scale(to: 1, duration: 0.12)]))
+            } else { show(to) }
+        } else {
+            Theme.set(goldText, "\(shownGold)", size: 20 * u, color: Theme.gold, stroke: 3.5)
+            goldText.horizontalAlignmentMode = .right
+            goldIcon.position = CGPoint(x: goldText.position.x - goldText.frame.width - 16 * u, y: goldText.position.y)
+        }
         Theme.set(turnText, Loc.t("turn", b.turn), size: 15 * u, font: Theme.title, color: Theme.cream, stroke: 3)
+        turnText.verticalAlignmentMode = .center
+        if turnRibbon.parent != nil { Theme.fit(turnText, width: turnRibbon.size.width * 0.5) }
+        Theme.set(fateText, "\(Loc.t("fate")) \(shownFate)", size: 13 * u, font: Theme.title, color: Theme.fate, stroke: 3)
+        fateText.verticalAlignmentMode = .center
+        Theme.fit(fateText, width: max(fateFrame.size.width * 2.2, 70 * u))
         let k = CGFloat(shownFate) / CGFloat(Battle.fateMax)
         fateMask.removeAllActions()
         if animated { fateMask.run(.scaleY(to: max(0.001, k), duration: 0.35)) } else { fateMask.yScale = max(0.001, k) }
@@ -257,16 +461,54 @@ final class BattleScene: SKScene {
 
     private func refreshControls() {
         let b = battle
-        let canAct = !busy && !ended && b.phase == .player
+        let canAct = self.canAct
         strikeButton.isEnabled = canAct
+        strikeCaption.alpha = canAct ? 1 : 0.55
         respinButton.isEnabled = canAct && b.respinsLeft > 0
-        Theme.set(respinCount, b.respinsLeft > 0 ? "x\(b.respinsLeft)" : "", size: 16 * u, color: Theme.cream, stroke: 3)
-        Theme.set(nudgeCount, b.nudgesLeft > 0 ? "\(Loc.t("nudge")) x\(b.nudgesLeft)" : "", size: 13 * u, font: Theme.title, color: Theme.cream, stroke: 3)
-        let tutorial = Director.shared.run.stats.battlesWon == 0 && b.turn <= 2
-        Theme.set(hint, tutorial ? Loc.t("tip_controls") : "", size: 13 * u, font: Theme.title, color: Theme.cream, stroke: 3.5)
-        Theme.fit(hint, width: reel.frameSize.width * 0.92)
+        let badges = respinBadge.parent != nil
+        Theme.set(respinCount, badges ? Loc.t("respin") : "\(Loc.t("respin")) ×\(b.respinsLeft)", size: 14 * u, font: Theme.title, color: Theme.cream, stroke: 3)
+        respinCount.verticalAlignmentMode = .center
+        Theme.fit(respinCount, width: respinButton.size.width * (badges ? 0.6 : 0.84))
+        if badges {
+            Theme.set(respinBadgeText, "\(b.respinsLeft)", size: 13 * u, color: .white, stroke: 2.5)
+            respinBadgeText.verticalAlignmentMode = .center
+            respinBadge.alpha = b.respinsLeft > 0 ? 1 : 0.5
+            nudgeBadge.isHidden = b.nudgesLeft <= 0; nudgeBadgeText.isHidden = nudgeBadge.isHidden
+            Theme.set(nudgeBadgeText, "\(b.nudgesLeft)", size: 13 * u, color: .white, stroke: 2.5)
+            nudgeBadgeText.verticalAlignmentMode = .center
+        }
+        respinCount.alpha = b.respinsLeft > 0 ? 1 : 0.5
+        if nudgeBadge.parent != nil {
+            Theme.set(nudgeCount, b.nudgesLeft > 0 ? Loc.t("nudge") : "", size: 14 * u, font: Theme.title, color: Theme.cream, stroke: 3)
+            nudgeCount.verticalAlignmentMode = .center
+            nudgeBadge.position = CGPoint(x: nudgeCount.position.x + nudgeCount.frame.width / 2 + 16 * u, y: nudgeCount.position.y)
+            nudgeBadgeText.position = nudgeBadge.position
+        } else {
+            Theme.set(nudgeCount, b.nudgesLeft > 0 ? "\(Loc.t("nudge")) ×\(b.nudgesLeft)" : "", size: 13 * u, font: Theme.title, color: Theme.cream, stroke: 3)
+        }
+        // Guided first run: lessons come when they matter and carry over to the next fights until learnt.
+        if canAct { lesson = pickLesson() }
+        showLesson(canAct ? lesson : nil)
+        strikeButton.removeAction(forKey: "ready")
+        strikeButton.setScale(1)
+        if canAct {
+            // The dial breathes when it is the player's move.
+            strikeButton.run(.repeatForever(.sequence([.scale(to: 1.05, duration: 0.7), .scale(to: 1, duration: 0.7)])), withKey: "ready")
+        }
         ultButton.isEnabled = canAct && b.ultReady
+        let ultOn = b.ultReady && !ended
+        ultName.fontColor = ultOn ? Theme.gold : Theme.cream
+        ultName.alpha = ultOn ? 1 : 0.7
+        ultReadyText.isHidden = !ultOn
+        ultButton.removeAction(forKey: "ready")
+        ultReadyText.removeAction(forKey: "pulse")
+        if ultOn && canAct {
+            ultButton.run(.repeatForever(.sequence([.scale(to: 1.08, duration: 0.5), .scale(to: 1, duration: 0.5)])), withKey: "ready")
+            ultReadyText.run(.repeatForever(.sequence([.fadeAlpha(to: 0.6, duration: 0.5), .fadeAlpha(to: 1, duration: 0.5)])), withKey: "pulse")
+        } else { ultButton.setScale(1); ultReadyText.alpha = 1 }
         ultGlow.removeAllActions()
+        if b.ultReady && !ended && !ultWasReady { Sound.shared.play(.fateFull, volume: 0.8); Haptics.hit(0.5) }
+        ultWasReady = b.ultReady && !ended
         if b.ultReady && !ended {
             ultGlow.run(.repeatForever(.group([.rotate(byAngle: .pi, duration: 6),
                                                .sequence([.fadeAlpha(to: 0.9, duration: 0.7), .fadeAlpha(to: 0.5, duration: 0.7)])])))
@@ -289,20 +531,34 @@ final class BattleScene: SKScene {
         if t.burn > 0 { chips.append(("status_burn", "\(t.burn)", Theme.burn)) }
         if t.gold > 0 { chips.append(("vfx_coin", "\(t.gold)", Theme.gold)) }
         if t.selfDamage > 0 { chips.append(("intent_debuff", "-\(t.selfDamage)", Theme.damage)) }
-        let w = 62 * u
-        // Keep the chip row clear of the turn label (long "Turn N" words in some languages).
+        let fancy = Art.has("chip_preview")
+        // Keep the chip row clear of the turn plaque (14u of air) and of the gold plaque on the right.
+        let leftEdge = (turnRibbon.parent != nil ? max(turnRibbon.frame.maxX, turnText.frame.maxX) : turnText.frame.maxX) + 14 * u
+        let rightEdge = (goldPlaque.parent != nil ? goldPlaque.frame.minX : goldText.frame.minX - 30 * u) - 10 * u
+        let w = min(fancy ? 74 * u : 62 * u, max(44 * u, (rightEdge - leftEdge) / CGFloat(max(1, chips.count))))
         let halfRow = CGFloat(chips.count) * w / 2
-        preview.position.x = max(reel.position.x, turnText.frame.maxX + 14 * u + halfRow - 14 * u)
+        preview.position.x = max(reel.position.x, leftEdge + halfRow)
         for (i, c) in chips.enumerated() {
             let n = SKNode()
             n.position = CGPoint(x: (CGFloat(i) - CGFloat(chips.count - 1) / 2) * w, y: 0)
-            let ic = Art.sprite(c.0, side: 26 * u)
-            if c.0.hasPrefix("vfx_fire") { ic.blendMode = .add; Art.fit(ic, side: 34 * u) }
-            ic.position = CGPoint(x: -14 * u, y: 0)
+            var iconX = -14 * u, iconSide = 26 * u, textX = 2 * u
+            if fancy {
+                let bg = Art.sprite("chip_preview", width: w - 4 * u)
+                bg.zPosition = -1
+                n.addChild(bg)
+                iconSide = bg.size.height * 0.62
+                iconX = -bg.size.width / 2 + bg.size.width * 0.2
+                textX = -bg.size.width / 2 + bg.size.width * 0.4
+            }
+            let ic = Art.sprite(c.0, side: iconSide)
+            if c.0.hasPrefix("vfx_fire") { ic.blendMode = .add; Art.fit(ic, side: iconSide * 1.3) }
+            ic.position = CGPoint(x: iconX, y: 0)
             n.addChild(ic)
             let l = Theme.label(c.1, size: 19 * u, color: c.2, stroke: 3.5)
             l.horizontalAlignmentMode = .left
-            l.position = CGPoint(x: 2 * u, y: 0)
+            l.verticalAlignmentMode = .center
+            l.position = CGPoint(x: textX, y: 0)
+            if fancy { Theme.fit(l, width: w * 0.5) }
             n.addChild(l)
             preview.addChild(n)
         }
@@ -310,6 +566,74 @@ final class BattleScene: SKScene {
         if combos > 0 {
             preview.run(.sequence([.scale(to: 1.08, duration: 0.08), .scale(to: 1, duration: 0.12)]))
         }
+    }
+
+    // MARK: Guided lessons (first run)
+
+    /// Lesson keys (Loc). Each one is shown when it becomes useful and stays until it is done
+    /// (or was on screen for a whole move); the set of done lessons is kept across fights.
+    enum Lesson: String { case strike = "tut.4", lines = "tut.1", hold = "tut.2", nudge = "tut.3", intent = "tut.intent", fate = "tut.5" }
+    private static let lessonsKey = "reelborn.lessons.done"
+    private static var lessonsDone: Set<String> = Director.shared.shot == nil
+        ? Set(UserDefaults.standard.stringArray(forKey: lessonsKey) ?? []) : []
+
+    private func lessonDone(_ l: Lesson) {
+        if lesson == l { lesson = nil }
+        guard !Self.lessonsDone.contains(l.rawValue) else { return }
+        Self.lessonsDone.insert(l.rawValue)
+        if Director.shared.shot == nil { UserDefaults.standard.set(Array(Self.lessonsDone), forKey: Self.lessonsKey) }
+    }
+
+    private func pickLesson() -> Lesson? {
+        guard Store.profile.runs <= 1, !ended else { return nil }
+        let b = battle
+        func open(_ l: Lesson) -> Bool { !Self.lessonsDone.contains(l.rawValue) }
+        if let cur = lesson, open(cur) { return cur }
+        // Interrupts: a foe that is about to do something other than hit, a Fate meter close to full.
+        if open(.intent), b.enemies.contains(where: { $0.isAlive && $0.intent.kind != .attack && $0.intent.kind != .attackBlock }) {
+            return .intent
+        }
+        if open(.fate), b.fate >= Battle.fateMax * 6 / 10 { return .fate }
+        // A line already on the reel: name it before the first Strike.
+        if open(.lines), !b.preview.combos.isEmpty { return .lines }
+        if open(.strike) { return .strike }
+        if open(.lines) { return .lines }
+        if open(.hold), b.respinsLeft > 0 { return .hold }
+        if open(.nudge), b.nudgesLeft > 0, b.turn >= 2 { return .nudge }
+        return nil
+    }
+
+    /// The lesson scroll: hidden while the machine plays out (the enemy's move, a spin).
+    private func showLesson(_ l: Lesson?) {
+        // Nothing over the boss's name banner and line: lessons wait until the entrance is over.
+        guard let l, !entrance else { hintBox.isHidden = true; return }
+        hintBox.isHidden = false
+        if l == .intent, !intentTipShown,
+           let e = battle.enemies.first(where: { $0.isAlive && $0.intent.kind != .attack && $0.intent.kind != .attackBlock }),
+           let v = enemyViews[e.id] {
+            intentTipShown = true
+            showTip(v.intentLine, over: v)
+        }
+        guard shownLesson != l.rawValue else { return }
+        shownLesson = l.rawValue
+        hintBox.removeAllChildren()
+        let scrollW = reel.frameSize.width * 0.9, textW = scrollW * 0.76
+        let ts = max(Theme.minText, 14 * u), lineH = ts * 1.22
+        let lines = Theme.wrap(Loc.t(l.rawValue), font: Theme.title, size: ts, width: textW)
+        let n = CGFloat(max(1, lines.count))
+        let topBorder = reel.frameSize.height / 2 - reel.window.maxY
+        let h = max(topBorder * 0.95, n * lineH / 0.6)
+        let bg = Art.has("tooltip_scroll") ? Art.sprite("tooltip_scroll", width: scrollW)
+            : SKSpriteNode(color: UIColor(white: 0, alpha: 0.8), size: CGSize(width: scrollW, height: h))
+        bg.size.height = h
+        bg.position = CGPoint(x: 0, y: h / 2)
+        hintBox.addChild(bg)
+        let text = Theme.block(lines, size: ts, font: Theme.title, color: Theme.gold, stroke: 3, width: textW)
+        text.position = CGPoint(x: 0, y: h / 2 + (n - 1) * lineH / 2)
+        text.zPosition = 1
+        hintBox.addChild(text)
+        hintBox.alpha = 0
+        hintBox.run(.fadeIn(withDuration: 0.25))
     }
 
     // MARK: Input
@@ -323,6 +647,13 @@ final class BattleScene: SKScene {
     }
 
     override func touchesEnded(_ touches: Set<UITouch>, with event: UIEvent?) {
+        if pauseLayer != nil {
+            touchStart = nil
+            if let p = touches.first?.location(in: self), let b = pauseButtons.first(where: { $0.contains(p) }) {
+                Haptics.tap(); Sound.shared.play(.click); b.action?()
+            }
+            return
+        }
         if ended { touchStart = nil; continueAfterEnd(); return }
         guard let t = touches.first, let start = touchStart else { return }
         let p = t.location(in: self)
@@ -334,7 +665,7 @@ final class BattleScene: SKScene {
         }
         guard hypot(p.x - start.x, p.y - start.y) < 24 * u else { return }
         if let btn = button(at: p) {
-            guard btn.isEnabled else { Haptics.tap(); return }
+            guard btn.isEnabled else { Haptics.tap(); Sound.shared.play(.fail, volume: 0.5); return }
             Haptics.tap(); Sound.shared.play(.click); btn.action?(); return
         }
         if let col = touchColumn { tapColumn(col); return }
@@ -344,17 +675,19 @@ final class BattleScene: SKScene {
     }
 
     private func button(at p: CGPoint) -> ButtonNode? {
-        for b in [strikeButton, respinButton, ultButton] { if let b, b.contains(p) { return b } }
+        for b in [strikeButton, respinButton, ultButton, pauseButton] { if let b, b.contains(p) { return b } }
         return nil
     }
 
-    private var canAct: Bool { !busy && !ended && battle.phase == .player }
+    private var canAct: Bool { !busy && !entrance && !ended && battle.phase == .player }
+    /// True during the boss entrance: no input, no tutorial tips over the banner or the line.
+    private var entrance = false
 
     private func tapColumn(_ c: Int) {
         guard canAct else { return }
         battle.toggleHold(c)
         reel.setHeld(battle.held, animated: true)
-        Haptics.tap(); Sound.shared.play(.card, volume: 0.7, pitch: battle.held.contains(c) ? 1.1 : 0.9)
+        Haptics.tap(); Sound.shared.play(.hold, volume: 0.8, pitch: battle.held.contains(c) ? 1.1 : 0.9)
         refreshControls()
     }
 
@@ -362,6 +695,7 @@ final class BattleScene: SKScene {
         guard canAct, battle.nudgesLeft > 0 else { return }
         let before = reel.currentIDs(col)
         guard battle.nudge(col: col, up: up) else { return }
+        lessonDone(.nudge)
         busy = true
         refreshControls()
         reel.nudge(col: col, up: up, to: battle.reel, previous: before) { [weak self] in
@@ -371,24 +705,53 @@ final class BattleScene: SKScene {
             self.reel.setSilenced(self.battle.preview.silenced)
             self.refreshControls()
         }
-        Haptics.tick(); Sound.shared.play(.tick)
+        Haptics.tick(); Sound.shared.play(.nudge)
     }
 
     private func tapEnemy(_ id: Int) {
         guard canAct else { return }
+        if lesson == .intent { lessonDone(.intent) }
         battle.setTarget(id)
-        Haptics.tap()
+        Haptics.tap(); Sound.shared.play(.click, volume: 0.7)
+        if let v = enemyViews[id] { showTip(v.intentLine, over: v) }
         refreshControls()
+    }
+
+    /// Plain-words tooltip over a foe: what its intent icon means.
+    private func showTip(_ text: String, over v: EnemyView) {
+        tipBox?.removeFromParent()
+        guard !text.isEmpty else { return }
+        let box = SKNode()
+        let label = Theme.paragraph(text, size: 14 * u, font: Theme.title, color: Theme.cream, stroke: 2.5, width: 170 * u, maxLines: 2)
+        let lines = CGFloat(max(1, label.children.count))
+        let bg = Art.has("tooltip_scroll") ? Art.sprite("tooltip_scroll", width: 200 * u) : SKSpriteNode(color: UIColor(white: 0, alpha: 0.7), size: CGSize(width: 200 * u, height: 50 * u))
+        bg.size.height = max(bg.size.height, (lines * 17 + 22) * u)
+        box.addChild(bg)
+        label.position = CGPoint(x: 0, y: (lines - 1) * 8.5 * u)
+        label.zPosition = 1
+        box.addChild(label)
+        // Beside the intent icon, on the side towards the hero: never over the foe's body or its HP bar.
+        let a = v.intentAnchor, half = bg.size.width / 2, hh = bg.size.height / 2
+        var x = v.infoLeftX - 10 * u - half
+        if x - half < area.minX + 4 * u { x = a.x + 30 * u + half }
+        let y = min(max(a.y, area.minY + hh), area.maxY - hh - 4 * u)
+        box.position = CGPoint(x: min(max(x, area.minX + half), area.maxX - half), y: y)
+        box.zPosition = 95
+        box.alpha = 0
+        stage.addChild(box)
+        box.run(.sequence([.fadeIn(withDuration: 0.15), .wait(forDuration: 2.6), .fadeOut(withDuration: 0.3), .removeFromParent()]))
+        tipBox = box
+        run(.wait(forDuration: 3.1)) { [weak self] in if self?.tipBox === box { self?.tipBox = nil } }
     }
 
     private func tapRespin() {
         guard canAct else { return }
         let cols = (0..<battle.reel.cols).filter { !battle.held.contains($0) }
         guard battle.respin() else { return }
-        Sound.shared.play(.spin, volume: 0.7, pitch: 1.2)
+        lessonDone(.hold)
         busy = true
         refreshControls()
-        reel.spin(columns: cols, to: battle.reel, fillers: fillers(), fast: true) { [weak self] in
+        reel.spin(columns: cols, to: battle.reel, fillers: fillers(), fast: true, tease: worthTease(battle.preview)) { [weak self] in
             guard let self else { return }
             self.busy = false
             self.reel.setHeld(self.battle.held, animated: false)
@@ -402,6 +765,7 @@ final class BattleScene: SKScene {
         guard canAct, battle.ultReady else { return }
         let before = battle.reel
         guard battle.armUltimate() else { return }
+        lessonDone(.fate)
         busy = true
         shownFate = 0
         refreshHUD(animated: true)
@@ -412,12 +776,12 @@ final class BattleScene: SKScene {
                             width: hero.height * 1.5, z: 25, frameTime: 0.07)
         FX.shout(Loc.t("ult_ready"), in: hud, at: center, size: 54 * u, color: Theme.fate, hold: 0.45, maxWidth: area.width * 0.8)
         FX.shake(stage, strength: 6 * u)
-        Haptics.hit(0.8); Sound.shared.play(.heavy); Sound.shared.play(.fanfare, volume: 0.8)
+        Haptics.hit(0.8); Sound.shared.duck(for: 2.0); Sound.shared.play(.hitHeavy); Sound.shared.play(.ult)
         let changed = (0..<before.cols).filter { c in (0..<before.rows).contains { before.at(Cell(c, $0)) != battle.reel.at(Cell(c, $0)) } }
         run(.sequence([.wait(forDuration: max(0.6, t)), .run { [weak self] in
             guard let self else { return }
             self.hero.pose("master", fade: 0.2)
-            self.reel.spin(columns: changed, to: self.battle.reel, fillers: self.fillers(), fast: true) {
+            self.reel.spin(columns: changed, to: self.battle.reel, fillers: self.fillers(), fast: true, tease: self.worthTease(self.battle.preview)) {
                 self.busy = false
                 self.reel.setSilenced(self.battle.preview.silenced)
                 self.refreshControls()
@@ -429,6 +793,16 @@ final class BattleScene: SKScene {
 
     /// After a respin lands a combo, light it up right away so the player feels it before striking.
     private func celebratePreview() {
+        if let lc = battle.luckyCell {
+            let p = reel.center(lc)
+            FX.bloom("sym_clover", in: reel, at: p, side: reel.cw * 1.6, z: 60, duration: 0.8, spin: 0.6, peak: 0.95)
+            FX.burst(in: reel, at: p, count: 12, radius: reel.cw, size: 18 * u, z: 61)
+            reel.symbolSprite(lc)?.run(.sequence([.scale(to: 1.25, duration: 0.1), .scale(to: 1, duration: 0.18)]))
+            FX.shout(Loc.t("lucky"), in: hud, at: CGPoint(x: reel.position.x, y: reel.position.y + reel.frameSize.height * 0.55),
+                     size: 30 * u, color: Theme.heal, hold: 0.35, maxWidth: reel.frameSize.width * 0.6)
+            Haptics.hit(0.5); Sound.shared.play(.sparkle, pitch: 1.15); Sound.shared.play(.coins, volume: 0.5)
+            luckChip.run(.sequence([.scale(to: 1.3, duration: 0.1), .scale(to: 1, duration: 0.2)]))
+        }
         let combos = battle.preview.combos
         guard !combos.isEmpty else { return }
         for combo in combos {
@@ -441,8 +815,31 @@ final class BattleScene: SKScene {
 
     // MARK: Strike: the payoff
 
+    /// Hit-stop on engine time: the stage freezes, the scene's own clock lets it go.
+    private func hitStop(_ seconds: TimeInterval) {
+        // Reduce Motion: no freeze frames.
+        guard !UIAccessibility.isReduceMotionEnabled else { return }
+        stage.isPaused = true
+        removeAction(forKey: "hitstop")
+        run(.sequence([.wait(forDuration: seconds), .run { [weak self] in self?.stage.isPaused = false }]), withKey: "hitstop")
+    }
+
+    /// The HUD rides out the screen shake: it cancels the stage's offset every frame.
+    override func update(_ currentTime: TimeInterval) {
+        hud.position = CGPoint(x: -stage.position.x, y: -stage.position.y)
+    }
+
     private func tapStrike() {
         guard canAct else { return }
+        // The dial turns under the thumb, with its own heavy clunk.
+        let turnIn = SKAction.rotate(byAngle: -.pi / 2, duration: 0.18); turnIn.timingMode = .easeIn
+        let settle = SKAction.rotate(toAngle: -.pi / 2 - 0.12, duration: 0.08); settle.timingMode = .easeOut
+        let back = SKAction.rotate(toAngle: 0, duration: 0.22); back.timingMode = .easeInEaseOut
+        strikeButton.run(.sequence([turnIn, settle, .wait(forDuration: 0.05), back]))
+        Sound.shared.play(.heavy, volume: 0.9)
+        // A lesson that was on screen for this move counts as seen.
+        if let l = lesson { lessonDone(l) }
+        lessonDone(.strike)
         busy = true
         refreshControls()
         let before = battle
@@ -457,17 +854,73 @@ final class BattleScene: SKScene {
         for (cell, e) in r.perCell where e.damage + e.aoe > 0 {
             let tags = Catalog.symbol(reel.at(cell).defID).tags
             let v = e.damage + e.aoe
-            if tags.contains(.fire) || tags.contains(.explosive) { score["vfx_fire_explosion", default: 0] += v }
+            if tags.contains(.explosive) { score["vfx_bomb_explosion", default: 0] += v }
+            else if tags.contains(.fire) { score["vfx_fire_explosion", default: 0] += v }
             else if tags.contains(.lightning) { score["vfx_lightning", default: 0] += v }
             else { score["vfx_slash", default: 0] += v }
         }
         return score.max { $0.value < $1.value }?.key ?? "vfx_slash"
     }
 
+    private var turnTotal = 0
+    private var streak = 0
+    private var totalLabel: SKLabelNode?
+
+    /// The turn's running damage total: counts up under the enemies and swells as it grows.
+    private func bumpTotal(_ amount: Int) {
+        turnTotal += amount
+        guard turnTotal > amount else { return }   // only from the second hit on
+        let l: SKLabelNode
+        if let t = totalLabel { l = t } else {
+            l = Theme.label("", size: 22 * u, font: Theme.title, color: Theme.gold, stroke: 4)
+            l.zPosition = 95
+            let xs = enemyViews.values.map { $0.position.x }
+            l.position = CGPoint(x: xs.isEmpty ? area.midX + area.width * 0.25 : (xs.min()! + xs.max()!) / 2, y: area.maxY - 112 * u)
+            addChild(l); totalLabel = l
+        }
+        l.removeAction(forKey: "fade"); l.alpha = 1
+        Theme.set(l, Loc.t("turn.total", turnTotal), size: 22 * u, font: Theme.title, color: Theme.gold)
+        let s = min(1.6, 1 + CGFloat(turnTotal) / 400)
+        l.run(.sequence([.scale(to: s * 1.2, duration: 0.06), .scale(to: s, duration: 0.1)]))
+        Sound.shared.play(.coin, volume: 0.25, pitch: Float(min(1.6, 1 + Double(turnTotal) / 500)))
+        l.run(.sequence([.wait(forDuration: 1.6), .fadeOut(withDuration: 0.4), .run { [weak self] in
+            self?.totalLabel?.removeFromParent(); self?.totalLabel = nil }]), withKey: "fade")
+    }
+
     private func play(result: SpinResult, before: Battle, after: Battle) {
         var steps: [SKAction] = []
         let reelNow = before.reel
         let mega = result.combos.count >= 3 || result.combos.contains { $0.multiplier >= 5 }
+        turnTotal = 0
+        // Streak: consecutive turns with at least one line. Shown from the 2nd turn on.
+        streak = result.combos.isEmpty ? 0 : streak + 1
+        // A dry Strike is never silent: an ember of Fate flies from the machine into the tube.
+        if result.combos.isEmpty {
+            run(.wait(forDuration: 0.35)) { [weak self] in
+                guard let self else { return }
+                let from = self.convert(self.reel.position, from: self.reel.parent ?? self)
+                let to = self.convert(CGPoint.zero, from: self.fateMask)
+                let ember = Art.sprite(Art.has("vfx_spark") ? "vfx_spark" : "fx_glow", side: 34 * self.u)
+                ember.blendMode = .add; ember.color = Theme.fate; ember.colorBlendFactor = 0.6
+                ember.position = from; ember.zPosition = 95
+                self.addChild(ember)
+                ember.run(.sequence([.group([.move(to: CGPoint(x: to.x, y: to.y + 40 * self.u), duration: 0.45), .scale(to: 0.6, duration: 0.45)]),
+                                     .fadeOut(withDuration: 0.15), .removeFromParent()]))
+                FX.shout(Loc.t("dry.fate", Battle.dryFate), in: self, at: CGPoint(x: from.x, y: from.y + self.reel.frameSize.height * 0.55),
+                         size: 20 * self.u, color: Theme.fate, hold: 0.3, maxWidth: self.area.width * 0.4)
+                Sound.shared.play(.tick, volume: 0.7)
+            }
+        }
+        if streak >= 2 {
+            let n = streak
+            run(.wait(forDuration: 0.25)) { [weak self] in
+                guard let self else { return }
+                FX.shout(Loc.t("streak", n), in: self, at: CGPoint(x: self.area.midX, y: self.area.maxY - 74 * self.u),
+                         size: min(30, 18 + CGFloat(n) * 2) * self.u, color: n >= 4 ? Theme.gold : Theme.cream, hold: 0.35,
+                         maxWidth: self.area.width * 0.4)
+                if n >= 4 { Sound.shared.play(.fateFull, volume: 0.5) }
+            }
+        }
 
         // 1. Combos light up one after another.
         for (i, combo) in result.combos.enumerated() {
@@ -482,8 +935,14 @@ final class BattleScene: SKScene {
                     }]))
                 }
                 let mid = combo.cells.map { self.reel.center($0) }.reduce(CGPoint.zero, +) / CGFloat(combo.cells.count)
+                if let a = combo.cells.first, let b = combo.cells.last, combo.cells.count > 1 {
+                    let pa = self.reel.center(a), pb = self.reel.center(b)
+                    let d = hypot(pb.x - pa.x, pb.y - pa.y)
+                    FX.flipbook("vfx_combo_line", in: self.reel, at: mid, width: d + self.reel.cw * 1.2, z: 46, frameTime: 0.06,
+                                rotation: atan2(pb.y - pa.y, pb.x - pa.x))
+                }
                 let mult = combo.multiplier.truncatingRemainder(dividingBy: 1) == 0 ? "\(Int(combo.multiplier))" : String(format: "%.1f", combo.multiplier)
-                FX.number("x\(mult)", in: self.reel, at: mid, size: (30 + CGFloat(combo.cells.count) * 5) * self.u, color: Theme.gold, z: 50, rise: 30)
+                FX.number("×\(mult)", in: self.reel, at: mid, size: (30 + CGFloat(combo.cells.count) * 5) * self.u, color: Theme.gold, z: 50, rise: 30)
                 FX.shake(self.stage, strength: (2 + CGFloat(i) * 1.5) * self.u, duration: 0.2)
                 Haptics.hit(0.35 + 0.15 * CGFloat(i)); Sound.shared.play(.chime, volume: 0.85, pitch: Sound.step(i * 2))
             })
@@ -494,13 +953,14 @@ final class BattleScene: SKScene {
                 guard let self else { return }
                 let p = CGPoint(x: self.reel.position.x, y: self.reel.position.y)
                 if mega {
+                    FX.flipbook("vfx_mega_combo", in: self.stage, at: p, width: self.reel.frameSize.width * 1.1, z: 62, frameTime: 0.07)
                     FX.bloom("vfx_rays", in: self.stage, at: p, side: self.reel.frameSize.width * 1.5, z: 9, duration: 1.0, spin: 0.8)
                     FX.burst(in: self.stage, at: p, count: 26, radius: self.reel.frameSize.width * 0.6, size: 30 * self.u, z: 60)
                 }
-                FX.shout(mega ? Loc.t("mega") : "\(Loc.t("combo")) x\(result.combos.count)", in: self.hud, at: CGPoint(x: p.x, y: p.y + self.reel.ch * 0.2),
-                         size: (mega ? 50 : 40) * self.u, color: mega ? Theme.fate : Theme.gold, hold: 0.35, maxWidth: self.reel.frameSize.width * 0.95)
+                FX.shout(mega ? Loc.t("mega") : "\(Loc.t("combo")) ×\(result.combos.count)", in: self.hud, at: CGPoint(x: p.x, y: p.y + self.reel.ch * 0.2),
+                         size: (mega ? 50 : 40) * self.u, color: mega ? Theme.fate : Theme.gold, hold: 0.35, maxWidth: self.reel.frameSize.width * 0.8, banner: "combo_banner")
                 FX.shake(self.stage, strength: (mega ? 9 : 5) * self.u, duration: 0.35)
-                Haptics.hit(mega ? 1 : 0.6); Sound.shared.play(mega ? .fanfare : .sparkle)
+                Haptics.hit(mega ? 1 : 0.6); Sound.shared.play(mega ? .mega : .sparkle); if mega { Sound.shared.duck(for: 1.8) }
             })
             steps.append(.wait(forDuration: mega ? 0.75 : 0.5))
         }
@@ -508,6 +968,7 @@ final class BattleScene: SKScene {
             steps.append(.run { [weak self] in
                 guard let self else { return }
                 FX.shout(Loc.t("set"), in: self.hud, at: self.reel.position, size: 40 * self.u, color: Theme.fate, hold: 0.3, maxWidth: self.reel.frameSize.width)
+                Sound.shared.play(.sparkle, volume: 0.8)
             })
             steps.append(.wait(forDuration: 0.45))
         }
@@ -560,13 +1021,13 @@ final class BattleScene: SKScene {
                     guard let self else { return }
                     if block > 0 {
                         self.shownBlock += block; self.hero.guardUp()
-                        Sound.shared.play(.card, volume: 0.7)
+                        Sound.shared.play(.shield, volume: 0.8)
                         FX.number("+\(block)", in: self.stage, at: self.heroHead, size: 24 * self.u, color: Theme.block)
-                        FX.bloom("status_block", in: self.stage, at: self.heroChest, side: self.hero.height * 0.8, z: 26, duration: 0.5, peak: 0.6)
+                        FX.flipbook("vfx_shield", in: self.stage, at: self.heroChest, width: self.hero.height * 1.5, z: 26, frameTime: 0.07)
                     }
                     if heal > 0 {
                         self.shownHP += heal
-                        Sound.shared.play(.sparkle, volume: 0.6, pitch: 1.2)
+                        Sound.shared.play(.heal, volume: 0.8)
                         FX.flipbook("vfx_heal", in: self.stage, at: self.heroChest, width: self.hero.height * 1.6, z: 26)
                         FX.number("+\(heal)", in: self.stage, at: self.heroHead + CGPoint(x: 20 * self.u, y: 0), size: 24 * self.u, color: Theme.heal, delay: 0.1)
                     }
@@ -581,10 +1042,13 @@ final class BattleScene: SKScene {
                             self.shownGold += add
                             self.refreshHUD(animated: false)
                             self.goldIcon.run(.sequence([.scale(to: 1.3, duration: 0.05), .scale(to: 1, duration: 0.08)]))
-                            Haptics.tick(); Sound.shared.play(.coin, volume: 0.6)
+                            Haptics.tick(); Sound.shared.play(.coins, volume: 0.6)
                         }
                     }
-                    if fate > 0 { self.shownFate = min(Battle.fateMax, self.shownFate + fate) }
+                    if fate > 0 {
+                        self.shownFate = min(Battle.fateMax, self.shownFate + fate)
+                        FX.flipbook("vfx_luck", in: self.hud, at: self.fateFrame.position, width: self.fateFrame.size.height * 0.9, z: 30, frameTime: 0.06)
+                    }
                     self.refreshHUD(animated: true)
                 })
                 steps.append(.wait(forDuration: block + heal + gold > 0 ? 0.3 : 0.05))
@@ -597,17 +1061,20 @@ final class BattleScene: SKScene {
                         let p = v.hitPoint
                         if aoe { FX.flipbook("vfx_fire_explosion", in: self.stage, at: p, width: v.height * 1.7, z: 60) }
                         else { FX.flipbook(vfx, in: self.stage, at: p, width: v.height * (vfx == "vfx_lightning" ? 1.9 : 1.6), z: 60) }
+                        FX.flipbook("vfx_hit_spark", in: self.stage, at: p + CGPoint(x: -v.height * 0.12, y: 0), width: v.height * 0.9, z: 61, frameTime: 0.045)
                         v.takeHit(amount)
+                        self.bumpTotal(amount)
                         let size = min(64, 22 + CGFloat(amount) * 0.9) * self.u
-                        FX.number("\(amount)", in: self.stage, at: v.headPoint, size: size, color: Theme.damage, z: 85)
-                        if blocked > 0 { FX.number(Loc.t("blocked", blocked), in: self.stage, at: v.headPoint + CGPoint(x: 0, y: 30 * self.u), size: 14 * self.u, color: Theme.block, z: 85, delay: 0.1) }
+                        // The number pops beside the body, on the hero's side, and rises clear of the HP bar.
+                        let numAt = CGPoint(x: p.x - v.height * 0.42, y: p.y)
+                        FX.number("\(amount)", in: self.stage, at: numAt, size: size, color: Theme.damage, z: 85, rise: 34)
+                        if blocked > 0 { FX.number(Loc.t("blocked", blocked), in: self.stage, at: numAt + CGPoint(x: 0, y: -size * 0.9), size: 14 * self.u, color: Theme.block, z: 85, delay: 0.1) }
                         FX.burst(in: self.stage, at: p, count: min(14, 4 + amount / 3), radius: v.height * 0.5, size: 22 * self.u, z: 62)
                         FX.shake(self.stage, strength: min(14, 2 + CGFloat(amount) * 0.25) * self.u)
-                        Haptics.hit(min(1, 0.3 + CGFloat(amount) / 40)); Sound.shared.play(amount >= 20 ? .heavy : .hit, pitch: amount >= 20 ? 0.9 : 1.05)
+                        Haptics.hit(min(1, 0.3 + CGFloat(amount) / 40)); Sound.shared.play(Sfx.hit(heavy: amount >= 20), pitch: amount >= 20 ? 0.95 : 1.05)
                         if bigHit && first {
                             // Hit-stop: freeze a heartbeat so the big number lands.
-                            self.stage.isPaused = true
-                            DispatchQueue.main.asyncAfter(deadline: .now() + 0.07) { self.stage.isPaused = false }
+                            self.hitStop(min(0.16, 0.05 + Double(amount) / 600))
                             FX.bloom("vfx_rays", in: self.stage, at: p, side: v.height * 2.6, z: 58, duration: 0.6, spin: 0.6)
                         }
                     }
@@ -621,6 +1088,7 @@ final class BattleScene: SKScene {
                     if burn > 0 { FX.flipbook("vfx_fire_explosion", in: self.stage, at: v.hitPoint, width: v.height, z: 60); FX.number("+\(burn)", in: self.stage, at: v.headPoint + CGPoint(x: 18 * self.u, y: -10 * self.u), size: 16 * self.u, color: Theme.burn) }
                     if weaken > 0 { FX.number("-\(weaken)", in: self.stage, at: v.headPoint, size: 16 * self.u, color: Theme.cream) }
                     if let s = self.battle.enemies.first(where: { $0.id == id }) { v.update(s, animated: false) }
+                    Sound.shared.play(burn > 0 ? .hitMed : .hex, volume: 0.55, pitch: poison > 0 ? 1.2 : 1)
                 })
                 steps.append(.wait(forDuration: 0.15))
             case .allyAct(let ally, let twice):
@@ -632,6 +1100,7 @@ final class BattleScene: SKScene {
                     self.stage.addChild(s)
                     s.run(.sequence([.group([.fadeIn(withDuration: 0.1), .moveBy(x: 30 * self.u, y: 0, duration: 0.15)]),
                                      .wait(forDuration: 0.35), .fadeOut(withDuration: 0.2), .removeFromParent()]))
+                    Sound.shared.play(.slash, volume: 0.7, pitch: 1.15)
                     if twice { FX.shout("x2", in: self.hud, at: s.position + CGPoint(x: 0, y: s.size.height * 0.6), size: 26 * self.u, hold: 0.2, maxWidth: 200) }
                 })
                 steps.append(.wait(forDuration: 0.25))
@@ -646,7 +1115,7 @@ final class BattleScene: SKScene {
                     self.stage.addChild(s)
                     s.run(.sequence([.scale(to: 1.1, duration: 0.25), .scale(to: 1, duration: 0.1), .wait(forDuration: 0.6),
                                      .group([.fadeOut(withDuration: 0.25), .scale(to: 0.5, duration: 0.25)]), .removeFromParent()]))
-                    Sound.shared.play(.fanfare, volume: 0.9)
+                    Sound.shared.play(.evolve)
                     FX.shout(Loc.t("evolved"), in: self.hud, at: p + CGPoint(x: 0, y: self.reel.cw * 1.1), size: 34 * self.u, color: Theme.gold, hold: 0.6, maxWidth: self.reel.frameSize.width)
                     Haptics.hit(0.9)
                 })
@@ -656,6 +1125,7 @@ final class BattleScene: SKScene {
                 steps.append(.run { [weak self] in
                     guard let self, let v = self.enemyViews[id] else { return }
                     v.takeHit(amount)
+                    Sound.shared.play(.hitMed2, volume: 0.45, pitch: isBurn ? 0.9 : 1.25)
                     FX.number("\(amount)", in: self.stage, at: v.headPoint, size: 22 * self.u, color: isBurn ? Theme.burn : Theme.poison)
                 })
                 steps.append(.wait(forDuration: 0.3))
@@ -663,17 +1133,35 @@ final class BattleScene: SKScene {
                 steps.append(.run { [weak self] in
                     guard let self, let v = self.enemyViews[id] else { return }
                     v.die(in: self.stage)
-                    Sound.shared.play(.crumble)
-                    FX.shake(self.stage, strength: 7 * self.u)
-                    Haptics.hit(0.9)
+                    let boss = self.battle.enemies.first(where: { $0.id == id })?.def.tier == .boss
+                    if boss {
+                        // A boss falls with its own stinger: the music steps back, a heavy blow, the mega chord.
+                        Sound.shared.duck(for: 2.6)
+                        self.hitStop(0.22)
+                        Sound.shared.play(.hitHeavy); Sound.shared.play(.mega); Sound.shared.play(.crumble)
+                        FX.shake(self.stage, strength: 14 * self.u)
+                        Haptics.hit(1)
+                    } else {
+                        self.hitStop(0.06)
+                        Sound.shared.play(.enemyDie); Sound.shared.play(.crumble, volume: 0.6)
+                        FX.shake(self.stage, strength: 7 * self.u)
+                        Haptics.hit(0.9)
+                    }
                 })
                 steps.append(.wait(forDuration: 0.4))
             case .overkill:
                 steps.append(.run { [weak self] in
                     guard let self else { return }
-                    FX.shout(Loc.t("overkill"), in: self.hud, at: CGPoint(x: self.size.width * 0.72, y: self.size.height * 0.6), size: 34 * self.u, color: Theme.damage, hold: 0.4, maxWidth: self.area.width * 0.4)
+                    let p = CGPoint(x: self.size.width * 0.72, y: self.size.height * 0.6)
+                    // Overkill is a payoff: banner, rays, a shower of sparks and a heavy beat.
+                    FX.bloom("vfx_rays", in: self.hud, at: p, side: 300 * self.u, z: 9, duration: 0.9, spin: 1.0, peak: 0.8)
+                    FX.shout(Loc.t("overkill"), in: self.hud, at: p, size: 40 * self.u, color: Theme.damage, hold: 0.5, maxWidth: self.area.width * 0.45, banner: "combo_banner")
+                    FX.burst(in: self.hud, at: p, count: 22, radius: 160 * self.u, size: 26 * self.u, z: 12)
+                    FX.shake(self.stage, strength: 7 * self.u, duration: 0.3)
+                    self.hitStop(0.12)
+                    Haptics.hit(1); Sound.shared.play(.hitHeavy2, pitch: 0.85); Sound.shared.play(.stone, volume: 0.7, pitch: 0.8)
                 })
-                steps.append(.wait(forDuration: 0.3))
+                steps.append(.wait(forDuration: 0.5))
             case .enemyAttack(let id, let amount, let blocked):
                 steps.append(.run { [weak self] in
                     guard let self, let v = self.enemyViews[id] else { return }
@@ -685,11 +1173,18 @@ final class BattleScene: SKScene {
                             FX.flipbook("vfx_slash", in: self.stage, at: self.heroChest, width: self.hero.height * 1.4, z: 60, rotation: .pi)
                             FX.number("-\(amount)", in: self.stage, at: self.heroHead, size: min(56, 24 + CGFloat(amount)) * self.u, color: Theme.damage)
                             FX.shake(self.stage, strength: min(12, 3 + CGFloat(amount) * 0.3) * self.u)
-                            Haptics.hit(0.7); Sound.shared.play(.hit, pitch: 0.8)
+                            Haptics.hit(min(1, 0.4 + CGFloat(amount) / 25)); Sound.shared.play(.slash, volume: 0.8); Sound.shared.play(Sfx.hit(heavy: amount >= 10), pitch: 0.85)
                         } else {
-                            self.hero.guardUp()
+                            self.hero.guardUp(); Sound.shared.play(.block, volume: 0.8)
                         }
-                        if blocked > 0 { FX.number(Loc.t("blocked", blocked), in: self.stage, at: self.heroHead + CGPoint(x: 0, y: 28 * self.u), size: 15 * self.u, color: Theme.block, delay: 0.08) }
+                        if blocked > 0 {
+                            // Several attackers in one turn: each "Blocked" sits lower than the last, never under the top bar.
+                            let dy = 28 * self.u - CGFloat(self.blockedStack) * 20 * self.u
+                            self.blockedStack += 1
+                            self.run(.wait(forDuration: 0.9)) { [weak self] in self?.blockedStack = max(0, (self?.blockedStack ?? 1) - 1) }
+                            FX.number(Loc.t("blocked", blocked), in: self.stage, at: self.heroHead + CGPoint(x: 0, y: dy), size: 15 * self.u, color: Theme.block, delay: 0.08,
+                                      maxY: self.stage.convert(CGPoint(x: 0, y: self.area.maxY - 50 * self.u), from: self).y)
+                        }
                         self.refreshHUD(animated: true)
                     }
                 })
@@ -697,7 +1192,8 @@ final class BattleScene: SKScene {
             case .enemyBlock(let id, let amount):
                 steps.append(.run { [weak self] in
                     guard let self, let v = self.enemyViews[id] else { return }
-                    FX.bloom("status_block", in: self.stage, at: v.hitPoint, side: v.height * 0.7, z: 40, duration: 0.5, peak: 0.7)
+                    FX.flipbook("vfx_shield", in: self.stage, at: v.hitPoint, width: v.height * 1.3, z: 40, frameTime: 0.07)
+                    Sound.shared.play(.shield, volume: 0.6, pitch: 0.9)
                     FX.number("+\(amount)", in: self.stage, at: v.headPoint, size: 20 * self.u, color: Theme.block)
                 })
                 steps.append(.wait(forDuration: 0.35))
@@ -706,12 +1202,13 @@ final class BattleScene: SKScene {
                     guard let self, let v = self.enemyViews[id] else { return }
                     FX.bloom("status_strength", in: self.stage, at: v.hitPoint, side: v.height * 0.6, z: 40, duration: 0.5, peak: 0.7)
                     FX.number("+\(amount)", in: self.stage, at: v.headPoint, size: 20 * self.u, color: Theme.damage)
+                    Sound.shared.play(.heavy, volume: 0.5, pitch: 0.7)
                 })
                 steps.append(.wait(forDuration: 0.35))
             case .enemyHeal(let id, let amount):
                 steps.append(.run { [weak self] in
                     guard let self, let v = self.enemyViews[id] else { return }
-                    v.heal(amount)
+                    v.heal(amount); Sound.shared.play(.heal, volume: 0.6, pitch: 0.85)
                     FX.flipbook("vfx_heal", in: self.stage, at: v.hitPoint, width: v.height * 1.4, z: 40)
                     FX.number("+\(amount)", in: self.stage, at: v.headPoint, size: 20 * self.u, color: Theme.heal)
                 })
@@ -719,12 +1216,16 @@ final class BattleScene: SKScene {
             case .cursesAdded(let n):
                 steps.append(.run { [weak self] in
                     guard let self else { return }
+                    Sound.shared.play(.curse)
+                    FX.flipbook("vfx_curse", in: self.stage, at: self.heroChest, width: self.hero.height * 1.4, z: 27)
                     FX.shout(Loc.t("curses", n), in: self.hud, at: self.reel.position, size: 28 * self.u, color: Theme.fate, hold: 0.4, maxWidth: self.reel.frameSize.width)
                 })
                 steps.append(.wait(forDuration: 0.45))
             case .hexed:
                 steps.append(.run { [weak self] in
                     guard let self else { return }
+                    Sound.shared.play(.hex)
+                    FX.flipbook("vfx_curse", in: self.stage, at: self.reel.position, width: self.reel.frameSize.width * 0.5, z: 70)
                     FX.bloom("icon_hex", in: self.stage, at: self.reel.position, side: self.reel.ch * 2, z: 60, duration: 0.7, peak: 0.9)
                     FX.shout(Loc.t("hexed"), in: self.hud, at: self.reel.position, size: 30 * self.u, color: Theme.fate, hold: 0.35, maxWidth: self.reel.frameSize.width)
                 })
@@ -733,6 +1234,7 @@ final class BattleScene: SKScene {
                 steps.append(.run { [weak self] in
                     guard let self else { return }
                     self.shownFate = max(0, self.shownFate - n); self.refreshHUD(animated: true)
+                    Sound.shared.play(.curse, volume: 0.6, pitch: 1.2)
                     FX.number(Loc.t("drained", n), in: self.hud, at: self.fateFrame.position, size: 16 * self.u, color: Theme.fate)
                 })
                 steps.append(.wait(forDuration: 0.3))
@@ -743,8 +1245,11 @@ final class BattleScene: SKScene {
                 steps.append(.run { [weak self] in
                     guard let self, let v = self.enemyViews[id] else { return }
                     FX.flash(v.body, color: Theme.damage, duration: 0.6)
+                    self.hitStop(0.12)
+                    Sound.shared.play(.phase); Sound.shared.play(.bossEnter, volume: 0.7, pitch: 0.85)
                     FX.bloom("vfx_rays", in: self.stage, at: v.hitPoint, side: v.height * 2.4, z: 15, duration: 1.0, spin: -0.8, peak: 0.8)
                     FX.shout(Loc.t("phase2"), in: self.hud, at: CGPoint(x: self.size.width / 2, y: self.size.height * 0.62), size: 44 * self.u, color: Theme.damage, hold: 0.6, maxWidth: self.area.width * 0.8)
+                    self.bossSays("boss.\(v.def.id).phase2", over: v)
                     FX.shake(self.stage, strength: 10 * self.u, duration: 0.5)
                     Haptics.hit(1)
                 })
@@ -762,6 +1267,7 @@ final class BattleScene: SKScene {
 
     private func settle(after: Battle) {
         let b = battle
+        Store.saveRun(Director.shared.run)   // every turn is saved: quitting mid-fight resumes this exact turn
         shownHP = b.hp; shownBlock = b.block; shownFate = b.fate
         shownGold = Director.shared.run.gold + b.goldGained
         for e in b.enemies {
@@ -775,8 +1281,7 @@ final class BattleScene: SKScene {
         case .lost: end(won: false)
         case .player:
             reel.setHeld([], animated: true)
-            Sound.shared.play(.spin, volume: 0.7)
-            reel.spin(columns: Array(0..<b.reel.cols), to: b.reel, fillers: fillers()) { [weak self] in
+            reel.spin(columns: Array(0..<b.reel.cols), to: b.reel, fillers: fillers(), tease: worthTease(b.preview)) { [weak self] in
                 guard let self else { return }
                 self.busy = false
                 self.reel.setSilenced(self.battle.preview.silenced)
@@ -787,6 +1292,145 @@ final class BattleScene: SKScene {
         }
     }
 
+    // MARK: Boss voice
+
+    /// A boss line in a scroll over its head (entrance, phase 2, death). Missing keys show nothing.
+    private func bossSays(_ key: String, over v: EnemyView) {
+        let line = Loc.t(key)
+        guard line != key else { return }
+        let box = SKNode()
+        let text = Theme.paragraph("“" + line + "”", size: 15 * u, font: Theme.title, color: Theme.gold, stroke: 3, width: 250 * u, maxLines: 3)
+        let n = CGFloat(max(1, text.children.count))
+        let bg = Art.has("tooltip_scroll") ? Art.sprite("tooltip_scroll", width: 290 * u) : SKSpriteNode(color: UIColor(white: 0, alpha: 0.7), size: CGSize(width: 290 * u, height: 60 * u))
+        bg.size.height = max(bg.size.height, (n * 18 + 26) * u)
+        box.addChild(bg)
+        text.position = CGPoint(x: 0, y: (n - 1) * 9 * u); text.zPosition = 1
+        box.addChild(text)
+        // Beside the boss on the hero's side, never over its body, face or HP bar.
+        // Between the two fighters at the boss's chest height: clear of the boss's HP bar above its head
+        // and of the hero, whose sprite sits at the far left.
+        let heroRight = hero.position.x + hero.height * 0.3
+        let bossLeft = v.position.x - v.height * 0.4
+        let cx = min(max((heroRight + bossLeft) / 2, area.minX + 150 * u), area.maxX - 150 * u)
+        box.position = CGPoint(x: cx, y: min(v.position.y + v.height * 0.25, area.maxY - 80 * u - bg.size.height / 2))
+        box.zPosition = 96
+        box.alpha = 0; box.setScale(0.9)
+        stage.addChild(box)
+        box.run(.sequence([.group([.fadeIn(withDuration: 0.2), .scale(to: 1, duration: 0.2)]), .wait(forDuration: 2.8), .fadeOut(withDuration: 0.4), .removeFromParent()]))
+    }
+
+    /// Big outcomes earn a slow, glowing last reel: two or more lines, a line of 4+, or a set bonus.
+    private func worthTease(_ p: SpinResult) -> Bool {
+        p.combos.count >= 2 || p.combos.contains { $0.cells.count >= 4 } || !p.setsFired.isEmpty
+    }
+
+    private func announceBoss() {
+        guard let e = battle.enemies.first(where: { $0.def.tier == .boss }), let v = enemyViews[e.id] else { return }
+        entrance = true; refreshControls()
+        run(.wait(forDuration: 4.6)) { [weak self] in
+            guard let self else { return }
+            self.entrance = false; self.refreshControls(); self.showLesson(self.pickLesson())
+        }
+        // A two-second entrance: the room darkens around the boss, the music steps back, a heavy blow lands.
+        let dim = SKSpriteNode(color: .black, size: CGSize(width: size.width * 1.2, height: size.height * 1.2))
+        dim.position = CGPoint(x: size.width / 2, y: size.height / 2)
+        dim.zPosition = v.zPosition - 0.5; dim.alpha = 0
+        stage.addChild(dim)
+        dim.run(.sequence([.fadeAlpha(to: 0.55, duration: 0.25), .wait(forDuration: 1.6), .fadeOut(withDuration: 0.4), .removeFromParent()]))
+        FX.bloom("vfx_rays", in: stage, at: v.hitPoint, side: v.height * 2.2, z: v.zPosition - 0.2, duration: 2.0, spin: 0.5, peak: 0.8)
+        FX.shake(stage, strength: 8 * u, duration: 0.5)
+        Sound.shared.duck(for: 2.2)
+        Haptics.hit(1); Sound.shared.play(.bossEnter); Sound.shared.play(.hitHeavy, volume: 0.8, pitch: 0.8)
+        let name = Loc.t("enemy.\(e.def.id)")
+        FX.shout(name == "enemy.\(e.def.id)" ? Loc.t("boss") : name, in: hud, at: CGPoint(x: size.width / 2, y: size.height * 0.62),
+                 size: 40 * u, color: Theme.damage, hold: 1.5, maxWidth: area.width * 0.8, banner: "combo_banner")
+        run(.wait(forDuration: 1.9)) { [weak self] in self?.bossSays("boss.\(e.def.id).enter", over: v) }
+    }
+
+    // MARK: Pause
+
+    private func buildPauseButton(y: CGFloat) {
+        let side = 40 * u
+        let b = ButtonNode(art: Art.has("btn_round") ? "btn_round" : "btn_secondary", size: CGSize(width: side, height: side))
+        let bars = SKNode()
+        for dx in [-5.0, 5.0] {
+            let r = SKSpriteNode(color: Theme.cream, size: CGSize(width: 4 * u, height: 15 * u))
+            r.position = CGPoint(x: CGFloat(dx) * u, y: 0); bars.addChild(r)
+        }
+        bars.zPosition = 1
+        b.addChild(bars)
+        b.position = CGPoint(x: area.minX + side / 2 + 2 * u, y: y)
+        b.zPosition = 45
+        b.action = { [weak self] in self?.openPause() }
+        hud.addChild(b)
+        pauseButton = b
+    }
+
+    private func openPause() {
+        guard pauseLayer == nil, canAct else { return }
+        let layer = SKNode()
+        layer.zPosition = 300
+        let dim = SKSpriteNode(color: UIColor(white: 0, alpha: 0.65), size: size)
+        dim.position = CGPoint(x: size.width / 2, y: size.height / 2)
+        layer.addChild(dim)
+        let panel = Art.has("panel_dialog") ? Art.sprite("panel_dialog", height: min(area.height * 0.8, 320 * u)) : SKSpriteNode(color: Theme.ink, size: CGSize(width: 360 * u, height: 300 * u))
+        panel.position = dim.position
+        layer.addChild(panel)
+        let title = Theme.label(Loc.t("pause.title"), size: 28 * u, font: Theme.title, color: Theme.gold)
+        title.position = CGPoint(x: dim.position.x, y: dim.position.y + panel.size.height * 0.3)
+        layer.addChild(title)
+        let items: [(String, () -> Void)] = [
+            ("pause.resume", { [weak self] in self?.closePause() }),
+            ("settings.title", { [weak self] in
+                self?.closePause()
+                let s = SettingsScene(); s.back = { Director.shared.route() }
+                Director.shared.present(s)
+            }),
+            ("pause.abandon", { [weak self] in self?.confirmAbandon() }),
+        ]
+        var btns: [ButtonNode] = []
+        for (i, it) in items.enumerated() {
+            let b = ButtonNode(art: i == 0 ? "btn_primary" : "btn_secondary", size: CGSize(width: min(220 * u, panel.size.width * 0.62), height: 44 * u))
+            b.setCaption(Loc.t(it.0), size: 17 * u)
+            b.position = CGPoint(x: dim.position.x, y: dim.position.y + panel.size.height * 0.1 - CGFloat(i) * 54 * u)
+            b.action = it.1
+            layer.addChild(b)
+            btns.append(b)
+        }
+        addChild(layer)
+        pauseLayer = layer
+        pauseButtons = btns
+        stage.isPaused = true
+    }
+
+    private var pauseButtons: [ButtonNode] = []
+
+    private func closePause() {
+        pauseLayer?.removeFromParent(); pauseLayer = nil; pauseButtons = []
+        stage.isPaused = false
+    }
+
+    private func confirmAbandon() {
+        guard let layer = pauseLayer else { return }
+        layer.children.filter { $0 is ButtonNode }.forEach { $0.removeFromParent() }
+        let q = Theme.paragraph(Loc.t("pause.abandon_q"), size: 16 * u, font: Theme.title, color: Theme.cream, width: 300 * u, maxLines: 3)
+        q.position = CGPoint(x: size.width / 2, y: size.height / 2 + 26 * u)
+        layer.addChild(q)
+        var btns: [ButtonNode] = []
+        for (i, key) in ["confirm.yes", "confirm.no"].enumerated() {
+            let b = ButtonNode(art: i == 0 ? "btn_secondary" : "btn_primary", size: CGSize(width: 130 * u, height: 44 * u))
+            b.setCaption(Loc.t(key), size: 17 * u)
+            b.position = CGPoint(x: size.width / 2 + (i == 0 ? -75 : 75) * u, y: size.height / 2 - 50 * u)
+            b.action = i == 0 ? { [weak self] in
+                self?.closePause()
+                Director.shared.abandonRun()
+            } : { [weak self] in self?.closePause(); self?.openPause() }
+            layer.addChild(b)
+            btns.append(b)
+        }
+        pauseButtons = btns
+    }
+
     // MARK: End of battle
 
     private func end(won: Bool) {
@@ -794,15 +1438,26 @@ final class BattleScene: SKScene {
         busy = false
         refreshControls()
         let center = CGPoint(x: size.width / 2, y: size.height * 0.55)
+        if won, let boss = enemyViews.values.first(where: { $0.def.tier == .boss }) {
+            bossSays("boss.\(boss.def.id).death", over: boss)
+        }
         if won {
             hero.pose("victory", fade: 0.15)
             FX.bloom("vfx_rays", in: hud, at: center, side: area.width * 0.9, z: 10, duration: 2.2, spin: 1.2, peak: 0.85)
             FX.burst(in: hud, at: center, count: 40, radius: area.width * 0.45, size: 34 * u, z: 12)
-            Haptics.hit(1); Sound.shared.play(.win)
+            Haptics.hit(1); Sound.shared.play(.victory); Sound.shared.play(.win, volume: 0.6)
+            // A fallen boss earns the full fanfare and a second wave of light a beat later.
+            if enemyViews.values.contains(where: { $0.def.tier == .boss }) {
+                run(.wait(forDuration: 0.6)) { [weak self] in
+                    guard let self else { return }
+                    Sound.shared.play(.fanfare); Haptics.hit(0.8)
+                    FX.burst(in: self.hud, at: center, count: 50, radius: self.area.width * 0.55, size: 28 * self.u, z: 12, color: Theme.gold)
+                }
+            }
         } else {
             hero.pose("hurt", fade: 0.2)
             hero.run(.fadeAlpha(to: 0.5, duration: 0.6))
-            Sound.shared.play(.fail)
+            Sound.shared.play(.defeat)
         }
         let banner = Art.sprite(won ? "banner_victory" : "banner_defeat", width: min(area.width * 0.6, 460 * u))
         banner.position = center + CGPoint(x: 0, y: area.height * 0.4)
@@ -839,11 +1494,11 @@ final class BattleScene: SKScene {
     override func touchesMoved(_ touches: Set<UITouch>, with event: UIEvent?) {}
 
     // A tap anywhere after the banner continues.
-    override func update(_ currentTime: TimeInterval) {}
 
     func continueAfterEnd() {
         guard readyToLeave else { return }
         readyToLeave = false
+        if battle.phase == .won && battle.enemies.contains(where: { $0.def.tier == .boss }) { Director.shared.askForRatingAfterBossWin() }
         Director.shared.battleEnded()
     }
 

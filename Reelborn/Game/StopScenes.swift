@@ -19,7 +19,8 @@ final class RestScene: MenuScene {
         let n = ally == nil ? 2 : 3
         let f = cardFrames(n, in: area, u: u)
         let heal = run.restHealAmount
-        optionCard(icon: "icon_heal", title: Loc.t("rest.heal"), detail: Loc.t("rest.heal.d", heal), frame: f[0]) { [weak self] in
+        optionCard(icon: "icon_heal", title: Loc.t("rest.heal"), detail: Loc.t("rest.heal.d", heal), frame: f[0],
+                   enabled: run.hp < run.maxHP) { [weak self] in
             guard let self else { return }
             Director.shared.run.rest(heal: true)
             self.finish(at: CGPoint(x: f[0].midX, y: f[0].midY), text: "+\(heal)", color: Theme.heal)
@@ -39,7 +40,8 @@ final class RestScene: MenuScene {
                 self?.finish(at: CGPoint(x: f[2].midX, y: f[2].midY), text: "LV \(min(3, al.level + 1))")
             }
         }
-        if Director.shared.shot != nil { run(.wait(forDuration: 1.8)) { [weak self] in self?.buttons.first?.action?() } }
+        leaveButton { Director.shared.run.leaveNode(); Director.shared.route() }
+        if Director.shared.shot != nil { run(.wait(forDuration: 1.8)) { [weak self] in self?.buttons.first(where: { $0.isEnabled })?.action?() } }
     }
 }
 
@@ -48,7 +50,7 @@ final class ForgeScene: MenuScene {
     override var titleKey: String { "forge.title" }
 
     override func build() {
-        let f = cardFrames(3, in: area, u: u)
+        let f = cardFrames(4, in: area, u: u)
         let canUp = run.bag.contains { $0.level < 2 && !$0.temporary && !Catalog.symbol($0.defID).isCurse }
         optionCard(icon: "icon_upgrade", title: Loc.t("forge.upgrade"), detail: Loc.t("rest.upgrade.d"), frame: f[0], enabled: canUp) { [weak self] in
             self?.pickSymbol(prompt: Loc.t("pick.upgrade"), filter: { $0.level < 2 && !Catalog.symbol($0.defID).isCurse }) { id in
@@ -59,16 +61,25 @@ final class ForgeScene: MenuScene {
         }
         let c = run.cols, r = run.rows
         optionCard(icon: "icon_add_column", title: Loc.t("forge.column"),
-                   detail: run.canExpandColumns ? Loc.t("forge.column.d", c, c + 1) : Loc.t("forge.max"),
+                   detail: run.canExpandColumns ? Loc.t("forge.column.d", c, c + 1) + " " + Loc.t("forge.cost", RunState.growCost) : Loc.t("forge.max"),
                    frame: f[1], enabled: run.canExpandColumns) { [weak self] in
             Director.shared.run.forge(addColumn: true)
             self?.finish(at: CGPoint(x: f[1].midX, y: f[1].midY), text: "\(c + 1) × \(r)")
         }
         optionCard(icon: "icon_add_row", title: Loc.t("forge.row"),
-                   detail: run.canExpandRows ? Loc.t("forge.row.d", r, r + 1) : Loc.t("forge.max"),
+                   detail: run.canExpandRows ? Loc.t("forge.row.d", r, r + 1) + " " + Loc.t("forge.cost", RunState.growCost) : Loc.t("forge.max"),
                    frame: f[2], enabled: run.canExpandRows) { [weak self] in
             Director.shared.run.forge(addRow: true)
             self?.finish(at: CGPoint(x: f[2].midX, y: f[2].midY), text: "\(c) × \(r + 1)")
+        }
+        optionCard(icon: Art.has("icon_reforge") ? "icon_reforge" : "icon_upgrade", title: Loc.t("forge.reforge"), detail: Loc.t("forge.reforge.d"),
+                   frame: f[3], enabled: run.canReforgeAny) { [weak self] in
+            self?.pickSymbol(prompt: Loc.t("pick.reforge"), filter: { [run = Director.shared.run] s in run.canReforge(s.id) }) { id in
+                guard let self, let id else { return }
+                Director.shared.run.forge(reforge: id)
+                Sound.shared.play(.evolve)
+                self.finish(at: CGPoint(x: f[3].midX, y: f[3].midY), text: Loc.t("forge.reforged"))
+            }
         }
         leaveButton { Director.shared.run.leaveNode(); Director.shared.route() }
         if Director.shared.shot != nil { run(.wait(forDuration: 1.8)) { [weak self] in self?.buttons[1].action?() } }
@@ -86,27 +97,43 @@ final class ShopScene: MenuScene {
         let n = max(1, items.count)
         let cols = min(n, n > 5 ? (n + 1) / 2 : n)
         let rows = Int(ceil(Double(n) / Double(cols)))
-        let top = area.maxY - 46 * u, bottom = area.minY + 50 * u
-        let gap = 12 * u
+        // Room above each row for the price tag, which sits on the card's top edge (never over the title).
+        let tagH = 26 * u
+        let top = area.maxY - 44 * u - tagH / 2, bottom = area.minY + 50 * u
+        let gap = 10 * u + tagH / 2
         let h = (top - bottom - CGFloat(rows - 1) * gap) / CGFloat(rows)
-        let w = min(h * 0.82, (area.width - CGFloat(cols - 1) * gap) / CGFloat(cols))
-        let rowW = CGFloat(cols) * w + CGFloat(cols - 1) * gap
+        // The panel art is landscape: cards may be wider than tall, which gives the text more room.
+        let w = min(h * 1.25, (area.width - CGFloat(cols - 1) * 10 * u) / CGFloat(cols))
+        let colGap = 10 * u
+        let rowW = CGFloat(cols) * w + CGFloat(cols - 1) * colGap
         for (i, it) in items.enumerated() {
-            let fr = CGRect(x: area.midX - rowW / 2 + CGFloat(i % cols) * (w + gap),
-                            y: top - CGFloat(i / cols + 1) * h - CGFloat(i / cols) * gap, width: w, height: h)
+            // A shorter row (arcana, allies, services) spreads its cards over the full row width,
+            // so their longer rules get wider cards and always fit.
+            let row = i / cols, inRow = min(cols, n - row * cols)
+            let rw = inRow < cols ? (rowW - CGFloat(inRow - 1) * colGap) / CGFloat(inRow) : w
+            let fr = CGRect(x: area.midX - rowW / 2 + CGFloat(i - row * cols) * (rw + colGap),
+                            y: top - CGFloat(row + 1) * h - CGFloat(row) * gap, width: rw, height: h)
             let (icon, title, detail) = describe(it.kind)
             let b = optionCard(icon: icon, title: title, detail: detail, frame: fr,
-                               enabled: !it.sold && run.gold >= it.price) { [weak self] in self?.buy(i) }
-            // Price tag.
+                               enabled: !it.sold && run.gold >= it.price && (it.kind != .remove || run.canRemoveSymbol)) { [weak self] in self?.buy(i) }
+            // Price tag: the gold plaque (its own coin on the left) straddling the top edge.
             let tag = SKNode(); tag.zPosition = 3
-            let coin = Art.sprite("vfx_coin", side: 18 * u); coin.position = CGPoint(x: -14 * u, y: 0)
-            tag.addChild(coin)
-            let p = Theme.label(it.sold ? Loc.t("shop.sold") : "\(it.price)", size: 15 * u,
-                                color: run.gold >= it.price || it.sold ? Theme.gold : Theme.damage)
-            p.horizontalAlignmentMode = .left; p.position = CGPoint(x: -3 * u, y: 0)
-            tag.addChild(p)
-            tag.position = CGPoint(x: 0, y: fr.height / 2 - 14 * u)
-            if it.sold { coin.isHidden = true; p.horizontalAlignmentMode = .center; p.position = .zero }
+            let price = Theme.label(it.sold ? Loc.t("shop.sold") : "\(it.price)", size: 15 * u,
+                                    color: run.gold >= it.price || it.sold ? Theme.gold : Theme.damage, stroke: 3)
+            price.verticalAlignmentMode = .center
+            if Art.has("plaque_gold") {
+                let plaque = Art.sprite("plaque_gold", height: tagH)
+                tag.addChild(plaque)
+                price.position = CGPoint(x: plaque.size.width * 0.1, y: 0)
+                Theme.fit(price, width: plaque.size.width * 0.6)
+            } else {
+                let coin = Art.sprite("vfx_coin", side: 18 * u); coin.position = CGPoint(x: -14 * u, y: 0)
+                tag.addChild(coin)
+                price.horizontalAlignmentMode = .left; price.position = CGPoint(x: -3 * u, y: 0)
+                if it.sold { coin.isHidden = true; price.horizontalAlignmentMode = .center; price.position = .zero }
+            }
+            tag.addChild(price)
+            tag.position = CGPoint(x: 0, y: fr.height / 2)
             b.addChild(tag)
             itemNodes.append(b)
         }
@@ -136,7 +163,7 @@ final class ShopScene: MenuScene {
         let item = run.shop[i]
         let at = itemNodes[safe: i]?.position ?? CGPoint(x: size.width / 2, y: size.height / 2)
         if case .remove = item.kind {
-            pickSymbol(prompt: Loc.t("pick.remove"), filter: { _ in true }) { [weak self] id in
+            pickSymbol(prompt: Loc.t("pick.remove"), filter: { [run] s in run.canRemove(s.id) }) { [weak self] id in
                 guard let self, let id else { return }
                 if Director.shared.run.buy(i, removing: id) { self.bought(at: at) }
             }
@@ -146,7 +173,7 @@ final class ShopScene: MenuScene {
     }
 
     private func bought(at p: CGPoint) {
-        Haptics.hit(0.5); Sound.shared.play(.coin)
+        Haptics.hit(0.5); Sound.shared.play(.coins)
         FX.coins(in: stage, from: CGPoint(x: area.maxX - 60 * u, y: area.maxY - 22 * u), to: p, count: 6, side: 18 * u, land: {})
         FX.burst(in: stage, at: p, count: 12, radius: 70 * u, size: 20 * u, z: 41)
         run(.wait(forDuration: 0.5)) { [weak self] in self?.layout() }
@@ -198,7 +225,7 @@ final class TreasureScene: MenuScene {
         stage.childNode(withName: "tip")?.removeFromParent()
         c.removeAllActions(); c.zRotation = 0
         c.texture = Art.tex("chest_open")
-        Haptics.hit(1); Sound.shared.play(.chest); Sound.shared.play(.fanfare, volume: 0.8)
+        Haptics.hit(1); Sound.shared.play(.open); Sound.shared.play(.coins); Sound.shared.play(.fanfare, volume: 0.8)
         FX.shake(stage, strength: 6 * u, duration: 0.3)
         FX.bloom("vfx_rays", in: stage, at: c.position, side: c.size.width * 2.4, z: 4, duration: 1.6, spin: 1.0, peak: 0.9)
         FX.burst(in: stage, at: c.position, count: 30, radius: 200 * u, size: 26 * u, z: 30)
@@ -208,7 +235,7 @@ final class TreasureScene: MenuScene {
         stage.addChild(goldText)
         goldText.run(.group([.scale(to: 1, duration: 0.3), .moveBy(x: arcana == nil ? 0 : -150 * u, y: 70 * u, duration: 0.4)]))
         if let a = arcana {
-            let card = Art.sprite(a.art, height: c.size.height * 0.95)
+            let card = Art.arcanaCard(a, height: c.size.height * 0.95)
             card.position = c.position; card.zPosition = 35; card.setScale(0.1)
             stage.addChild(card)
             card.run(.group([.scale(to: 1, duration: 0.45), .moveBy(x: 150 * u, y: 20 * u, duration: 0.45)]))
@@ -232,7 +259,11 @@ final class TreasureScene: MenuScene {
             b.caption.verticalAlignmentMode = .center
             b.position = CGPoint(x: self.area.midX, y: self.area.minY + 22 * self.u)
             b.zPosition = 50
-            b.action = { Director.shared.run.leaveNode(); Director.shared.route() }
+            b.action = { [weak self] in
+                guard let self, !self.locked else { return }
+                self.locked = true
+                Director.shared.run.leaveNode(); Director.shared.route()
+            }
             self.stage.addChild(b)
             self.buttons = [b]
             if Director.shared.shot != nil { b.action?() }

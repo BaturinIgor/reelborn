@@ -1,4 +1,5 @@
 import SpriteKit
+import StoreKit
 import ReelbornCore
 
 /// Owns the run and decides which scene is on screen.
@@ -8,6 +9,9 @@ final class Director {
     static let shared = Director()
     private(set) weak var view: SKView?
     var run: RunState!
+    /// True only for a run the player actually started or resumed (startRun / startDaily / resume).
+    /// The placeholder run made at launch (`newRun`) is never saved or offered as Continue.
+    private(set) var runStarted = false
 
     /// Launch arguments used by CI screenshots: -seed N, -hero knight, -shot NAME.
     let args = ProcessInfo.processInfo.arguments
@@ -37,8 +41,15 @@ final class Director {
         case "select": present(HeroSelectScene()); return
         case "stars": Store.profile.stardust = 120; present(ConstellationScene(hero: .knight)); return
         case "codex": present(CodexScene()); return
+        case "story": present(StoryScene(pages: StoryScene.intro + StoryScene.ending) { [weak self] in self?.present(HomeScene()) }); return
         case "settings": present(SettingsScene()); return
-        case "end": run.debugReward(.fight); finishRun(won: true); return
+        case "end":
+            // A believable finished run, so the screenshot shows the real count-up (not a fresh run's zeros).
+            run.debugReward(.fight)
+            run.act = 3
+            run.stats.kills = 41; run.stats.combos = 63; run.stats.biggestHit = 1108; run.stats.goldEarned = 612
+            run.stats.bossesWon = 3; run.stats.elitesWon = 3; run.stats.nodesVisited = 30; run.stats.battlesWon = 17
+            finishRun(won: true); return
         case "strike": break
         default:
             if shot == nil { present(HomeScene()); return }
@@ -49,23 +60,107 @@ final class Director {
     func startRun(hero: HeroID, omen: Int) {
         let seed = UInt64.random(in: 1...UInt64.max / 2)
         run = RunState(hero: hero, seed: seed, omen: omen, bonus: Store.profile.runBonus(for: hero))
+        runStarted = true
+        // Not a daily: a stale daily seed must not mark this run as one.
+        UserDefaults.standard.removeObject(forKey: "daily.seed")
+        // The new run replaces the saved one only now that a hero is chosen.
+        Store.saveRun(run)
+        actShown = 0
+        // The first time a hero is chosen, their origin page plays before the descent.
+        let key = "origin.seen.\(hero.rawValue)"
+        if shot == nil && !UserDefaults.standard.bool(forKey: key) {
+            present(StoryScene.heroOrigin(hero: hero) { [weak self] in
+                UserDefaults.standard.set(true, forKey: key)
+                self?.route()
+            })
+            return
+        }
         route()
+    }
+
+    /// Daily run: the same seed, hero and omen for every player today. The run remembers it is a daily
+    /// by its seed, so a resumed daily still records its score for the day.
+    /// Only the first attempt of a day is scored: later ones are played but not recorded.
+    func startDaily() {
+        let d = Self.today
+        let ud = UserDefaults.standard
+        let first = ud.string(forKey: "daily.attempt") != d.key && !Store.profile.dailyPlayed(d.key)
+        if first {
+            ud.set(d.key, forKey: "daily.attempt")
+            ud.set(String(d.seed), forKey: "daily.seed")
+            ud.set(d.key, forKey: "daily.key")
+        } else {
+            ud.removeObject(forKey: "daily.seed")
+        }
+        run = RunState(hero: d.hero(among: Store.profile.unlockedHeroes), seed: d.seed, omen: d.omen, bonus: d.bonus(from: Store.profile))
+        runStarted = true
+        actShown = 0
+        route()
+    }
+
+    /// Today's daily run (same for every player).
+    static var today: DailyRun {
+        let c = Calendar(identifier: .gregorian).dateComponents([.year, .month, .day], from: Date())
+        return DailyRun(year: c.year ?? 2026, month: c.month ?? 1, day: c.day ?? 1)
+    }
+
+    var dailyKey: String? { run.flatMap { dailyKey(for: $0) } }
+    func dailyKey(for r: RunState) -> String? {
+        let ud = UserDefaults.standard
+        guard ud.string(forKey: "daily.seed") == String(r.seed) else { return nil }
+        return ud.string(forKey: "daily.key")
     }
 
     func resume(_ r: RunState) {
         run = r
+        runStarted = true
         route()
     }
 
     /// Records the run in the profile and shows the summary.
-    func finishRun(won: Bool) {
+    /// `abandoned`: the player gave up (stardust still counts, but not as a played run).
+    func finishRun(won: Bool, abandoned: Bool = false) {
         if won { run.screen = .victory } else { run.screen = .defeat }
-        let summary = RunSummary(run: run)
-        let earned = Store.profile.record(summary, arcanaSeen: run.arcana)
+        let summary = RunSummary(run: run, daily: dailyKey)
+        let earned = Store.profile.record(summary, arcanaSeen: run.arcana, abandoned: abandoned)
         Store.saveProfile()
+        runStarted = false
         Store.saveRun(nil)
-        present(RunEndScene(summary: summary, earned: earned))
+        let end = RunEndScene(summary: summary, earned: earned)
+        // Beating the Weaver (act 3 boss) earns the ending pages first.
+        if won && run.act >= 3 && shot == nil {
+            let hero = run.hero
+            present(StoryScene(pages: StoryScene.ending) { [weak self] in
+                self?.present(StoryScene.heroEpilogue(hero: hero) { [weak self] in self?.present(end) })
+            })
+        }
+        else if !won && shot == nil { present(StoryScene.defeat { [weak self] in self?.present(end) }) }
+        else { present(end) }
     }
+
+    /// Asks for an App Store rating at a high point: right after the player beats a boss.
+    /// At most once per app version, never on the first boss of the first run, never in CI shots.
+    func askForRatingAfterBossWin() {
+        guard shot == nil else { return }
+        let ver = Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "1"
+        let d = UserDefaults.standard
+        d.set(d.integer(forKey: "bossWins") + 1, forKey: "bossWins")
+        guard d.integer(forKey: "bossWins") >= 2, d.string(forKey: "ratedVersion") != ver,
+              let scene = view?.window?.windowScene else { return }
+        d.set(ver, forKey: "ratedVersion")
+        DispatchQueue.main.asyncAfter(deadline: .now() + 1.2) {
+            AppStore.requestReview(in: scene)
+        }
+    }
+
+    /// Pause menu > Abandon run: counts as a defeat (stardust for what was reached), save cleared.
+    func abandonRun() {
+        guard run != nil, runStarted else { return }
+        finishRun(won: false, abandoned: true)
+    }
+
+    /// Act whose title card was last shown this session (a card plays once when an act's map first opens).
+    private var actShown = 0
 
     func newRun() {
         let hero = arg("hero").flatMap(HeroID.init(rawValue:)) ?? .knight
@@ -81,35 +176,37 @@ final class Director {
     }
 
 
-    /// Shows the scene for the run's current screen. Screens that have no scene yet
-    /// (reward, shop, rest, forge, event, treasure) are resolved automatically for now.
+    /// Shows the scene for the run's current screen.
     func route() {
-        Store.saveRun(run)
-        var guardSteps = 0
-        while guardSteps < 40 {
-            guardSteps += 1
-            switch run.screen {
-            case .map:
-                let m = MapScene()
-                present(m)
-                if shot != nil { m.autoPick() }
-                return
-            case .battle:
-                present(BattleScene()); return
-            case .reward:
-                present(RewardScene()); return
-            case .rest: present(RestScene()); return
-            case .forge: present(ForgeScene()); return
-            case .shop: present(ShopScene()); return
-            case .treasure(let a, let g): present(TreasureScene(arcana: a, gold: g)); return
-            case .event(let id):
-                present(EventScene(event: id)); return
-            case .victory: finishRun(won: true); return
-            case .defeat: finishRun(won: false); return
-            default: run.leaveNode()
-            }
+        // A fight saved after it was already won or lost (app killed on the victory banner or
+        // during the last spin) cannot be played on: settle it now instead of loading a dead battle.
+        if run.screen == .battle {
+            if let b = run.battle, b.phase != .player { run.finishBattle() }
+            else if run.battle == nil { run.screen = .map }
         }
-        newRun(); present(MapScene())
+        Store.saveRun(run)
+        switch run.screen {
+        case .map:
+            if shot == nil && run.act != actShown {
+                actShown = run.act
+                present(StoryScene.actCard(act: run.act) { [weak self] in self?.route() })
+                return
+            }
+            let m = MapScene()
+            present(m)
+            if shot != nil { m.autoPick() }
+        case .battle: present(BattleScene())
+        case .reward:
+            if run.reward == nil { run.leaveNode(); route(); return }
+            present(RewardScene())
+        case .rest: present(RestScene())
+        case .forge: present(ForgeScene())
+        case .shop: present(ShopScene())
+        case .treasure(let a, let g): present(TreasureScene(arcana: a, gold: g))
+        case .event(let id): present(EventScene(event: id))
+        case .victory: finishRun(won: true)
+        case .defeat: finishRun(won: false)
+        }
     }
 
     /// CI screenshot mode: the headless simulator stops presenting frames, so the app renders
@@ -119,7 +216,9 @@ final class Director {
         try? FileManager.default.removeItem(at: dir)
         try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
         var n = 0
+        PerfProbe.shared.start()
         Timer.scheduledTimer(withTimeInterval: 1.5, repeats: true) { [weak self] t in
+            PerfProbe.shared.write(to: dir.appendingPathComponent("perf.txt"))
             guard let self, let v = self.view, let scene = v.scene else { return }
             n += 1
             if n > 16 { t.invalidate(); return }
@@ -141,9 +240,14 @@ final class Director {
 
     func present(_ scene: SKScene) {
         guard let v = view else { return }
+        Art.purgeIfLarge()
+        // 120 Hz only where things move fast; static screens run at 60 to save battery.
+        v.preferredFramesPerSecond = scene is BattleScene || scene is StoryScene ? 120 : 60
         scene.size = v.bounds.size
         scene.scaleMode = .resizeFill
-        Sound.shared.music(scene is BattleScene ? "battle" : "menu")
+        let menu = scene is HomeScene || scene is HeroSelectScene || scene is SettingsScene
+            || scene is CodexScene || scene is ConstellationScene || scene is RunEndScene || scene is StoryScene
+        Sound.shared.music(scene is BattleScene ? "battle" : menu ? "menu" : "map")
         (scene as? SafeScene)?.safe = v.safeAreaInsets
         if v.scene == nil { v.presentScene(scene) }
         else { v.presentScene(scene, transition: .crossFade(withDuration: 0.45)) }
@@ -159,3 +263,52 @@ extension BattleScene: SafeScene {}
 extension MapScene: SafeScene {}
 extension RewardScene: SafeScene {}
 extension EventScene: SafeScene {}
+
+
+/// CI performance probe: a 120 Hz main-thread heartbeat. A gap well over one tick means the main
+/// thread was blocked (texture decode, scene build, layout) and the player would feel a hitch.
+/// Also records peak memory footprint. Written next to the screenshots; CI reports it per screen.
+final class PerfProbe {
+    static let shared = PerfProbe()
+    private var timer: Timer?
+    private var last = CACurrentMediaTime()
+    private var ticks = 0, hitches = 0, freezes = 0
+    private var worst: Double = 0
+    private var peakMB: Double = 0
+
+    func start() {
+        guard timer == nil else { return }
+        last = CACurrentMediaTime()
+        let t = Timer(timeInterval: 1.0 / 120, repeats: true) { [weak self] _ in self?.tick() }
+        RunLoop.main.add(t, forMode: .common)
+        timer = t
+    }
+
+    private func tick() {
+        let now = CACurrentMediaTime()
+        let gap = now - last
+        last = now
+        ticks += 1
+        if gap > 0.05 { hitches += 1 }      // over 3 frames at 60 fps
+        if gap > 0.25 { freezes += 1 }      // a visible freeze
+        worst = max(worst, gap)
+        if ticks % 30 == 0 { peakMB = max(peakMB, Self.footprintMB()) }
+    }
+
+    func write(to url: URL) {
+        let s = String(format: "hitches>50ms %d  freezes>250ms %d  worst %.0f ms  peak memory %.0f MB\n",
+                       hitches, freezes, worst * 1000, max(peakMB, Self.footprintMB()))
+        try? s.write(to: url, atomically: true, encoding: .utf8)
+    }
+
+    static func footprintMB() -> Double {
+        var info = task_vm_info_data_t()
+        var count = mach_msg_type_number_t(MemoryLayout<task_vm_info_data_t>.size / MemoryLayout<natural_t>.size)
+        let kr = withUnsafeMutablePointer(to: &info) {
+            $0.withMemoryRebound(to: integer_t.self, capacity: Int(count)) {
+                task_info(mach_task_self_, task_flavor_t(TASK_VM_INFO), $0, &count)
+            }
+        }
+        return kr == KERN_SUCCESS ? Double(info.phys_footprint) / 1_048_576 : 0
+    }
+}

@@ -24,31 +24,54 @@ public enum UltimateKind: String, Codable {
 public enum Heroes {
     /// Balance knob used by reelsim's hero sweep.
     public static var hpOffset: [HeroID: Int] = [:]
+    /// Every starting bag holds at least this many of one family, so a first-battle line is plausible.
+    public static let minStartingFamily = 4
     public static let all: [HeroDef] = [
-        HeroDef(id: .knight, maxHP: 62, startingBag: ["sword", "sword", "sword", "sword", "shield", "shield", "shield", "potion", "war_banner"],
+        HeroDef(id: .knight, maxHP: 57, startingBag: ["sword", "sword", "sword", "sword", "shield", "shield", "shield", "potion", "war_banner"],
                 startingGold: 60, ultimate: .oath, art: "knight"),
-        HeroDef(id: .witch, maxHP: 65, startingBag: ["fireball", "fireball", "fireball", "poison", "poison", "candle", "candle", "mushroom", "moon"],
+        HeroDef(id: .witch, maxHP: 58, startingBag: ["fireball", "fireball", "fireball", "fireball", "poison", "poison", "candle", "mushroom", "moon"],
                 startingGold: 60, ultimate: .coven, art: "witch"),
-        HeroDef(id: .rogue, maxHP: 67, startingBag: ["dagger", "dagger", "dagger", "dagger", "clover", "horseshoe", "gold_nugget", "gold_nugget", "shield"],
+        HeroDef(id: .rogue, maxHP: 70, startingBag: ["dagger", "dagger", "dagger", "dagger", "clover", "horseshoe", "gold_nugget", "gold_nugget", "shield"],
                 startingGold: 90, ultimate: .allIn, art: "rogue"),
-        HeroDef(id: .necromancer, maxHP: 83, startingBag: ["bone", "bone", "bone", "bone", "skull", "skull", "spider_web", "mushroom", "tombstone"],
+        HeroDef(id: .necromancer, maxHP: 59, startingBag: ["bone", "bone", "bone", "bone", "skull", "skull", "spider_web", "mushroom", "tombstone"],
                 startingGold: 60, ultimate: .harvest, art: "necromancer"),
-        HeroDef(id: .alchemist, maxHP: 48, startingBag: ["potion", "potion", "bomb", "mortar", "ice_shard", "poison", "gold_nugget", "gold_nugget", "shield"],
+        HeroDef(id: .alchemist, maxHP: 59, startingBag: ["potion", "potion", "potion", "potion", "bomb", "mortar", "ice_shard", "poison", "shield"],
                 startingGold: 75, ultimate: .magnumOpus, art: "alchemist"),
     ]
-    public static func hero(_ id: HeroID) -> HeroDef { all.first { $0.id == id }! }
+    public static func hero(_ id: HeroID) -> HeroDef { all.first { $0.id == id } ?? all[0] }
 }
 
 /// Passive relics (major arcana cards). The run holds any number; each is unique.
 public enum ArcanaID: String, Codable, CaseIterable {
     case fool, magician, priestess, empress, emperor, chariot, strength, hermit, wheel, justice, tower, star
+    // Unlocked for the run pool by earning the matching milestone (achievement).
+    case hierophant, lovers, hangedMan = "hanged_man", death, temperance, devil, moon, sun, judgement, world
 
     public var rarity: Rarity {
         switch self {
-        case .fool, .chariot, .strength, .priestess: return .common
-        case .emperor, .empress, .wheel, .justice: return .uncommon
-        case .magician, .hermit, .tower, .star: return .rare
+        case .fool, .chariot, .strength, .priestess, .hierophant, .hangedMan, .temperance, .judgement: return .common
+        case .emperor, .empress, .wheel, .justice, .lovers, .death, .moon, .sun: return .uncommon
+        case .magician, .hermit, .tower, .star, .devil, .world: return .rare
         }
+    }
+    /// The milestone that adds this card to the run pool; nil = always in the pool.
+    public var milestone: Milestone? {
+        switch self {
+        case .hierophant: return .hierophant
+        case .lovers: return .lovers
+        case .hangedMan: return .hangedMan
+        case .death: return .death
+        case .temperance: return .temperance
+        case .devil: return .devil
+        case .moon: return .moon
+        case .sun: return .sun
+        case .judgement: return .judgement
+        case .world: return .world
+        default: return nil
+        }
+    }
+    public static func unlocked(by milestones: Set<Milestone>) -> [ArcanaID] {
+        allCases.filter { a in a.milestone.map { milestones.contains($0) } ?? false }
     }
     public var art: String { "arcana_\(rawValue)" }
 }

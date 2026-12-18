@@ -5,9 +5,26 @@ enum Haptics {
     private static let light = UIImpactFeedbackGenerator(style: .light)
     private static let heavy = UIImpactFeedbackGenerator(style: .heavy)
     private static let soft = UIImpactFeedbackGenerator(style: .soft)
-    static func tick() { soft.impactOccurred(intensity: 0.5) }
-    static func tap() { light.impactOccurred() }
-    static func hit(_ strength: CGFloat) { heavy.impactOccurred(intensity: max(0.3, min(1, strength))) }
+    static func tick() { guard Prefs.haptics else { return }; soft.impactOccurred(intensity: 0.5) }
+    static func tap() { guard Prefs.haptics else { return }; light.impactOccurred() }
+    static func hit(_ strength: CGFloat) { guard Prefs.haptics else { return }; heavy.impactOccurred(intensity: max(0.3, min(1, strength))) }
+}
+
+/// Player comfort settings (Settings screen). Shake and flashes also follow iOS Reduce Motion.
+enum Prefs {
+    private static let d = UserDefaults.standard
+    private static func flag(_ k: String) -> Bool { d.object(forKey: k) as? Bool ?? true }
+    static var haptics: Bool { get { flag("pref.haptics") } set { d.set(newValue, forKey: "pref.haptics") } }
+    static var shake: Bool {
+        get { d.object(forKey: "pref.shake") as? Bool ?? !UIAccessibility.isReduceMotionEnabled }
+        set { d.set(newValue, forKey: "pref.shake") }
+    }
+    /// Fast battles: the battle scene runs its animations faster (off by default).
+    static var fast: Bool { get { d.object(forKey: "pref.fast") as? Bool ?? false } set { d.set(newValue, forKey: "pref.fast") } }
+    static var flash: Bool {
+        get { d.object(forKey: "pref.flash") as? Bool ?? !UIAccessibility.isReduceMotionEnabled }
+        set { d.set(newValue, forKey: "pref.flash") }
+    }
 }
 
 /// Visual effects built only from Igor's art (additive flipbooks on black, sprites, numbers).
@@ -24,6 +41,8 @@ enum FX {
         s.position = p
         s.zPosition = z
         s.zRotation = rotation
+        // Flashes off: additive flipbooks (mega combo, ultimates, explosions) play at half brightness.
+        if !Prefs.flash { s.alpha = 0.5 }
         parent.addChild(s)
         let total = frameTime * Double(frames.count)
         s.run(.sequence([.animate(with: frames, timePerFrame: frameTime), .fadeOut(withDuration: 0.08), .removeFromParent()]))
@@ -34,6 +53,8 @@ enum FX {
     static func bloom(_ name: String, in parent: SKNode, at p: CGPoint, side: CGFloat, z: CGFloat = 55,
                       duration: TimeInterval = 0.45, spin: CGFloat = 0, peak: CGFloat = 1) {
         guard Art.has(name) else { return }
+        // Flashes off (photosensitivity): the brightest additive blooms glow at a third of their peak.
+        let peak = Prefs.flash ? peak : peak * 0.35
         let s = Art.sprite(name, side: side)
         s.blendMode = .add
         s.position = p
@@ -50,15 +71,34 @@ enum FX {
     }
 
     /// Big readable number that pops and floats up.
+    private struct Floater { let parent: ObjectIdentifier; let p: CGPoint; let w: CGFloat; let h: CGFloat; let start: Double; let end: Double }
+    private static var live: [Floater] = []
+
     static func number(_ text: String, in parent: SKNode, at p: CGPoint, size: CGFloat, color: UIColor,
-                       z: CGFloat = 80, rise: CGFloat = 46, delay: TimeInterval = 0) {
+                       z: CGFloat = 80, rise: CGFloat = 46, delay: TimeInterval = 0, maxY: CGFloat? = nil) {
         let l = Theme.label(text, size: size, color: color, stroke: max(3, size * 0.14))
-        l.position = p
+        // Floaters never land on each other: a number that would overlap one still on screen
+        // steps down a row (and aside), so "Blocked 3", "+15" and "37" all stay readable.
+        let now = CACurrentMediaTime(), start = now + delay, end = start + 1.15
+        let key = ObjectIdentifier(parent)
+        live.removeAll { $0.end < now }
+        var q = p
+        let w = l.frame.width, hgt = size * 1.1
+        for step in 0..<5 {
+            let hit = live.contains { $0.parent == key && $0.end > start && $0.start < end
+                && abs($0.p.x - q.x) < ($0.w + w) / 2 && abs($0.p.y - q.y) < max($0.h, hgt) }
+            if !hit { break }
+            q = CGPoint(x: p.x + (step % 2 == 0 ? 1 : -1) * w * 0.25, y: q.y - hgt)
+        }
+        // Never rise under the top bar (e.g. Finnish "3 torjuttu" over a tall hero).
+        if let maxY { q.y = min(q.y, maxY - rise - hgt * 0.6) }
+        live.append(Floater(parent: key, p: q, w: w, h: hgt, start: start, end: end))
+        l.position = q
         l.zPosition = z
         l.setScale(0.2)
         l.alpha = 0
         parent.addChild(l)
-        let jitter = CGFloat.random(in: -10...10)
+        let jitter = CGFloat.random(in: -6...6)
         l.run(.sequence([
             .wait(forDuration: delay),
             .group([.fadeIn(withDuration: 0.05), .scale(to: 1.25, duration: 0.11)]),
@@ -69,9 +109,18 @@ enum FX {
 
     /// Title text in the display font (combo names, banners).
     static func shout(_ text: String, in parent: SKNode, at p: CGPoint, size: CGFloat, color: UIColor = Theme.gold,
-                      z: CGFloat = 90, hold: TimeInterval = 0.5, maxWidth: CGFloat) {
+                      z: CGFloat = 90, hold: TimeInterval = 0.5, maxWidth: CGFloat, banner: String? = nil) {
         let l = Theme.label(text, size: size, font: Theme.title, color: color, stroke: max(4, size * 0.12))
         Theme.fit(l, width: maxWidth)
+        if let banner, Art.has(banner) {
+            // Frame behind the words, popping in with them.
+            let b = Art.sprite(banner, width: max(l.frame.width * 1.55, size * 4))
+            b.position = p; b.zPosition = z - 1; b.setScale(1.8); b.alpha = 0
+            parent.addChild(b)
+            b.run(.sequence([.group([.fadeIn(withDuration: 0.08), .scale(to: 0.95, duration: 0.14)]), .scale(to: 1, duration: 0.08),
+                             .wait(forDuration: hold), .group([.fadeOut(withDuration: 0.25), .moveBy(x: 0, y: 18, duration: 0.25)]),
+                             .removeFromParent()]))
+        }
         let target = l.xScale
         l.position = p
         l.zPosition = z
@@ -129,6 +178,7 @@ enum FX {
 
     /// Screen shake on `node` (the stage), strength in points.
     static func shake(_ node: SKNode, strength: CGFloat, duration: TimeInterval = 0.3) {
+        guard Prefs.shake else { return }
         node.removeAction(forKey: "shake")
         let steps = max(4, Int(duration / 0.03))
         var acts: [SKAction] = []
@@ -142,6 +192,7 @@ enum FX {
 
     /// White flash on a sprite (hit feedback).
     static func flash(_ s: SKSpriteNode, color: UIColor = .white, duration: TimeInterval = 0.16) {
+        guard Prefs.flash else { return }
         s.removeAction(forKey: "flash")
         s.run(.sequence([.colorize(with: color, colorBlendFactor: 0.85, duration: 0.02),
                          .colorize(withColorBlendFactor: 0, duration: duration)]), withKey: "flash")

@@ -10,7 +10,8 @@ public enum Catalog {
         add(.init("longsword", family: "sword", tags: [.blade], rarity: .uncommon, base: Effect(damage: 5),
                   hero: .knight))
         add(.init("dagger", tags: [.blade], rarity: .common, base: Effect(damage: 2),
-                  rules: [.perNeighbor(.id("dagger"), Effect(damage: 2))]))
+                  rules: [.perNeighbor(.id("dagger"), Effect(damage: 2))],
+                  evolve: EvolveRule(partner: .tag(.luck), times: 3, into: "fortune_blade")))
         add(.init("spear", tags: [.blade], rarity: .common, base: Effect(damage: 2, aoe: 1),
                   evolve: EvolveRule(partner: .tag(.lightning), times: 3, into: "thunder_spear")))
         add(.init("mace", tags: [.blunt], rarity: .uncommon, base: Effect(damage: 4, weaken: 1), hero: .knight))
@@ -36,7 +37,8 @@ public enum Catalog {
                   rules: [.multiplyNeighbors(.tag(.blade), 1.5), .extraHold]))
 
         // MARK: Elements
-        add(.init("fireball", tags: [.fire], rarity: .common, base: Effect(damage: 2, burn: 2)))
+        add(.init("fireball", tags: [.fire], rarity: .common, base: Effect(damage: 2, burn: 2),
+                  evolve: EvolveRule(partner: .tag(.poison), times: 5, into: "hellfire")))
         add(.init("lightning", tags: [.lightning], rarity: .common, base: Effect(aoe: 2)))
         add(.init("ice_shard", tags: [.ice], rarity: .common, base: Effect(damage: 1, weaken: 2)))
         add(.init("poison", tags: [.poison], rarity: .common, base: Effect(poison: 3)))
@@ -51,7 +53,8 @@ public enum Catalog {
         add(.init("sun", tags: [.holy, .celestial], rarity: .uncommon, base: Effect(heal: 2),
                   rules: [.perOnReel(.tag(.celestial), Effect(block: 1, heal: 1))]))
         add(.init("moon", tags: [.celestial], rarity: .uncommon, base: Effect(fate: 3),
-                  rules: [.setOnReel(["sun", "star"], Effect(aoe: 6, fate: 10))]))
+                  // Set bonus needs 2 of moon/sun/star (moon + either); all three pay both halves.
+                  rules: [.setOnReel(["sun"], Effect(aoe: 4, fate: 6)), .setOnReel(["star"], Effect(aoe: 4, fate: 6))]))
         add(.init("star", tags: [.celestial, .luck], rarity: .uncommon, base: Effect(fate: 4),
                   rules: [.perOnReel(.tag(.celestial), Effect(fate: 2))]))
         add(.init("potion", tags: [.potion], rarity: .common, base: Effect(heal: 3),
@@ -62,12 +65,13 @@ public enum Catalog {
                   rules: [.multiplyNeighbors(.any, 1.5)]))
         add(.init("horseshoe", tags: [.luck], rarity: .common, base: Effect(gold: 1, fate: 1),
                   rules: [.perNeighbor(.tag(.luck), Effect(gold: 2))]))
-        add(.init("gold_nugget", tags: [.gold], rarity: .common, base: Effect(gold: 2)))
-        add(.init("ruby", tags: [.gem], rarity: .uncommon, base: Effect(gold: 2),
+        // Gold and gems also feed the Fate meter, so they help in battle and are not dead draws.
+        add(.init("gold_nugget", tags: [.gold], rarity: .common, base: Effect(gold: 2, fate: 1)))
+        add(.init("ruby", tags: [.gem], rarity: .uncommon, base: Effect(gold: 2, fate: 1),
                   rules: [.buffNeighbors(.tag(.fire), Effect(damage: 2)), .setOnReel(["ruby", "emerald", "sapphire"], Effect(gold: 10, fate: 5))]))
-        add(.init("emerald", tags: [.gem], rarity: .uncommon, base: Effect(gold: 2),
+        add(.init("emerald", tags: [.gem], rarity: .uncommon, base: Effect(gold: 2, fate: 1),
                   rules: [.buffNeighbors(.tag(.poison), Effect(poison: 2))]))
-        add(.init("sapphire", tags: [.gem], rarity: .uncommon, base: Effect(gold: 2),
+        add(.init("sapphire", tags: [.gem], rarity: .uncommon, base: Effect(gold: 2, fate: 1),
                   rules: [.buffNeighbors(.tag(.ice), Effect(weaken: 2))]))
         add(.init("crown", tags: [.gold, .holy], rarity: .rare, base: Effect(gold: 3),
                   rules: [.perOnReel(.tag(.gem), Effect(damage: 2, gold: 2))]))
@@ -83,7 +87,8 @@ public enum Catalog {
         // MARK: Dark
         add(.init("skull", tags: [.bone], rarity: .common, base: Effect(damage: 4, selfDamage: 1)))
         add(.init("bone", tags: [.bone], rarity: .common, base: Effect(damage: 2),
-                  rules: [.perOnReel(.tag(.bone), Effect(damage: 1))]))
+                  rules: [.perOnReel(.tag(.bone), Effect(damage: 1))],
+                  evolve: EvolveRule(partner: .id("skull"), times: 5, into: "reaper_scythe")))
         add(.init("mushroom", tags: [.nature, .poison], rarity: .common, base: Effect(heal: 1, poison: 1)))
         add(.init("spider_web", tags: [.nature], rarity: .uncommon, base: Effect(weaken: 3),
                   rules: [.perNeighbor(.tag(.poison), Effect(poison: 2))]))
@@ -112,7 +117,7 @@ public enum Catalog {
         add(.init("bone_wand", tags: [.bone, .rune], rarity: .rare, base: Effect(aoe: 3),
                   rules: [.buffNeighbors(.tag(.bone), Effect(damage: 2))], hero: .necromancer))
         add(.init("mortar", tags: [.tool, .potion], rarity: .common, base: Effect(heal: 1),
-                  rules: [.buffNeighbors(.tag(.potion), Effect(heal: 2))], hero: .alchemist))
+                  rules: [.buffNeighbors(.tag(.potion), Effect(damage: 2, heal: 1))], hero: .alchemist))
         add(.init("fire_flask", tags: [.potion, .fire, .explosive], rarity: .uncommon, base: Effect(aoe: 3, burn: 2), hero: .alchemist))
         add(.init("philter", tags: [.potion, .gem], rarity: .uncommon, base: Effect(gold: 3),
                   rules: [.perNeighbor(.tag(.gem), Effect(gold: 2))], hero: .alchemist))
@@ -133,14 +138,28 @@ public enum Catalog {
                   base: Effect(block: 9, heal: 1), evolvedOnly: true))
         add(.init("elixir", family: "potion", tags: [.potion, .gem, .holy], rarity: .rare,
                   base: Effect(heal: 7, gold: 3), evolvedOnly: true))
+        // Evolutions for witch, rogue and necromancer. Art "sym_<id>" is owed (prompts 311–313);
+        // until it arrives the base symbol's art stands in (drop the art: argument then).
+        add(.init("hellfire", family: "fireball", tags: [.fire], rarity: .rare,
+                  base: Effect(damage: 3, poison: 1, burn: 2), evolvedOnly: true))
+        add(.init("fortune_blade", family: "dagger", tags: [.blade, .gold], rarity: .rare,
+                  base: Effect(damage: 5, gold: 2), rules: [.perNeighbor(.id("dagger"), Effect(damage: 2))], evolvedOnly: true))
+        add(.init("reaper_scythe", family: "bone", tags: [.bone, .blade], rarity: .rare,
+                  base: Effect(damage: 3, aoe: 2), evolvedOnly: true))
         return s
     }()
 
     public static let byID: [String: SymbolDef] = Dictionary(uniqueKeysWithValues: symbols.map { ($0.id, $0) })
 
+    /// Stand-in for an id that no longer exists (old save after a rename). Harmless and always present.
+    public static let fallbackSymbolID = "potion"
+
+    public static func isKnown(_ id: String) -> Bool { byID[id] != nil }
+
+    /// Never crashes: an unknown id (only possible from an old save) resolves to the fallback symbol.
     public static func symbol(_ id: String) -> SymbolDef {
-        guard let d = byID[id] else { preconditionFailure("unknown symbol \(id)") }
-        return d
+        if let d = byID[id] { return d }
+        return byID[fallbackSymbolID] ?? symbols[0]
     }
 
     /// Symbols that can show up in rewards and shops for this hero.

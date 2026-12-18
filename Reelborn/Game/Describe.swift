@@ -71,6 +71,34 @@ enum Describe {
         list.isEmpty ? Loc.t("out.nothing") : list.map(outcome).joined(separator: ", ")
     }
 
+    /// The colour of a symbol's element (first matching tag), used to tint its reel cell. nil = no tint.
+    static func elementColor(_ d: SymbolDef) -> UIColor? {
+        let order: [(Tag, UIColor)] = [
+            (.curse, UIColor(red: 0.62, green: 0.20, blue: 0.85, alpha: 1)),
+            (.fire, UIColor(red: 1.00, green: 0.42, blue: 0.12, alpha: 1)),
+            (.explosive, UIColor(red: 1.00, green: 0.35, blue: 0.10, alpha: 1)),
+            (.ice, UIColor(red: 0.35, green: 0.85, blue: 1.00, alpha: 1)),
+            (.lightning, UIColor(red: 1.00, green: 0.90, blue: 0.30, alpha: 1)),
+            (.poison, UIColor(red: 0.40, green: 0.95, blue: 0.30, alpha: 1)),
+            (.nature, UIColor(red: 0.45, green: 0.85, blue: 0.35, alpha: 1)),
+            (.holy, UIColor(red: 1.00, green: 0.85, blue: 0.45, alpha: 1)),
+            (.celestial, UIColor(red: 0.55, green: 0.65, blue: 1.00, alpha: 1)),
+            (.gold, UIColor(red: 1.00, green: 0.78, blue: 0.20, alpha: 1)),
+            (.gem, UIColor(red: 0.85, green: 0.35, blue: 1.00, alpha: 1)),
+            (.luck, UIColor(red: 0.35, green: 1.00, blue: 0.55, alpha: 1)),
+            (.potion, UIColor(red: 1.00, green: 0.35, blue: 0.55, alpha: 1)),
+            (.bone, UIColor(red: 0.90, green: 0.88, blue: 0.75, alpha: 1)),
+            (.rune, UIColor(red: 0.40, green: 0.70, blue: 1.00, alpha: 1)),
+            (.shield, UIColor(red: 0.45, green: 0.65, blue: 1.00, alpha: 1)),
+            (.banner, UIColor(red: 1.00, green: 0.30, blue: 0.30, alpha: 1)),
+            (.blade, UIColor(red: 1.00, green: 0.45, blue: 0.35, alpha: 1)),
+            (.arrow, UIColor(red: 0.95, green: 0.60, blue: 0.35, alpha: 1)),
+            (.blunt, UIColor(red: 0.95, green: 0.60, blue: 0.35, alpha: 1)),
+            (.tool, UIColor(red: 0.80, green: 0.70, blue: 0.55, alpha: 1)),
+        ]
+        return order.first { d.tags.contains($0.0) }?.1
+    }
+
     static func rarityColor(_ r: Rarity) -> UIColor {
         switch r {
         case .common: return Theme.cream

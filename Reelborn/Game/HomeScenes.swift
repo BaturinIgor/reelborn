@@ -3,6 +3,9 @@ import ReelbornCore
 
 /// Title screen: logo, Continue / New run, constellation, codex.
 final class HomeScene: MenuScene {
+    private var confirmNew = false
+    /// The confirmation was asked by the Daily button (Yes starts the daily, not hero select).
+    private var confirmDaily = false
     override var showsRunBar: Bool { false }
     override var backgroundArt: [String] { ["bg_menu"] }
     override var titleKey: String { "" }
@@ -16,20 +19,47 @@ final class HomeScene: MenuScene {
 
         let saved = Store.loadRun()
         var entries: [(String, String, () -> Void)] = []
-        if let r = saved {
+        if confirmNew {
+            // Starting over throws the saved run away: ask first.
+            let q = Theme.paragraph(Loc.t("newrun.q"), size: 16 * u, font: Theme.title, color: Theme.cream, width: min(360 * u, area.width * 0.5), maxLines: 3)
+            q.position = CGPoint(x: area.midX, y: logo.position.y - logo.size.height / 2 - 18 * u)
+            q.zPosition = 6
+            stage.addChild(q)
+            // The saved run is replaced only once the new run really starts (startRun / startDaily),
+            // so Back from hero select keeps it.
+            let daily = confirmDaily
+            entries.append(("btn_secondary", Loc.t("confirm.yes"), {
+                if daily { Director.shared.startDaily() } else { Director.shared.present(HeroSelectScene()) }
+            }))
+            entries.append(("btn_primary", Loc.t("confirm.no"), { [weak self] in self?.confirmNew = false; self?.confirmDaily = false; self?.layout() }))
+        } else if let r = saved {
             entries.append(("btn_primary", Loc.t("home.continue"), { Director.shared.resume(r) }))
-            entries.append(("btn_secondary", Loc.t("home.new"), { Director.shared.present(HeroSelectScene()) }))
+            entries.append(("btn_secondary", Loc.t("home.new"), { [weak self] in self?.confirmNew = true; self?.confirmDaily = false; self?.layout() }))
         } else {
-            entries.append(("btn_primary", Loc.t("home.play"), { Director.shared.present(HeroSelectScene()) }))
+            entries.append(("btn_primary", Loc.t("home.play"), {
+                Director.shared.present(StoryScene.introThen { Director.shared.present(HeroSelectScene()) } ?? HeroSelectScene())
+            }))
         }
-        entries.append(("btn_secondary", Loc.t("home.stars"), { Director.shared.present(ConstellationScene(hero: Store.profile.lastHero)) }))
-        entries.append(("btn_secondary", Loc.t("home.codex"), { Director.shared.present(CodexScene()) }))
+        var dailyIndex: Int?
+        // The daily appears after the first finished run, so a newcomer sees one clear way in.
+        if !confirmNew, Store.profile.runs > 0 || Director.shared.shot != nil {
+            dailyIndex = entries.count
+            let hasSave = saved != nil
+            entries.append(("btn_secondary", Loc.t("daily"), { [weak self] in
+                if hasSave { self?.confirmNew = true; self?.confirmDaily = true; self?.layout() }
+                else { Director.shared.startDaily() }
+            }))
+        }
+        if !confirmNew { entries.append(("btn_secondary", Loc.t("home.stars"), { Director.shared.present(ConstellationScene(hero: Store.profile.lastHero)) }))
+        entries.append(("btn_secondary", Loc.t("home.codex"), { Director.shared.present(CodexScene()) })) }
+        var y = logo.position.y - logo.size.height / 2 - 14 * u - (confirmNew ? 50 * u : 0)
 
         let bw = min(260 * u, area.width * 0.34), bh = 44 * u, gap = 10 * u
-        var y = logo.position.y - logo.size.height / 2 - 14 * u - bh / 2
+        y -= bh / 2
         let room = y - area.minY - bh / 2
         let step = min(bh + gap, room / CGFloat(max(1, entries.count - 1)))
-        for (art, text, act) in entries {
+        let todayBest = Store.profile.dailyBest[Director.today.key]
+        for (i, (art, text, act)) in entries.enumerated() {
             let b = ButtonNode(art: art, size: CGSize(width: bw, height: bh))
             Theme.set(b.caption, text, size: 18 * u, font: Theme.title)
             b.caption.verticalAlignmentMode = .center
@@ -38,6 +68,27 @@ final class HomeScene: MenuScene {
             b.zPosition = 6
             b.action = act
             stage.addChild(b); buttons.append(b)
+            if i == dailyIndex, let best = todayBest {
+                let l = Theme.label(Loc.t("daily.best", best), size: 14 * u, color: Theme.gold)
+                l.horizontalAlignmentMode = .left
+                l.position = CGPoint(x: b.position.x + bw / 2 + 10 * u, y: y)
+                l.zPosition = 6
+                stage.addChild(l)
+            } else if i == dailyIndex {
+                // The rule of the day, so the daily reads as a fresh twist and not just another run.
+                let rule = Director.today.rule
+                let x0 = b.position.x + bw / 2 + 10 * u, w = max(60 * u, area.maxX - x0 - 8 * u)
+                let name = Theme.label(Loc.t("rule.\(rule.rawValue)"), size: 15 * u, font: Theme.title, color: Theme.gold, stroke: 3)
+                name.horizontalAlignmentMode = .left
+                name.position = CGPoint(x: x0, y: y + 8 * u); name.zPosition = 6
+                Theme.fit(name, width: w)
+                let desc = Theme.label(Loc.t("ruled.\(rule.rawValue)"), size: 12 * u, color: Theme.cream, stroke: 2.5)
+                desc.horizontalAlignmentMode = .left
+                desc.position = CGPoint(x: x0, y: y - 9 * u); desc.zPosition = 6
+                Theme.fit(desc, width: w)
+                stage.addChild(name); stage.addChild(desc)
+                name.run(.repeatForever(.sequence([.fadeAlpha(to: 0.7, duration: 1.1), .fadeAlpha(to: 1, duration: 1.1)])))
+            }
             y -= step
         }
         let dust = Theme.label("\(Store.profile.stardust)", size: 17 * u, color: Theme.fate)
@@ -63,14 +114,19 @@ final class SettingsScene: MenuScene {
 
     override func build() {
         let snd = Sound.shared
-        let w = min(200 * u, area.width * 0.26), h = min(170 * u, area.height * 0.42)
+        let w0 = min(200 * u, area.width * 0.26), h = min(170 * u, area.height * 0.42)
         let y = area.midY + h * 0.18
         let items: [(String, String, Bool, () -> Void)] = [
             (Art.has("icon_sound") ? "icon_sound" : "icon_settings", Loc.t("settings.sound"), snd.soundOn, { snd.soundOn.toggle() }),
             (Art.has("icon_music") ? "icon_music" : "icon_settings", Loc.t("settings.music"), snd.musicOn, { snd.musicOn.toggle() }),
+            (Art.has("icon_haptics") ? "icon_haptics" : "icon_settings", Loc.t("set.haptics"), Prefs.haptics, { Prefs.haptics.toggle() }),
+            (Art.has("icon_shake") ? "icon_shake" : "icon_settings", Loc.t("set.shake"), Prefs.shake, { Prefs.shake.toggle() }),
+            (Art.has("icon_flashes") ? "icon_flashes" : "icon_settings", Loc.t("set.flash"), Prefs.flash, { Prefs.flash.toggle() }),
+            (Art.has("icon_fast") ? "icon_fast" : "icon_settings", Loc.t("set.fast"), Prefs.fast, { Prefs.fast.toggle() }),
         ]
+        let w = min(w0, (area.width - CGFloat(items.count - 1) * 12 * u) / CGFloat(items.count))
         for (i, it) in items.enumerated() {
-            let x = area.midX + (CGFloat(i) - 0.5) * (w + 24 * u)
+            let x = area.midX + (CGFloat(i) - CGFloat(items.count - 1) / 2) * (w + 12 * u)
             let card = optionCard(icon: it.0, title: it.1, detail: Loc.t(it.2 ? "settings.on" : "settings.off"),
                                   frame: CGRect(x: x - w / 2, y: y - h / 2, width: w, height: h)) { [weak self] in
                 it.3()
@@ -79,16 +135,83 @@ final class SettingsScene: MenuScene {
             // Off reads as off: the card dims, but stays tappable.
             if !it.2 { card.color = .black; card.colorBlendFactor = 0.55; card.children.forEach { $0.alpha = 0.5 } }
         }
-        let credits = Theme.paragraph(Loc.t("settings.credits"), size: 10 * u, color: Theme.cream.withAlphaComponent(0.8),
+        let credits = Theme.paragraph(Loc.t("settings.credits"), size: 12 * u, color: Theme.cream.withAlphaComponent(0.8),
                                       stroke: 2, width: area.width * 0.8, maxLines: 4)
-        credits.position = CGPoint(x: area.midX, y: y - h / 2 - 22 * u)
+        credits.position = CGPoint(x: area.midX, y: y - h / 2 - 14 * u)
         stage.addChild(credits)
-        leaveButton { Director.shared.present(HomeScene()) }
+        // Credits sits in its own slot above Leave (they used to share the bottom centre).
+        let cr = ButtonNode(art: "btn_secondary", size: CGSize(width: 150 * u, height: 34 * u))
+        cr.setCaption(Loc.t("set.credits"), size: 13 * u)
+        cr.position = CGPoint(x: area.midX, y: area.minY + 78 * u)
+        cr.zPosition = 5
+        cr.action = { [weak self] in
+            let back = self?.back ?? { Director.shared.present(HomeScene()) }
+            Director.shared.present(CreditsScene { let s = SettingsScene(); s.back = back; Director.shared.present(s) })
+        }
+        stage.addChild(cr); buttons.append(cr)
+        let story = ButtonNode(art: "btn_secondary", size: CGSize(width: 190 * u, height: 46 * u))
+        story.setCaption(Loc.t("set.story"), size: 15 * u)
+        story.position = CGPoint(x: area.maxX - 110 * u, y: area.minY + 34 * u)
+        // Back to this Settings screen afterwards, keeping where its Leave goes (Home, or the run).
+        story.action = { [weak self] in
+            let back = self?.back ?? { Director.shared.present(HomeScene()) }
+            Director.shared.present(StoryScene.replayIntro {
+                let s = SettingsScene(); s.back = back
+                Director.shared.present(s)
+            })
+        }
+        story.zPosition = 5
+        stage.addChild(story); buttons.append(story)
+        let mail = ButtonNode(art: "btn_secondary", size: CGSize(width: 190 * u, height: 46 * u))
+        mail.setCaption(Loc.t("set.feedback"), size: 15 * u)
+        mail.position = CGPoint(x: area.minX + 110 * u, y: area.minY + 34 * u)
+        mail.zPosition = 5
+        mail.action = { Feedback.open() }
+        stage.addChild(mail); buttons.append(mail)
+        leaveButton { [back] in back() }
+    }
+
+    /// Where Leave goes: Home by default, back into the run when opened from the pause menu.
+    var back: () -> Void = { Director.shared.present(HomeScene()) }
+}
+
+/// Full music and sound credits (CC BY licences ask for them inside the app), read from Audio/CREDITS.txt.
+final class CreditsScene: MenuScene {
+    override var showsRunBar: Bool { false }
+    override var backgroundArt: [String] { ["bg_menu"] }
+    override var titleKey: String { "set.credits" }
+    private let done: () -> Void
+    init(done: @escaping () -> Void) { self.done = done; super.init(size: .zero) }
+    required init?(coder: NSCoder) { fatalError() }
+
+    override func build() {
+        let url = Bundle.main.url(forResource: "CREDITS", withExtension: "txt", subdirectory: "Audio")
+            ?? Bundle.main.url(forResource: "CREDITS", withExtension: "txt")
+        let text = url.flatMap { try? String(contentsOf: $0, encoding: .utf8) } ?? ""
+        let lines = text.components(separatedBy: "\n").filter { !$0.hasPrefix("===") && !$0.trimmingCharacters(in: .whitespaces).isEmpty }
+            .dropFirst()   // the file's own title line
+        let half = (lines.count + 1) / 2
+        let colW = area.width * 0.47, ts = max(Theme.minText, 12 * u)
+        for (c, chunk) in [Array(lines.prefix(half)), Array(lines.dropFirst(half))].enumerated() {
+            var y = area.maxY - 56 * u
+            for l in chunk {
+                let t = l.trimmingCharacters(in: .whitespaces)
+                let head = !l.hasPrefix(" ")
+                let lab = Theme.label(t, size: ts, font: head ? Theme.title : Theme.number, color: head ? Theme.gold : Theme.cream, stroke: 2)
+                lab.horizontalAlignmentMode = .left
+                lab.position = CGPoint(x: area.minX + 8 * u + CGFloat(c) * (colW + area.width * 0.04), y: y)
+                Theme.fit(lab, width: colW)
+                stage.addChild(lab)
+                y -= ts * 1.3
+            }
+        }
+        leaveButton { [done] in done() }
     }
 }
 
 /// Pick a hero (locked ones show as dark silhouettes) and the Omen level, then start.
 final class HeroSelectScene: MenuScene {
+    override var showsRunBar: Bool { false }
     override var backgroundArt: [String] { ["bg_menu"] }
     override var titleKey: String { "select.title" }
     private var hero: HeroID = Store.profile.lastHero
@@ -112,7 +235,7 @@ final class HeroSelectScene: MenuScene {
             let pic = SKSpriteNode(texture: Art.first(["\(def.art)_master", "hero_\(def.art)_master"]))
             if let t = pic.texture { let k = min(fr.width * 0.86 / t.size().width, fr.height * 0.66 / t.size().height); pic.size = CGSize(width: t.size().width * k, height: t.size().height * k) }
             pic.position = CGPoint(x: 0, y: fr.height * 0.1); pic.zPosition = 1
-            if !unlocked { pic.color = .black; pic.colorBlendFactor = 0.92 }
+            if !unlocked { pic.color = UIColor(red: 0.16, green: 0.13, blue: 0.24, alpha: 1); pic.colorBlendFactor = 0.85 }
             b.addChild(pic)
             let name = Theme.label(Loc.t("hero.\(id.rawValue)"), size: 15 * u, font: Theme.title, color: id == hero ? Theme.gold : Theme.cream)
             name.position = CGPoint(x: 0, y: -fr.height * 0.33); name.zPosition = 2
@@ -121,6 +244,12 @@ final class HeroSelectScene: MenuScene {
             if !unlocked {
                 let lock = Art.sprite("icon_locked", side: 34 * u); lock.position = CGPoint(x: 0, y: fr.height * 0.08); lock.zPosition = 3
                 b.addChild(lock)
+                // How to get this hero: the run count is always reachable, so show what is left of it.
+                let need = Profile.unlockRuns   // witch 2, rogue 4, necromancer 6, alchemist 8
+                let left = max(1, (need[id] ?? 1) - p.runs)
+                let hint = Theme.paragraph(Loc.t("unlock.runs", left), size: 12 * u, color: Theme.cream, width: fr.width * 0.84, maxLines: 3)
+                hint.position = CGPoint(x: 0, y: -fr.height * 0.12); hint.zPosition = 3
+                b.addChild(hint)
             }
             if id == hero {
                 let glow = Art.sprite("vfx_rays", side: fr.width * 1.6); glow.blendMode = .add; glow.alpha = 0.35; glow.zPosition = -1
@@ -208,16 +337,83 @@ final class RunEndScene: MenuScene {
             a.horizontalAlignmentMode = .right; a.position = CGPoint(x: area.midX - 10 * u, y: y)
             let b = Theme.label(v, size: 17 * u, color: Theme.gold)
             b.horizontalAlignmentMode = .left; b.position = CGPoint(x: area.midX + 10 * u, y: y)
-            for n in [a, b] { n.alpha = 0; n.run(.sequence([.wait(forDuration: 0.25 + 0.12 * Double(i)), .fadeIn(withDuration: 0.2)])); stage.addChild(n) }
+            let start = 0.25 + 0.32 * Double(i)
+            for n in [a, b] { n.alpha = 0; n.run(.sequence([.wait(forDuration: start), .fadeIn(withDuration: 0.15)])); stage.addChild(n) }
+            // Numbers count up with rising ticks, then land with a pop.
+            if let target = Int(v), target > 0 {
+                Theme.set(b, "0", size: 17 * u, color: Theme.gold)
+                let dur = 0.28
+                b.run(.sequence([.wait(forDuration: start),
+                                 .customAction(withDuration: dur) { [weak self] node, t in
+                                     guard let self, let l = node as? SKLabelNode else { return }
+                                     let k = min(1, t / CGFloat(dur))
+                                     Theme.set(l, "\(Int((Double(target) * Double(k)).rounded()))", size: 17 * self.u, color: Theme.gold)
+                                 },
+                                 .run { Sound.shared.play(.tick, volume: 0.6, pitch: Sound.step(i)) },
+                                 .scale(to: 1.25, duration: 0.06), .scale(to: 1, duration: 0.08)]))
+            }
+            if i == rows.count - 1, summary.score > 0, Store.profile.runs > 1, summary.score >= Store.profile.bestScore {
+                let nb = Theme.label(Loc.t("end.newbest"), size: 15 * u, font: Theme.title, color: Theme.damage, stroke: 3)
+                nb.horizontalAlignmentMode = .left
+                nb.position = CGPoint(x: b.position.x + 70 * u, y: y); nb.zRotation = 0.12
+                nb.alpha = 0; nb.setScale(2)
+                nb.run(.sequence([.wait(forDuration: start + 0.45), .group([.fadeIn(withDuration: 0.1), .scale(to: 1, duration: 0.15)]),
+                                  .run { Sound.shared.play(.heavy); Haptics.hit(0.6) }]))
+                stage.addChild(nb)
+            }
             y -= 19 * u
         }
         let dust = Theme.label(Loc.t("end.stardust", earned.stardust), size: 22 * u, color: Theme.fate)
         dust.position = CGPoint(x: area.midX, y: y - 4 * u)
         dust.alpha = 0; dust.setScale(0.4)
-        dust.run(.sequence([.wait(forDuration: 1.1), .group([.fadeIn(withDuration: 0.2), .scale(to: 1, duration: 0.3)])]))
+        let dustAt = 0.35 + 0.32 * Double(rows.count)
+        dust.run(.sequence([.wait(forDuration: dustAt), .group([.fadeIn(withDuration: 0.2), .scale(to: 1, duration: 0.3)]),
+                            .run { Sound.shared.play(.fateFull); Haptics.hit(0.7) }]))
+        if earned.stardust > 0 {
+            run(.wait(forDuration: dustAt)) { [weak self] in
+                guard let self else { return }
+                FX.burst(in: self.stage, at: dust.position, count: 14, radius: 70 * self.u, size: 10 * self.u, color: Theme.fate)
+            }
+        }
         stage.addChild(dust)
-        var extra: [String] = earned.heroes.map { Loc.t("end.newHero", Loc.t("hero.\($0.rawValue)")) }
-        extra += earned.milestones.map { Loc.t("end.milestone", Loc.t("ms.\($0.rawValue)")) }
+        // A newly unlocked hero gets a card: portrait, name, a fanfare.
+        for (i, h) in earned.heroes.prefix(2).enumerated() {
+            let def = Heroes.all.first { $0.id == h }
+            let card = SKNode()
+            let art = def?.art ?? "knight"
+            let p = Art.sprite(Art.has("\(art)_master") ? "\(art)_master" : "hero_\(art)_master", height: 92 * u)
+            card.addChild(p)
+            let n = Theme.label(Loc.t("end.newHero", Loc.t("hero.\(h.rawValue)")), size: 14 * u, font: Theme.title, color: Theme.gold, stroke: 3)
+            n.position = CGPoint(x: 0, y: -58 * u); Theme.fit(n, width: 170 * u); card.addChild(n)
+            card.position = CGPoint(x: area.minX + 100 * u + CGFloat(i) * 150 * u, y: area.midY - 10 * u)
+            card.alpha = 0; card.setScale(0.3)
+            card.run(.sequence([.wait(forDuration: dustAt + 0.5 + 0.3 * Double(i)),
+                                .group([.fadeIn(withDuration: 0.2), .scale(to: 1.08, duration: 0.2)]), .scale(to: 1, duration: 0.1),
+                                .run { Sound.shared.play(.fanfare, volume: 0.8) }]))
+            card.zPosition = 6
+            stage.addChild(card)
+        }
+        // A milestone that unlocks a tarot card flips that card in on the right, with its name on the plate.
+        let unlockCards = earned.milestones.compactMap { m in ArcanaID.allCases.first { $0.milestone == m } }
+        for (i, a) in unlockCards.prefix(3).enumerated() {
+            let cardH = min(150 * u, area.height * 0.42)
+            let c = Art.arcanaCard(a, height: cardH)
+            c.position = CGPoint(x: area.maxX - cardH * 0.4 - CGFloat(i) * cardH * 0.5, y: area.midY + 10 * u - CGFloat(i) * 8 * u)
+            c.zPosition = 6 + CGFloat(i)
+            c.zRotation = CGFloat(i) * 0.08
+            c.xScale = 0.02; c.alpha = 0
+            let at = dustAt + 0.6 + 0.35 * Double(i)
+            c.run(.sequence([.wait(forDuration: at), .fadeIn(withDuration: 0.05),
+                             .scaleX(to: 1.1, duration: 0.18), .scaleX(to: 1, duration: 0.08),
+                             .run { Sound.shared.play(.sparkle); Haptics.hit(0.5) }]))
+            stage.addChild(c)
+            run(.wait(forDuration: at + 0.2)) { [weak self] in
+                guard let self else { return }
+                FX.burst(in: self.stage, at: c.position, count: 10, radius: cardH * 0.5, size: 9 * self.u, color: Theme.gold)
+            }
+        }
+        let shownArcana = Set(unlockCards.prefix(3).compactMap { $0.milestone })
+        let extra: [String] = earned.milestones.filter { !shownArcana.contains($0) }.map { Loc.t("end.milestone", Loc.t("ms.\($0.rawValue)")) }
         if !extra.isEmpty {
             let e = Theme.label(extra.prefix(3).joined(separator: "  ·  "), size: 13 * u, font: Theme.title, color: Theme.gold, stroke: 3)
             e.position = CGPoint(x: area.midX, y: dust.position.y - 22 * u)
@@ -230,5 +426,28 @@ final class RunEndScene: MenuScene {
         b.position = CGPoint(x: area.maxX - 100 * u, y: area.minY + 20 * u)
         b.action = { Director.shared.present(HomeScene()) }
         stage.addChild(b); buttons.append(b)
+    }
+}
+
+/// "Write to us": opens Mail with the game version, device and language already filled in.
+enum Feedback {
+    static let address = "dawnwell.app+reelborn@gmail.com"
+    static func open() {
+        let info = Bundle.main.infoDictionary
+        let ver = "\(info?["CFBundleShortVersionString"] as? String ?? "?") (\(info?["CFBundleVersion"] as? String ?? "?"))"
+        let body = "\n\n—\nReelborn \(ver) · iOS \(UIDevice.current.systemVersion) · \(Loc.lang)"
+        var c = URLComponents()
+        c.scheme = "mailto"; c.path = address
+        c.queryItems = [URLQueryItem(name: "subject", value: "Reelborn \(ver)"), URLQueryItem(name: "body", value: body)]
+        guard let url = c.url else { return }
+        // No mail app: copy the address so the player can still write to us.
+        UIApplication.shared.open(url) { ok in
+            guard !ok else { return }
+            UIPasteboard.general.string = address
+            if let scene = Director.shared.view?.scene {
+                FX.shout(Loc.t("set.copied", address), in: scene, at: CGPoint(x: scene.size.width / 2, y: scene.size.height * 0.2),
+                         size: 16, hold: 2.2, maxWidth: scene.size.width * 0.9)
+            }
+        }
     }
 }

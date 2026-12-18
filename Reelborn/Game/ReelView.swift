@@ -41,6 +41,18 @@ final class ReelView: SKNode {
         return min(box.width / one.width, box.height / one.height)
     }
 
+    /// Side gears and their turn direction/speed factor.
+    private var gears: [(SKSpriteNode, CGFloat)] = []
+
+    /// Idle gears creep; during a spin they race.
+    func setGears(fast: Bool) {
+        for (g, k) in gears {
+            g.removeAction(forKey: "turn")
+            let a = SKAction.repeatForever(.rotate(byAngle: k * .pi * 2, duration: fast ? 1.2 : 24))
+            g.run(a, withKey: "turn")
+        }
+    }
+
     init(cols: Int, rows: Int, cellWidth: CGFloat) {
         self.cols = cols; self.rows = rows; cw = cellWidth
         ch = cellWidth * Self.cellPx.height / Self.cellPx.width
@@ -74,6 +86,29 @@ final class ReelView: SKNode {
         border.position = .zero
         border.zPosition = 30
         addChild(border)
+
+        // Clockwork from the style anchor: a big and a small gear half hidden behind each side of the
+        // frame, and a rune glow breathing behind it. The gears creep while idle and race during a spin.
+        if Art.has("machine_runes_glow_additive") {
+            let glow = Art.sprite("machine_runes_glow_additive", width: frameSize.width * 1.18)
+            glow.blendMode = .add; glow.alpha = 0.35; glow.zPosition = -1
+            glow.run(.repeatForever(.sequence([.fadeAlpha(to: 0.55, duration: 1.6), .fadeAlpha(to: 0.3, duration: 1.6)])))
+            addChild(glow)
+        }
+        if Art.has("machine_gear_big") {
+            let big = frameSize.height * 0.42, small = frameSize.height * 0.28
+            for side: CGFloat in [-1, 1] {
+                let g1 = Art.sprite("machine_gear_big", side: big)
+                g1.position = CGPoint(x: side * (frameSize.width / 2 - big * 0.12), y: frameSize.height * 0.12)
+                g1.zPosition = 25
+                let g2 = Art.sprite("machine_gear_small", side: small)
+                g2.position = CGPoint(x: side * (frameSize.width / 2 - small * 0.05), y: -frameSize.height * 0.24)
+                g2.zPosition = 25
+                addChild(g1); addChild(g2)
+                gears.append((g1, -side)); gears.append((g2, side * 1.6))
+            }
+            setGears(fast: false)
+        }
 
         for c in 0..<cols {
             for r in 0..<rows {
@@ -119,6 +154,33 @@ final class ReelView: SKNode {
         let def = Catalog.symbol(defID)
         let s = SKSpriteNode(texture: Art.first([def.art, "sym_wild"]))
         Art.fit(s, side: symbolSide)
+        // Rarity reads at a glance: uncommon and better symbols sit in a softly glowing frame of their colour,
+        // rare and legendary ones breathe. Commons stay plain so the good stuff pops.
+        // Every symbol sits on a soft wash of its element's colour, so the reel reads as fire / ice / poison /
+        // gold at a glance instead of one blue field.
+        if def.rarity < .uncommon, Art.has("tile_highlight"), let tint = Describe.elementColor(def) {
+            let g = SKSpriteNode(texture: Art.tex("tile_highlight"))
+            let side = min(cw, ch) * 0.98 / max(s.xScale, 0.01)
+            g.size = CGSize(width: side, height: side)
+            g.blendMode = .add
+            g.color = tint; g.colorBlendFactor = 0.9
+            g.alpha = def.isCurse ? 0.55 : 0.5
+            g.zPosition = -1
+            s.addChild(g)
+        }
+        if def.rarity >= .uncommon, Art.has("tile_highlight") {
+            let g = SKSpriteNode(texture: Art.tex("tile_highlight"))
+            let side = min(cw, ch) * 1.02 / max(s.xScale, 0.01)
+            g.size = CGSize(width: side, height: side)
+            g.blendMode = .add
+            g.color = Describe.rarityColor(def.rarity); g.colorBlendFactor = 0.75
+            g.alpha = def.rarity >= .rare ? 0.75 : 0.5
+            g.zPosition = -1
+            s.addChild(g)
+            if def.rarity >= .rare {
+                g.run(.repeatForever(.sequence([.fadeAlpha(to: 0.45, duration: 0.9), .fadeAlpha(to: 0.85, duration: 0.9)])))
+            }
+        }
         return s
     }
 
@@ -143,13 +205,20 @@ final class ReelView: SKNode {
     }
 
     /// Spin `columns` from what is shown now to `reel`. Columns stop left to right with a bounce.
-    func spin(columns: [Int], to reel: Reel, fillers: [String], fast: Bool = false, done: @escaping () -> Void) {
+    /// `tease`: a big result is coming, so the last column spins longer behind a glow (anticipation before the reveal).
+    func spin(columns: [Int], to reel: Reel, fillers: [String], fast: Bool = false, tease: Bool = false, done: @escaping () -> Void) {
         guard !columns.isEmpty else { done(); return }
+        setGears(fast: true)
+        Sound.shared.startSpinLoop()
+        let finishAll = { Sound.shared.stopSpinLoop(); done() }
+        let done: () -> Void = { [weak self] in self?.setGears(fast: false); finishAll() }
         var finished = 0
         for (i, c) in columns.enumerated() {
             let old = (0..<rows).map { r -> String in
                 (cells[c][safe: r]?.userData?["id"] as? String) ?? fillers.randomElement() ?? "sword" }
-            let k = max(rows + 2, (fast ? 5 : 8) + i * 2)
+            let teased = tease && i == columns.count - 1 && columns.count > 1
+            // A teased reel carries a longer strip so it can visibly crawl through the last symbols.
+            let k = max(rows + 2, (fast ? 5 : 8) + i * 2) + (teased ? 9 : 0)
             var items: [(Int, String)] = (0..<rows).map { ($0, reel.at(Cell(c, $0)).defID) }
             for j in rows..<k { items.append((j, fillers.randomElement() ?? "sword")) }
             for (j, id) in old.enumerated() { items.append((k + j, id)) }
@@ -158,9 +227,32 @@ final class ReelView: SKNode {
             let strip = strips[c]
             let dist = CGFloat(k) * ch
             strip.position = CGPoint(x: 0, y: dist)
-            let t = (fast ? 0.32 : 0.5) + Double(i) * (fast ? 0.07 : 0.12)
+            var t = (fast ? 0.32 : 0.5) + Double(i) * (fast ? 0.07 : 0.12)
+            if teased {
+                let lead = t
+                t += 1.2
+                // Gold column glow that swells while the reel slows, plus a quickening heartbeat.
+                let glow = Art.sprite("tile_highlight", width: cw * 1.15)
+                glow.size.height = window.height * 1.05
+                glow.position = CGPoint(x: colX(c), y: window.midY)
+                glow.blendMode = .add; glow.alpha = 0; glow.zPosition = 29
+                addChild(glow)
+                glow.run(.sequence([.wait(forDuration: lead * 0.6), .fadeAlpha(to: 0.55, duration: 0.2),
+                                    .repeat(.sequence([.fadeAlpha(to: 1, duration: 0.14), .fadeAlpha(to: 0.6, duration: 0.14)]),
+                                            count: Int((t - lead * 0.6) / 0.28)),
+                                    .fadeAlpha(to: 1, duration: 0.05), .fadeOut(withDuration: 0.35), .removeFromParent()]))
+                var beats: [SKAction] = [.wait(forDuration: lead * 0.6)]
+                var gap = 0.34, at = lead * 0.6, n = 0
+                while at + gap < t - 0.05 {
+                    let step = n
+                    beats.append(.run { Haptics.tick(); Sound.shared.play(.tick, volume: 0.5, pitch: 0.8 + Float(step) * 0.07) })
+                    beats.append(.wait(forDuration: gap)); at += gap; gap = max(0.12, gap * 0.86); n += 1
+                }
+                run(.sequence(beats))
+            }
             let fall = SKAction.moveTo(y: -ch * 0.16, duration: t)
-            fall.timingFunction = { x in 1 - pow(1 - x, 2.6) }
+            let ease = teased ? 4.2 : 2.6
+            fall.timingFunction = { x in 1 - pow(1 - x, Float(ease)) }
             let back = SKAction.moveTo(y: 0, duration: 0.14)
             back.timingMode = .easeOut
             strip.run(.sequence([fall, back, .run { [weak self] in
@@ -168,7 +260,7 @@ final class ReelView: SKNode {
                 self.fill(c, (0..<self.rows).map { ($0, reel.at(Cell(c, $0)).defID) })
                 for r in 0..<self.rows { self.cells[c][r].userData = ["id": reel.at(Cell(c, r)).defID] }
                 self.cells[c].forEach { $0.run(.sequence([.scale(to: 1.12, duration: 0.06), .scale(to: 1, duration: 0.1)])) }
-                Haptics.tick(); Sound.shared.play(.reelStop, volume: 0.5, pitch: Sound.step(i))
+                Haptics.tick(); Sound.shared.play(Sfx.stoneStop(), volume: 0.55, pitch: Sound.step(i))
                 finished += 1
                 if finished == columns.count { done() }
             }]))

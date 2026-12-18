@@ -8,9 +8,11 @@ enum Store {
     private static let runKey = "reelborn.run.v1"
 
     static var profile: Profile = {
-        guard Director.shared.shot == nil, let data = d.data(forKey: profileKey),
-              let p = try? JSONDecoder().decode(Profile.self, from: data) else { return Profile() }
-        return p
+        guard Director.shared.shot == nil, let data = d.data(forKey: profileKey) else { return Profile() }
+        if let p = try? JSONDecoder().decode(Profile.self, from: data) { return p }
+        // Never silently wipe progress: keep the unreadable save aside before starting fresh.
+        d.set(data, forKey: profileKey + ".backup.\(Int(Date().timeIntervalSince1970))")
+        return Profile()
     }()
 
     static func saveProfile() {
@@ -18,9 +20,12 @@ enum Store {
         d.set(data, forKey: profileKey)
     }
 
+    /// Saves the run in progress (nil clears it). Only a run the player actually started or resumed is
+    /// written: the placeholder run made at launch never becomes a "Continue".
     static func saveRun(_ r: RunState?) {
         guard Director.shared.shot == nil else { return }
-        if let r, r.screen != .victory, r.screen != .defeat, let data = try? JSONEncoder().encode(r) {
+        if r != nil && !Director.shared.runStarted { return }
+        if let r, let data = try? JSONEncoder().encode(r) {
             d.set(data, forKey: runKey)
         } else {
             d.removeObject(forKey: runKey)
@@ -29,6 +34,20 @@ enum Store {
 
     static func loadRun() -> RunState? {
         guard Director.shared.shot == nil, let data = d.data(forKey: runKey) else { return nil }
-        return try? JSONDecoder().decode(RunState.self, from: data)
+        if let r = try? JSONDecoder().decode(RunState.self, from: data) {
+            // A run that ended (e.g. death in an event) but was never recorded because the app was closed
+            // before Continue: record it now so its stardust, run count and daily attempt are not lost.
+            if r.screen == .victory || r.screen == .defeat {
+                _ = profile.record(RunSummary(run: r, daily: Director.shared.dailyKey(for: r)), arcanaSeen: r.arcana)
+                saveProfile()
+                d.removeObject(forKey: runKey)
+                return nil
+            }
+            return r
+        }
+        // Like the profile: keep the unreadable save aside (for support) instead of dropping it silently.
+        d.set(data, forKey: runKey + ".backup.\(Int(Date().timeIntervalSince1970))")
+        d.removeObject(forKey: runKey)
+        return nil
     }
 }
