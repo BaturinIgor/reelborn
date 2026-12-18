@@ -349,7 +349,7 @@ public struct RunState: Codable, Equatable {
     }
 
     /// HP the campfire's "rest" option restores.
-    public var restHealAmount: Int { maxHP * ((omenLevel >= 3 ? 25 : 30) + bonus.restHealBonus) / 100 }
+    public var restHealAmount: Int { maxHP * ((omenLevel >= 5 ? 25 : 30) + bonus.restHealBonus) / 100 }
 
     /// Growing the machine is a real trade: it costs max HP (Reforge stays the safe pick).
     public static let growCost = 6

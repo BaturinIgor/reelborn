@@ -329,8 +329,9 @@ extension Battle {
         reel = r
         bag = (c.lossyArray(SymbolInstance.self, .bag) ?? []).filter { Catalog.isKnown($0.defID) }
         enemies = c.lossyArray(EnemyState.self, .enemies) ?? []
-        hp = try c.decode(Int.self, forKey: .hp)
-        maxHP = c.value(.maxHP, or: max(1, hp))
+        let rawHP = try c.decode(Int.self, forKey: .hp)
+        maxHP = max(1, c.value(.maxHP, or: max(1, rawHP)))
+        hp = min(max(rawHP, 0), maxHP)
         block = c.value(.block, or: 0)
         fate = c.value(.fate, or: 0)
         goldGained = c.value(.goldGained, or: 0)

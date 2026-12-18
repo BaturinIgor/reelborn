@@ -47,7 +47,9 @@ public enum Balance {
     /// Index = act - 1. Later acts already have bigger base numbers, so their scale is lower.
     public static var enemyHP = [4.5, 3.35, 4.1]
     /// Bosses use a lower share of the act multiplier so a boss fight lasts ~10–12 turns, not 17.
-    public static var bossShare = 0.88
+    public static var bossShare = 0.75
+    /// Shorter boss fights hit a little harder so the boss still threatens the run.
+    public static var bossDamage = 1.08
     public static var enemyDamage = [1.04, 0.95, 1.12]
     public static func hp(_ act: Int) -> Double { enemyHP[max(0, min(2, act - 1))] }
     public static func damage(_ act: Int) -> Double { enemyDamage[max(0, min(2, act - 1))] }
@@ -68,7 +70,7 @@ public struct OmenModifiers: Codable, Equatable {
         enemyHP = 1 + 0.02 * Double(level)
         enemyDamage = 1 + 0.02 * Double(level)
         if level >= 2 { eliteHP = 1.10 }
-        if level >= 4 { bossHP = 1.10 }
+        if level >= 6 { bossHP = 1.10 }
         if level >= 8 { enemyDamage += 0.10 }
         if level >= 12 { eliteHP += 0.10 }
         if level >= 16 { bossHP += 0.15 }
@@ -425,8 +427,10 @@ public struct Battle: Codable, Equatable {
     }
 
     mutating func damagePlayer(_ raw: Int, from enemy: Int) {
-        let act = enemies.first { $0.id == enemy }?.def.act ?? 1
-        let amount = max(0, Int((Double(raw) * Balance.damage(act) * omen.enemyDamage).rounded()))
+        let src = enemies.first { $0.id == enemy }?.def
+        let act = src?.act ?? 1
+        let bossK = src?.tier == .boss ? Balance.bossDamage : 1
+        let amount = max(0, Int((Double(raw) * Balance.damage(act) * omen.enemyDamage * bossK).rounded()))
         let blocked = min(block, amount)
         block -= blocked
         hp -= amount - blocked
