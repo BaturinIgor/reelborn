@@ -216,7 +216,9 @@ final class Director {
         try? FileManager.default.removeItem(at: dir)
         try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
         var n = 0
+        PerfProbe.shared.start()
         Timer.scheduledTimer(withTimeInterval: 1.5, repeats: true) { [weak self] t in
+            PerfProbe.shared.write(to: dir.appendingPathComponent("perf.txt"))
             guard let self, let v = self.view, let scene = v.scene else { return }
             n += 1
             if n > 16 { t.invalidate(); return }
@@ -261,3 +263,52 @@ extension BattleScene: SafeScene {}
 extension MapScene: SafeScene {}
 extension RewardScene: SafeScene {}
 extension EventScene: SafeScene {}
+
+
+/// CI performance probe: a 120 Hz main-thread heartbeat. A gap well over one tick means the main
+/// thread was blocked (texture decode, scene build, layout) and the player would feel a hitch.
+/// Also records peak memory footprint. Written next to the screenshots; CI reports it per screen.
+final class PerfProbe {
+    static let shared = PerfProbe()
+    private var timer: Timer?
+    private var last = CACurrentMediaTime()
+    private var ticks = 0, hitches = 0, freezes = 0
+    private var worst: Double = 0
+    private var peakMB: Double = 0
+
+    func start() {
+        guard timer == nil else { return }
+        last = CACurrentMediaTime()
+        let t = Timer(timeInterval: 1.0 / 120, repeats: true) { [weak self] _ in self?.tick() }
+        RunLoop.main.add(t, forMode: .common)
+        timer = t
+    }
+
+    private func tick() {
+        let now = CACurrentMediaTime()
+        let gap = now - last
+        last = now
+        ticks += 1
+        if gap > 0.05 { hitches += 1 }      // over 3 frames at 60 fps
+        if gap > 0.25 { freezes += 1 }      // a visible freeze
+        worst = max(worst, gap)
+        if ticks % 30 == 0 { peakMB = max(peakMB, Self.footprintMB()) }
+    }
+
+    func write(to url: URL) {
+        let s = String(format: "hitches>50ms %d  freezes>250ms %d  worst %.0f ms  peak memory %.0f MB\n",
+                       hitches, freezes, worst * 1000, max(peakMB, Self.footprintMB()))
+        try? s.write(to: url, atomically: true, encoding: .utf8)
+    }
+
+    static func footprintMB() -> Double {
+        var info = task_vm_info_data_t()
+        var count = mach_msg_type_number_t(MemoryLayout<task_vm_info_data_t>.size / MemoryLayout<natural_t>.size)
+        let kr = withUnsafeMutablePointer(to: &info) {
+            $0.withMemoryRebound(to: integer_t.self, capacity: Int(count)) {
+                task_info(mach_task_self_, task_flavor_t(TASK_VM_INFO), $0, &count)
+            }
+        }
+        return kr == KERN_SUCCESS ? Double(info.phys_footprint) / 1_048_576 : 0
+    }
+}
