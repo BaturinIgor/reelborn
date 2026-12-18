@@ -92,23 +92,40 @@ final class EventScene: SKScene {
         story.name = "story"
         stage.addChild(story)
 
-        // Title line + odds line: the button is as tall as both lines at their real (clamped) sizes.
-        let capS = max(Theme.minText, 15 * u), subS = max(Theme.minText, 11 * u)
-        let bh = max(50 * u, (capS + subS) * 1.3 + 12 * u), gap = 8 * u
+        // Title line + odds lines. A long odds line breaks at its " · " (success / else), never mid-word,
+        // and every button is as tall as the tallest one's real lines.
+        let capS = max(Theme.minText, 15 * u), subS = max(Theme.minText, 11 * u), gap = 8 * u
+        let textW = colW * 0.78, textX = colW * 0.04   // clear of the plaque's gem on the left
+        func oddsLines(_ c: EventChoice) -> [String] {
+            guard !c.outcomes.isEmpty else { return [] }
+            let full = Describe.outcomes(c.outcomes)
+            if Theme.label(full, size: subS).frame.width <= textW { return [full] }
+            for sep in [" · ", " ・", "・"] where full.contains(sep) {
+                var parts = full.components(separatedBy: sep)
+                for i in 1..<parts.count { parts[i] = sep.trimmingCharacters(in: .whitespaces) + " " + parts[i] }
+                return parts
+            }
+            return [full]
+        }
+        let lines = ev.choices.map(oddsLines)
+        let maxN = CGFloat(lines.map(\.count).max() ?? 0)
+        let bh = max(50 * u, capS * 1.3 + maxN * subS * 1.25 + 14 * u)
         var y = area.minY + bh / 2 + 4 * u + CGFloat(ev.choices.count - 1) * (bh + gap)
-        for c in ev.choices {
+        for (ci, c) in ev.choices.enumerated() {
             let b = ButtonNode(art: "btn_primary", disabledArt: "btn_disabled", size: CGSize(width: colW, height: bh))
             b.position = CGPoint(x: x0 + colW / 2, y: y)
             let name = Loc.t("event.\(eventID).\(c.id)") + (c.cost > 0 ? "  (" + Loc.t("out.cost", c.cost) + ")" : "")
             Theme.set(b.caption, name, size: 15 * u, font: Theme.title)
             b.caption.verticalAlignmentMode = .center
-            b.caption.position = CGPoint(x: 0, y: c.outcomes.isEmpty ? 0 : subS * 0.68)
-            Theme.fit(b.caption, width: colW * 0.86)
-            if !c.outcomes.isEmpty {
-                let sub = Theme.label(Describe.outcomes(c.outcomes), size: 11 * u, color: Theme.cream, stroke: 2.5)
+            let sl = lines[ci]
+            let block = capS * 1.15 + CGFloat(sl.count) * subS * 1.25
+            b.caption.position = CGPoint(x: textX, y: sl.isEmpty ? 0 : block / 2 - capS * 0.55)
+            Theme.fit(b.caption, width: textW)
+            for (i, t) in sl.enumerated() {
+                let sub = Theme.label(t, size: 11 * u, color: Theme.cream, stroke: 2.5)
                 sub.verticalAlignmentMode = .center
-                sub.position = CGPoint(x: 0, y: -capS * 0.62); sub.zPosition = 1
-                Theme.fit(sub, width: colW * 0.86)
+                sub.position = CGPoint(x: textX, y: block / 2 - capS * 1.15 - (CGFloat(i) + 0.5) * subS * 1.25); sub.zPosition = 1
+                Theme.fit(sub, width: textW)
                 b.addChild(sub)
             }
             b.isEnabled = run.canChoose(event: eventID, choice: buttons.count)

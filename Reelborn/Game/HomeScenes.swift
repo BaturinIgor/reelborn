@@ -136,11 +136,12 @@ final class SettingsScene: MenuScene {
         }
         let credits = Theme.paragraph(Loc.t("settings.credits"), size: 12 * u, color: Theme.cream.withAlphaComponent(0.8),
                                       stroke: 2, width: area.width * 0.8, maxLines: 4)
-        credits.position = CGPoint(x: area.midX, y: y - h / 2 - 22 * u)
+        credits.position = CGPoint(x: area.midX, y: y - h / 2 - 14 * u)
         stage.addChild(credits)
-        let cr = ButtonNode(art: "btn_secondary", size: CGSize(width: 170 * u, height: 46 * u))
-        cr.setCaption(Loc.t("set.credits"), size: 15 * u)
-        cr.position = CGPoint(x: area.midX, y: area.minY + 34 * u)
+        // Credits sits in its own slot above Leave (they used to share the bottom centre).
+        let cr = ButtonNode(art: "btn_secondary", size: CGSize(width: 150 * u, height: 34 * u))
+        cr.setCaption(Loc.t("set.credits"), size: 13 * u)
+        cr.position = CGPoint(x: area.midX, y: area.minY + 78 * u)
         cr.zPosition = 5
         cr.action = { [weak self] in
             let back = self?.back ?? { Director.shared.present(HomeScene()) }

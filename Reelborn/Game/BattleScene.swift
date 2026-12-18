@@ -645,7 +645,9 @@ final class BattleScene: SKScene {
         return nil
     }
 
-    private var canAct: Bool { !busy && !ended && battle.phase == .player }
+    private var canAct: Bool { !busy && !entrance && !ended && battle.phase == .player }
+    /// True during the boss entrance: no input, no tutorial tips over the banner or the line.
+    private var entrance = false
 
     private func tapColumn(_ c: Int) {
         guard canAct else { return }
@@ -1239,7 +1241,9 @@ final class BattleScene: SKScene {
         box.addChild(bg)
         text.position = CGPoint(x: 0, y: (n - 1) * 9 * u); text.zPosition = 1
         box.addChild(text)
-        box.position = CGPoint(x: min(max(v.position.x - 60 * u, area.minX + 150 * u), area.maxX - 150 * u), y: v.position.y + v.height * 0.7)
+        // Beside the boss on the hero's side, never over its body, face or HP bar.
+        box.position = CGPoint(x: min(max(v.position.x - v.height * 0.4 - 150 * u, area.minX + 150 * u), area.maxX - 150 * u),
+                               y: min(v.position.y + v.height * 0.55, area.maxY - 60 * u - bg.size.height / 2))
         box.zPosition = 96
         box.alpha = 0; box.setScale(0.9)
         stage.addChild(box)
@@ -1253,6 +1257,8 @@ final class BattleScene: SKScene {
 
     private func announceBoss() {
         guard let e = battle.enemies.first(where: { $0.def.tier == .boss }), let v = enemyViews[e.id] else { return }
+        entrance = true; refreshControls()
+        run(.wait(forDuration: 4.6)) { [weak self] in self?.entrance = false; self?.refreshControls() }
         // A two-second entrance: the room darkens around the boss, the music steps back, a heavy blow lands.
         let dim = SKSpriteNode(color: .black, size: CGSize(width: size.width * 1.2, height: size.height * 1.2))
         dim.position = CGPoint(x: size.width / 2, y: size.height / 2)

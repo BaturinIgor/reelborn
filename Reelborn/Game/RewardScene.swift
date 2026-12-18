@@ -27,7 +27,7 @@ final class RewardScene: SKScene {
 
     func layout() {
         guard size.width > 10, let offer = run.reward else { return }
-        stage.removeAllChildren(); cards = []
+        stage.removeAllChildren(); cards = []; arcanaNodes = []; arcanaHint = false
         let l = max(safe.left, 12), r = max(safe.right, 12)
         let area = CGRect(x: l, y: max(safe.bottom, 8), width: size.width - l - r,
                           height: size.height - max(safe.bottom, 8) - max(safe.top, 8))
@@ -58,7 +58,20 @@ final class RewardScene: SKScene {
         gl.horizontalAlignmentMode = .left; gl.position = CGPoint(x: -6 * u, y: 0)
         goldNode.addChild(gl)
         loot.append(goldNode)
-        if let a = offer.arcana, let b = offer.arcanaAlt {
+        if let a = offer.arcana, offer.arcanaAlt != nil, arcanaChosen {
+            // Picked on the big choice screen: show only the kept card in the loot row.
+            let x = arcanaPick ?? a
+            let n = SKNode()
+            let card = Art.sprite(x.art, height: 64 * u); card.position = CGPoint(x: -40 * u, y: 0)
+            n.addChild(card)
+            let t = Theme.label(Loc.t("arc.\(x.rawValue)"), size: 15 * u, font: Theme.title, color: Theme.fate)
+            t.horizontalAlignmentMode = .left; t.position = CGPoint(x: -14 * u, y: 10 * u); n.addChild(t)
+            Theme.fit(t, width: 150 * u)
+            let d = Theme.label(Loc.t("arcd.\(x.rawValue)"), size: 12 * u, color: Theme.cream, stroke: 2.5)
+            d.horizontalAlignmentMode = .left; d.position = CGPoint(x: -14 * u, y: -10 * u); n.addChild(d)
+            Theme.fit(d, width: 200 * u)
+            loot.append(n)
+        } else if let a = offer.arcana, let b = offer.arcanaAlt {
             // Two arcana: tap one to keep it (the first is chosen until the player picks the other).
             for (i, x) in [a, b].enumerated() {
                 let n = SKNode()
@@ -107,7 +120,10 @@ final class RewardScene: SKScene {
             n.name = "loot"
             stage.addChild(n)
         }
-        if arcanaHint, let f = arcanaNodes.first?.0, let l = arcanaNodes.last?.0 {
+        if arcanaHint, !arcanaChosen, let a = offer.arcana, let b = offer.arcanaAlt {
+            buildArcanaChoice(a, b, area: area)
+        }
+        if arcanaHint, !arcanaChosen, let f = arcanaNodes.first?.0, let l = arcanaNodes.last?.0 {
             let hint = Theme.label(Loc.t("reward.arcana_pick"), size: 13 * u, font: Theme.title, color: Theme.fate, stroke: 3)
             hint.position = CGPoint(x: (f.position.x + l.position.x) / 2 + 20 * u, y: lootY - 42 * u)
             hint.zPosition = 3
@@ -177,23 +193,32 @@ final class RewardScene: SKScene {
         let rare = d.rarity >= .rare && Art.has("card_reward_rare")
         let card = SKSpriteNode(texture: Art.tex(rare ? "card_reward_rare" : "card_reward"), size: size)
         let h = size.height, w = size.width
-        let art = Art.sprite(d.art, side: w * 0.42)
-        art.position = CGPoint(x: 0, y: h * 0.2)
+        // Effect text: under the ring and above the name ribbon; what does not fit there goes to the foot
+        // (the rarity line gives way, the name colour already shows it). The ribbon is never covered.
+        // A symbol with many rules gets a smaller picture and more text room: a rule is never dropped.
+        let ts = max(Theme.minText, 10.5 * u), lineH = ts * 1.22, tw = w * 0.8
+        let footTop = -h * 0.29, footBottom = -h * 0.44
+        let footCap = max(0, Int((footTop - footBottom) / lineH))
+        let rules = Describe.lines(d)
+        let needed = rules.reduce(0) { $0 + Theme.wrap($1, font: Theme.number, size: ts, width: tw).count }
+        var artSide = w * 0.42, artY = h * 0.2, upperTop = -h * 0.01
+        for (k, (sd, ay, ut)) in [(0.42, 0.2, -0.01), (0.32, 0.225, 0.07), (0.25, 0.245, 0.125)].enumerated() {
+            artSide = w * CGFloat(sd); artY = h * CGFloat(ay); upperTop = h * CGFloat(ut)
+            let upperCap = max(1, Int((upperTop + h * 0.19) / lineH))
+            let (a, b) = Self.splitRules(rules, size: ts, width: tw, upperCap: upperCap, footCap: footCap)
+            if a.count + b.count >= needed || k == 2 { break }
+        }
+        let art = Art.sprite(d.art, side: artSide)
+        art.position = CGPoint(x: 0, y: artY)
         art.zPosition = 2
         card.addChild(art)
         if rare {
-            let glow = Art.sprite("vfx_rays", side: w * 0.9)
+            let glow = Art.sprite("vfx_rays", side: artSide * 2.1)
             glow.blendMode = .add; glow.alpha = 0.45; glow.position = art.position; glow.zPosition = 1
             glow.run(.repeatForever(.rotate(byAngle: .pi * 2, duration: 14)))
             card.addChild(glow)
         }
-        // Effect text: under the ring and above the name ribbon; what does not fit there goes to the foot
-        // (the rarity line gives way, the name colour already shows it). The ribbon is never covered.
-        let ts = max(Theme.minText, 10.5 * u), lineH = ts * 1.22, tw = w * 0.8
-        let upperTop = -h * 0.01, upperBottom = -h * 0.19
-        let footTop = -h * 0.29, footBottom = -h * 0.44
-        let upperCap = max(1, Int((upperTop - upperBottom) / lineH))
-        let footCap = max(0, Int((footTop - footBottom) / lineH))
+        let upperCap = max(1, Int((upperTop + h * 0.19) / lineH))
         // Whole rules stay on one side of the ribbon: a rule never starts above it and ends below it.
         let (upper, foot) = Self.splitRules(Describe.lines(d), size: ts, width: tw, upperCap: upperCap, footCap: footCap)
         let up = Theme.block(upper, size: ts, width: tw)
@@ -276,6 +301,73 @@ final class RewardScene: SKScene {
         }
     }
 
+    private var arcanaChosen = false
+    private var choiceLayer: SKNode?
+    private var choiceCards: [(SKNode, ArcanaID)] = []
+
+    /// Elites and bosses: a full-screen "keep one" moment with two big tarot cards, before the symbol pick.
+    private func buildArcanaChoice(_ a: ArcanaID, _ b: ArcanaID, area: CGRect) {
+        let layer = SKNode(); layer.zPosition = 200
+        let dim = SKSpriteNode(color: UIColor(white: 0, alpha: 0.78), size: CGSize(width: size.width * 1.2, height: size.height * 1.2))
+        dim.position = CGPoint(x: size.width / 2, y: size.height / 2)
+        layer.addChild(dim)
+        let head = Theme.label(Loc.t("reward.arcana_pick"), size: 26 * u, font: Theme.title, color: Theme.gold, stroke: 4)
+        head.position = CGPoint(x: area.midX, y: area.maxY - 30 * u)
+        Theme.fit(head, width: area.width * 0.8)
+        layer.addChild(head)
+        let cardH = area.height * 0.5
+        choiceCards = []
+        for (i, x) in [a, b].enumerated() {
+            let n = SKNode()
+            n.position = CGPoint(x: area.midX + (i == 0 ? -1 : 1) * area.width * 0.22, y: area.midY + 22 * u)
+            let rays = Art.sprite("vfx_rays", side: cardH * 1.3)
+            rays.blendMode = .add; rays.alpha = 0.3
+            rays.run(.repeatForever(.rotate(byAngle: .pi * 2, duration: 18)))
+            n.addChild(rays)
+            let card = Art.sprite(x.art, height: cardH); card.zPosition = 1; card.name = "card"
+            n.addChild(card)
+            let name = Theme.label(Loc.t("arc.\(x.rawValue)"), size: 19 * u, font: Theme.title, color: Theme.fate, stroke: 3)
+            name.position = CGPoint(x: 0, y: -cardH / 2 - 20 * u); name.zPosition = 2
+            Theme.fit(name, width: area.width * 0.38)
+            n.addChild(name)
+            let d = Theme.paragraph(Loc.t("arcd.\(x.rawValue)"), size: 13 * u, color: Theme.cream, stroke: 2.5,
+                                    width: area.width * 0.38, maxLines: 3)
+            d.position = CGPoint(x: 0, y: -cardH / 2 - 42 * u); d.zPosition = 2
+            n.addChild(d)
+            n.alpha = 0; n.setScale(0.7)
+            n.run(.sequence([.wait(forDuration: 0.15 + Double(i) * 0.15),
+                             .group([.fadeIn(withDuration: 0.25), .scale(to: 1, duration: 0.3)])]))
+            card.run(.repeatForever(.sequence([.moveBy(x: 0, y: 4 * u, duration: 1.1 + Double(i) * 0.2),
+                                               .moveBy(x: 0, y: -4 * u, duration: 1.1 + Double(i) * 0.2)])))
+            layer.addChild(n)
+            choiceCards.append((n, x))
+        }
+        stage.addChild(layer)
+        choiceLayer = layer
+        if Director.shared.shot != nil {
+            run(.wait(forDuration: 1.4)) { [weak self] in self?.keepArcana(a) }
+        }
+    }
+
+    private func keepArcana(_ x: ArcanaID) {
+        guard let layer = choiceLayer, !arcanaChosen else { return }
+        arcanaChosen = true
+        arcanaPick = x
+        Haptics.hit(0.6); Sound.shared.play(.fateFull, volume: 0.7)
+        for (n, a) in choiceCards {
+            if a == x {
+                n.run(.sequence([.scale(to: 1.15, duration: 0.15), .scale(to: 1.05, duration: 0.15)]))
+                FX.burst(in: layer, at: n.position, count: 16, radius: 120 * u, size: 26 * u, z: 5)
+            } else {
+                n.run(.group([.fadeAlpha(to: 0.15, duration: 0.25), .scale(to: 0.85, duration: 0.25)]))
+            }
+        }
+        layer.run(.sequence([.wait(forDuration: 0.7), .fadeOut(withDuration: 0.25), .run { [weak self] in
+            self?.choiceLayer = nil
+            self?.layout()
+        }]))
+    }
+
     private func pickArcana(_ a: ArcanaID) {
         guard arcanaPick != a else { return }
         arcanaPick = a
@@ -306,6 +398,10 @@ final class RewardScene: SKScene {
 
     override func touchesEnded(_ touches: Set<UITouch>, with event: UIEvent?) {
         guard !picked, let p = touches.first?.location(in: self) else { return }
+        if choiceLayer != nil {
+            if let hit = choiceCards.first(where: { $0.0.calculateAccumulatedFrame().contains(p) }) { keepArcana(hit.1) }
+            return
+        }
         if let skip, skip.contains(p) { skip.press(); skip.action?(); return }
         if let hit = arcanaNodes.first(where: { $0.0.calculateAccumulatedFrame().insetBy(dx: -8 * u, dy: -8 * u).contains(p) }) {
             pickArcana(hit.1); return
