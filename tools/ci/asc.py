@@ -473,7 +473,7 @@ def cmd_age_set():
 EDITABLE = {"PREPARE_FOR_SUBMISSION", "DEVELOPER_REJECTED", "REJECTED", "METADATA_REJECTED", "INVALID_BINARY"}
 # our l10n/appstore_metadata.json codes -> App Store Connect locale codes (identical today, kept explicit)
 ASC_LOCALE = {k: k for k in ["en-US", "en-GB", "en-AU", "en-CA", "fr-CA", "ru", "de-DE", "fr-FR", "es-ES", "es-MX", "it", "pt-BR", "ja", "ko", "zh-Hans",
-                             "zh-Hant", "tr", "pl", "nl-NL", "sv", "id", "th", "vi", "uk", "ar-SA"]}
+                             "zh-Hant", "tr", "pl", "nl-NL", "sv", "id", "th", "vi", "uk", "ar-SA", "da", "no", "fi"]}
 
 def store_meta():
     p = os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))), "l10n", "appstore_metadata.json")
