@@ -1184,6 +1184,7 @@ final class BattleScene: SKScene {
     func continueAfterEnd() {
         guard readyToLeave else { return }
         readyToLeave = false
+        if battle.phase == .won && battle.enemies.contains(where: { $0.def.tier == .boss }) { Director.shared.askForRatingAfterBossWin() }
         Director.shared.battleEnded()
     }
 

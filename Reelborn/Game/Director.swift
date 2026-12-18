@@ -1,4 +1,5 @@
 import SpriteKit
+import StoreKit
 import ReelbornCore
 
 /// Owns the run and decides which scene is on screen.
@@ -80,6 +81,19 @@ final class Director {
         if won && run.act >= 3 { present(StoryScene(pages: StoryScene.ending) { [weak self] in self?.present(end) }) }
         else if !won && shot == nil { present(StoryScene.defeat { [weak self] in self?.present(end) }) }
         else { present(end) }
+    }
+
+    /// Asks for an App Store rating at a high point: right after the player beats a boss.
+    /// At most once per app version, never on the first boss of the first run, never in CI shots.
+    func askForRatingAfterBossWin() {
+        guard shot == nil else { return }
+        let ver = Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "1"
+        let d = UserDefaults.standard
+        d.set(d.integer(forKey: "bossWins") + 1, forKey: "bossWins")
+        guard d.integer(forKey: "bossWins") >= 2, d.string(forKey: "ratedVersion") != ver,
+              let scene = view?.window?.windowScene else { return }
+        d.set(ver, forKey: "ratedVersion")
+        DispatchQueue.main.asyncAfter(deadline: .now() + 1.2) { SKStoreReviewController.requestReview(in: scene) }
     }
 
     /// Pause menu > Abandon run: counts as a defeat (stardust for what was reached), save cleared.
