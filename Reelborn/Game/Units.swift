@@ -86,7 +86,7 @@ final class EnemyView: SKNode {
     init(state: EnemyState, height: CGFloat, unit: CGFloat) {
         enemyID = state.id; def = state.def; self.height = height; u = unit
         shownHP = state.hp
-        bar = BarNode(width: max(84 * unit, min(130 * unit, height * 0.85)), tint: Theme.damage, style: .enemy)
+        bar = BarNode(width: max(100 * unit, min(165 * unit, height * 1.05)), tint: Theme.damage, style: .enemy)
         targetGlow = Art.sprite("vfx_spark", side: height * 0.9)
         super.init()
         body.anchorPoint = CGPoint(x: 0.5, y: 0)
@@ -124,7 +124,7 @@ final class EnemyView: SKNode {
         intentText.position = CGPoint(x: 12 * unit, y: intentIcon.position.y)
         intentText.zPosition = 6
         addChild(intentText)
-        statusRow.position = CGPoint(x: 0, y: bar.position.y - 22 * unit)
+        statusRow.position = CGPoint(x: 0, y: bar.position.y - 36 * unit)
         statusRow.zPosition = 6
         addChild(statusRow)
 

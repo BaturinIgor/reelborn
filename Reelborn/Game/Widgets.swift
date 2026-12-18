@@ -63,11 +63,13 @@ final class BarNode: SKNode {
     private(set) var value = 0
     private(set) var maxValue = 1
     private let showText: Bool
+    private let textBelow: Bool
 
     init(width: CGFloat, tint: UIColor? = nil, showText: Bool = true, style: Style = .classic) {
         let st: Style = Art.has(style.parts.0) && Art.has(style.parts.1) ? style : .classic
         let (frameArt, fillArt, slot) = st.parts
         self.width = width; self.showText = showText
+        textBelow = st == .enemy
         frameSprite = Art.sprite(frameArt, width: width)
         height = frameSprite.size.height
         let fw = width * slot.width
@@ -102,8 +104,11 @@ final class BarNode: SKNode {
         mask.removeAllActions()
         if animated { mask.run(.scaleX(to: max(0.001, k), duration: 0.28)) } else { mask.xScale = max(0.001, k) }
         if showText {
-            Theme.set(text, "\(max(0, v))/\(maxValue)", size: max(slotH * 0.95, height * 0.3), color: Theme.cream, stroke: 3)
+            // The enemy frame is too thin to hold readable digits, so they sit just under it.
+            let size = textBelow ? max(13, height * 0.95) : max(slotH * 0.95, height * 0.3)
+            Theme.set(text, "\(max(0, v))/\(maxValue)", size: size, color: Theme.cream, stroke: 3)
             text.verticalAlignmentMode = .center
+            if textBelow { text.position = CGPoint(x: textX, y: -height / 2 - size * 0.55) }
         }
     }
 }
