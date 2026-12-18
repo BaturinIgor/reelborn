@@ -87,7 +87,24 @@ final class BattleScene: SKScene {
         hud.zPosition = 100
         preloadArt()
         layout()
-        if let shot = Director.shared.shot { runShot(shot) }
+        if let shot = Director.shared.shot { runShot(shot) } else { openingSpin() }
+    }
+
+    /// The first hand is dealt by the machine too: every reel spins in, not a static board.
+    private func openingSpin() {
+        guard battle.phase == .player, battle.turn <= 1, battle.held.isEmpty else { return }
+        busy = true
+        refreshControls()
+        run(.wait(forDuration: 0.35)) { [weak self] in
+            guard let self else { return }
+            self.reel.spin(columns: Array(0..<self.battle.reel.cols), to: self.battle.reel, fillers: self.fillers(),
+                           fast: true, tease: self.worthTease(self.battle.preview)) { [weak self] in
+                guard let self else { return }
+                self.busy = false
+                self.refreshControls()
+                self.celebratePreview()
+            }
+        }
     }
 
     private func preloadArt() {
