@@ -99,6 +99,10 @@ final class BattleScene: SKScene {
             for i in 1...5 { names.append("\(v)_\(i)") }
         }
         names += battle.bag.map { Catalog.symbol($0.defID).art }
+        // Hero poses decode before the first hit/ultimate, so the swap never hitches mid-animation.
+        let ha = battle.heroDef.art
+        for m in ["master", "windup", "attack", "hurt", "victory", "ultimate"] { names += ["\(ha)_\(m)", "hero_\(ha)_\(m)"] }
+        names += (1...5).map { "vfx_ult_\(ha)_\($0)" }
         names += battle.enemies.flatMap { [$0.def.art, $0.def.art + "_attack"] }
         Art.preload(names)
     }
