@@ -46,7 +46,7 @@ public enum BattleEvent: Codable, Equatable {
 public enum Balance {
     /// Index = act - 1. Later acts already have bigger base numbers, so their scale is lower.
     public static var enemyHP = [4.5, 3.45, 3.8]
-    public static var enemyDamage = [0.98, 0.82, 0.98]
+    public static var enemyDamage = [1.04, 0.86, 1.04]
     public static func hp(_ act: Int) -> Double { enemyHP[max(0, min(2, act - 1))] }
     public static func damage(_ act: Int) -> Double { enemyDamage[max(0, min(2, act - 1))] }
     public static func block(_ act: Int) -> Double { hp(act) * 0.8 }
