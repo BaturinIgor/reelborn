@@ -434,7 +434,7 @@ final class RewardScene: SKScene {
         }
         if childNode(withName: "symbolInfo") != nil { return }
         for (c, id) in cards {
-            guard let q = c.childNode(withName: "info") else { continue }
+            guard let q = c.childNode(withName: "info") as? SKSpriteNode else { continue }
             let qp = convert(q.position, from: c)
             let r = max(22 * u, q.size.width * 0.75)
             if hypot(p.x - qp.x, p.y - qp.y) <= r {
