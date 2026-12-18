@@ -235,7 +235,7 @@ final class TreasureScene: MenuScene {
         stage.addChild(goldText)
         goldText.run(.group([.scale(to: 1, duration: 0.3), .moveBy(x: arcana == nil ? 0 : -150 * u, y: 70 * u, duration: 0.4)]))
         if let a = arcana {
-            let card = Art.sprite(a.art, height: c.size.height * 0.95)
+            let card = Art.arcanaCard(a, height: c.size.height * 0.95)
             card.position = c.position; card.zPosition = 35; card.setScale(0.1)
             stage.addChild(card)
             card.run(.group([.scale(to: 1, duration: 0.45), .moveBy(x: 150 * u, y: 20 * u, duration: 0.45)]))

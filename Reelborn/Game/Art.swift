@@ -85,3 +85,20 @@ enum Art {
         SKTexture.preload(ts) {}
     }
 }
+
+extension Art {
+    /// A tarot card with its name written on the blank plate at the bottom of Igor's frame.
+    /// Names are skipped on tiny cards (under 90 pt), where 12 pt text would not fit the plate.
+    static func arcanaCard(_ a: ArcanaID, height: CGFloat) -> SKSpriteNode {
+        let card = sprite(a.art, height: height)
+        guard height >= 90 else { return card }
+        let w = card.size.width
+        let name = Theme.label(Loc.t("arc.\(a.rawValue)"), size: height * 0.045, font: Theme.title, color: Theme.gold, stroke: 2)
+        name.verticalAlignmentMode = .center
+        name.position = CGPoint(x: 0, y: -height * 0.404)
+        name.zPosition = 1
+        Theme.fit(name, width: w * 0.52)
+        card.addChild(name)
+        return card
+    }
+}

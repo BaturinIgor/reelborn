@@ -308,7 +308,7 @@ final class RewardScene: SKScene {
     /// Elites and bosses: a full-screen "keep one" moment with two big tarot cards, before the symbol pick.
     private func buildArcanaChoice(_ a: ArcanaID, _ b: ArcanaID, area: CGRect) {
         let layer = SKNode(); layer.zPosition = 200
-        let dim = SKSpriteNode(color: UIColor(white: 0, alpha: 0.78), size: CGSize(width: size.width * 1.2, height: size.height * 1.2))
+        let dim = SKSpriteNode(color: UIColor(white: 0, alpha: 0.94), size: CGSize(width: size.width * 1.2, height: size.height * 1.2))
         dim.position = CGPoint(x: size.width / 2, y: size.height / 2)
         layer.addChild(dim)
         let head = Theme.label(Loc.t("reward.arcana_pick"), size: 26 * u, font: Theme.title, color: Theme.gold, stroke: 4)
@@ -324,7 +324,7 @@ final class RewardScene: SKScene {
             rays.blendMode = .add; rays.alpha = 0.3
             rays.run(.repeatForever(.rotate(byAngle: .pi * 2, duration: 18)))
             n.addChild(rays)
-            let card = Art.sprite(x.art, height: cardH); card.zPosition = 1; card.name = "card"
+            let card = Art.arcanaCard(x, height: cardH); card.zPosition = 1; card.name = "card"
             n.addChild(card)
             let name = Theme.label(Loc.t("arc.\(x.rawValue)"), size: 19 * u, font: Theme.title, color: Theme.fate, stroke: 3)
             name.position = CGPoint(x: 0, y: -cardH / 2 - 20 * u); name.zPosition = 2

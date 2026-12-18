@@ -227,7 +227,7 @@ final class BagPicker: SKNode {
         let cardH = 52 * u, cardW = cardH * 0.62
         let rowArc = CGFloat(arcana.count) * (cardW + 6 * u) - 6 * u
         for (i, a) in arcana.enumerated() {
-            let c = Art.sprite(a.art, height: cardH)
+            let c = Art.arcanaCard(a, height: cardH)
             c.position = CGPoint(x: area.midX - rowArc / 2 + cardW / 2 + CGFloat(i) * (cardW + 6 * u), y: area.minY + 50 * u + cardH / 2)
             addChild(c)
         }

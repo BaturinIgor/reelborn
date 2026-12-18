@@ -95,19 +95,21 @@ final class EventScene: SKScene {
         // Title line + odds lines. A long odds line breaks at its " · " (success / else), never mid-word,
         // and every button is as tall as the tallest one's real lines.
         let capS = max(Theme.minText, 15 * u), subS = max(Theme.minText, 11 * u), gap = 8 * u
-        let textW = colW * 0.78, textX = colW * 0.04   // clear of the plaque's gem on the left
+        let textW = colW * 0.72, textX = colW * 0.07   // clear of the plaque's gem on the left
         func oddsLines(_ c: EventChoice) -> [String] {
             guard !c.outcomes.isEmpty else { return [] }
             // A riddle's answers keep their outcome hidden: knowing the story is the edge.
             if c.id.hasPrefix("answer_") { return [Loc.t("event.riddle")] }
             let full = Describe.outcomes(c.outcomes)
-            if Theme.label(full, size: subS).frame.width <= textW { return [full] }
-            for sep in [" · ", " ・", "・"] where full.contains(sep) {
-                var parts = full.components(separatedBy: sep)
-                for i in 1..<parts.count { parts[i] = sep.trimmingCharacters(in: .whitespaces) + " " + parts[i] }
-                return parts
+            var parts = [full]
+            if Theme.label(full, size: subS).frame.width > textW {
+                for sep in [" · ", " ・", "・"] where full.contains(sep) {
+                    parts = full.components(separatedBy: sep).map { $0.trimmingCharacters(in: .whitespaces) }
+                    break
+                }
             }
-            return [full]
+            // Every part is wrapped with the real font, so the button is sized by the lines actually drawn.
+            return parts.flatMap { Theme.wrap($0, font: Theme.number, size: subS, width: textW) }
         }
         let lines = ev.choices.map(oddsLines)
         let maxN = CGFloat(lines.map(\.count).max() ?? 0)
@@ -124,7 +126,7 @@ final class EventScene: SKScene {
             b.caption.position = CGPoint(x: textX, y: sl.isEmpty ? 0 : block / 2 - capS * 0.55)
             Theme.fit(b.caption, width: textW)
             for (i, t) in sl.enumerated() {
-                let sub = Theme.label(t, size: 11 * u, color: Theme.cream, stroke: 2.5)
+                let sub = Theme.label(t, size: subS, color: Theme.cream, stroke: 2.5)
                 sub.verticalAlignmentMode = .center
                 sub.position = CGPoint(x: textX, y: block / 2 - capS * 1.15 - (CGFloat(i) + 0.5) * subS * 1.25); sub.zPosition = 1
                 Theme.fit(sub, width: textW)

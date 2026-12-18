@@ -343,7 +343,9 @@ final class BattleScene: SKScene {
         shownHP = b.hp; shownBlock = b.block; shownGold = Director.shared.run.gold + b.goldGained; shownFate = b.fate
         refreshHUD(animated: false)
         // Shown in the CI "boss" shot too, so reviewers see the entrance.
-        if !built && battle.turn <= 1 && (Director.shared.shot == nil || Director.shared.shot == "boss") {
+        if !built && battle.turn <= 1 && (Director.shared.shot == nil || Director.shared.shot == "boss"),
+           battle.enemies.contains(where: { $0.def.tier == .boss }) {
+            entrance = true; refreshControls()
             run(.wait(forDuration: 0.5)) { [weak self] in self?.announceBoss() }
         }
         built = true
@@ -428,7 +430,7 @@ final class BattleScene: SKScene {
 
     private func refreshControls() {
         let b = battle
-        let canAct = !busy && !ended && b.phase == .player
+        let canAct = self.canAct
         strikeButton.isEnabled = canAct
         strikeCaption.alpha = canAct ? 1 : 0.55
         respinButton.isEnabled = canAct && b.respinsLeft > 0
@@ -572,7 +574,8 @@ final class BattleScene: SKScene {
 
     /// The lesson scroll: hidden while the machine plays out (the enemy's move, a spin).
     private func showLesson(_ l: Lesson?) {
-        guard let l else { hintBox.isHidden = true; return }
+        // Nothing over the boss's name banner and line: lessons wait until the entrance is over.
+        guard let l, !entrance else { hintBox.isHidden = true; return }
         hintBox.isHidden = false
         if l == .intent, !intentTipShown,
            let e = battle.enemies.first(where: { $0.isAlive && $0.intent.kind != .attack && $0.intent.kind != .attackBlock }),
@@ -1251,8 +1254,12 @@ final class BattleScene: SKScene {
         text.position = CGPoint(x: 0, y: (n - 1) * 9 * u); text.zPosition = 1
         box.addChild(text)
         // Beside the boss on the hero's side, never over its body, face or HP bar.
-        box.position = CGPoint(x: min(max(v.position.x - v.height * 0.4 - 150 * u, area.minX + 150 * u), area.maxX - 150 * u),
-                               y: min(v.position.y + v.height * 0.55, area.maxY - 60 * u - bg.size.height / 2))
+        // Between the two fighters at the boss's chest height: clear of the boss's HP bar above its head
+        // and of the hero, whose sprite sits at the far left.
+        let heroRight = hero.position.x + hero.height * 0.3
+        let bossLeft = v.position.x - v.height * 0.4
+        let cx = min(max((heroRight + bossLeft) / 2, area.minX + 150 * u), area.maxX - 150 * u)
+        box.position = CGPoint(x: cx, y: min(v.position.y + v.height * 0.25, area.maxY - 80 * u - bg.size.height / 2))
         box.zPosition = 96
         box.alpha = 0; box.setScale(0.9)
         stage.addChild(box)
@@ -1267,7 +1274,10 @@ final class BattleScene: SKScene {
     private func announceBoss() {
         guard let e = battle.enemies.first(where: { $0.def.tier == .boss }), let v = enemyViews[e.id] else { return }
         entrance = true; refreshControls()
-        run(.wait(forDuration: 4.6)) { [weak self] in self?.entrance = false; self?.refreshControls() }
+        run(.wait(forDuration: 4.6)) { [weak self] in
+            guard let self else { return }
+            self.entrance = false; self.refreshControls(); self.showLesson(self.pickLesson())
+        }
         // A two-second entrance: the room darkens around the boss, the music steps back, a heavy blow lands.
         let dim = SKSpriteNode(color: .black, size: CGSize(width: size.width * 1.2, height: size.height * 1.2))
         dim.position = CGPoint(x: size.width / 2, y: size.height / 2)
