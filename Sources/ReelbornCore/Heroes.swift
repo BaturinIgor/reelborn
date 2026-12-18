@@ -33,7 +33,7 @@ public enum Heroes {
                 startingGold: 60, ultimate: .coven, art: "witch"),
         HeroDef(id: .rogue, maxHP: 73, startingBag: ["dagger", "dagger", "dagger", "dagger", "clover", "horseshoe", "gold_nugget", "gold_nugget", "shield"],
                 startingGold: 90, ultimate: .allIn, art: "rogue"),
-        HeroDef(id: .necromancer, maxHP: 60, startingBag: ["bone", "bone", "bone", "bone", "skull", "skull", "spider_web", "mushroom", "tombstone"],
+        HeroDef(id: .necromancer, maxHP: 55, startingBag: ["bone", "bone", "bone", "bone", "skull", "skull", "spider_web", "mushroom", "tombstone"],
                 startingGold: 60, ultimate: .harvest, art: "necromancer"),
         HeroDef(id: .alchemist, maxHP: 56, startingBag: ["potion", "potion", "potion", "potion", "bomb", "mortar", "ice_shard", "poison", "shield"],
                 startingGold: 75, ultimate: .magnumOpus, art: "alchemist"),

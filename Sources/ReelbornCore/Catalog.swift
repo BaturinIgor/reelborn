@@ -145,7 +145,7 @@ public enum Catalog {
         add(.init("fortune_blade", family: "dagger", tags: [.blade, .luck], rarity: .rare,
                   base: Effect(damage: 5, gold: 2), rules: [.perNeighbor(.id("dagger"), Effect(damage: 2))], art: "sym_dagger", evolvedOnly: true))
         add(.init("reaper_scythe", family: "bone", tags: [.bone, .blade], rarity: .rare,
-                  base: Effect(damage: 2, aoe: 2), rules: [.perOnReel(.tag(.bone), Effect(damage: 1))], art: "sym_bone", evolvedOnly: true))
+                  base: Effect(damage: 3, aoe: 2), art: "sym_bone", evolvedOnly: true))
         return s
     }()
 
