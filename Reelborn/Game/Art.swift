@@ -1,4 +1,5 @@
 import SpriteKit
+import ReelbornCore
 import UIKit
 
 /// Igor's Gemini art, packed by tools/pack_art.py into the bundle folder "Art" (png or jpg by name).
