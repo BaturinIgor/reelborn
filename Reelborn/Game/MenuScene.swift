@@ -80,23 +80,31 @@ class MenuScene: SKScene, SafeScene {
         if let l = goldLabel { Theme.set(l, "\(run.gold)", size: 17 * u, color: Theme.gold) }
     }
 
-    /// A tall option card: icon, title, one line of detail. Returns the button (whole card is tappable).
+    /// A tall option card: icon, title, a description that always fits whole. Returns the button (whole card is tappable).
     @discardableResult
     func optionCard(icon: String, title: String, detail: String, frame: CGRect, enabled: Bool = true,
                     action: @escaping () -> Void) -> ButtonNode {
         let b = ButtonNode(art: "panel_small", size: frame.size)
         b.position = CGPoint(x: frame.midX, y: frame.midY)
-        let ic = Art.sprite(icon, side: min(frame.width * 0.6, frame.height * 0.48))
-        ic.position = CGPoint(x: 0, y: frame.height * 0.14); ic.zPosition = 1
-        b.addChild(ic)
+        // Bottom up: the description always fits whole, the title sits above it, the icon takes what is left.
+        let h = frame.height, dSize = 11.5 * u
+        let d = Theme.paragraph(detail, size: dSize, width: frame.width * 0.8, maxLines: 3)
+        let lineCount = CGFloat(max(1, d.children.count))
+        let used = (d.children.first as? SKLabelNode)?.fontSize ?? dSize
+        let lineH = used * 1.22
+        let bottom = -h / 2 + 14 * u
+        d.position = CGPoint(x: 0, y: bottom + (lineCount - 1) * lineH + used * 0.55); d.zPosition = 2
+        b.addChild(d)
         let t = Theme.label(title, size: 18 * u, font: Theme.title, color: Theme.gold)
-        t.position = CGPoint(x: 0, y: -frame.height * 0.2); t.zPosition = 2
+        let titleY = d.position.y + used * 0.6 + 12 * u
+        t.position = CGPoint(x: 0, y: titleY); t.zPosition = 2
         Theme.fit(t, width: frame.width * 0.84)
         b.addChild(t)
-        let room = frame.height * 0.5 - frame.height * 0.29 - 8 * u
-        let d = Theme.paragraph(detail, size: 11.5 * u, width: frame.width * 0.8, maxLines: max(1, Int(room / (11.5 * u * 1.22)) + 1))
-        d.position = CGPoint(x: 0, y: -frame.height * 0.3); d.zPosition = 2
-        b.addChild(d)
+        let iconBottom = titleY + 11 * u, iconTop = h / 2 - 26 * u
+        let side = max(24 * u, min(frame.width * 0.6, iconTop - iconBottom))
+        let ic = Art.sprite(icon, side: side)
+        ic.position = CGPoint(x: 0, y: (iconTop + iconBottom) / 2); ic.zPosition = 1
+        b.addChild(ic)
         b.isEnabled = enabled
         b.action = action
         stage.addChild(b)

@@ -290,6 +290,9 @@ final class BattleScene: SKScene {
         if t.gold > 0 { chips.append(("vfx_coin", "\(t.gold)", Theme.gold)) }
         if t.selfDamage > 0 { chips.append(("intent_debuff", "-\(t.selfDamage)", Theme.damage)) }
         let w = 62 * u
+        // Keep the chip row clear of the turn label (long "Turn N" words in some languages).
+        let halfRow = CGFloat(chips.count) * w / 2
+        preview.position.x = max(reel.position.x, turnText.frame.maxX + 14 * u + halfRow - 14 * u)
         for (i, c) in chips.enumerated() {
             let n = SKNode()
             n.position = CGPoint(x: (CGFloat(i) - CGFloat(chips.count - 1) / 2) * w, y: 0)

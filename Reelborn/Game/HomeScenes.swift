@@ -66,16 +66,18 @@ final class SettingsScene: MenuScene {
         let w = min(200 * u, area.width * 0.26), h = min(170 * u, area.height * 0.42)
         let y = area.midY + h * 0.18
         let items: [(String, String, Bool, () -> Void)] = [
-            ("icon_settings", Loc.t("settings.sound"), snd.soundOn, { snd.soundOn.toggle() }),
-            ("icon_settings", Loc.t("settings.music"), snd.musicOn, { snd.musicOn.toggle() }),
+            (Art.has("icon_sound") ? "icon_sound" : "icon_settings", Loc.t("settings.sound"), snd.soundOn, { snd.soundOn.toggle() }),
+            (Art.has("icon_music") ? "icon_music" : "icon_settings", Loc.t("settings.music"), snd.musicOn, { snd.musicOn.toggle() }),
         ]
         for (i, it) in items.enumerated() {
             let x = area.midX + (CGFloat(i) - 0.5) * (w + 24 * u)
-            optionCard(icon: it.0, title: it.1, detail: Loc.t(it.2 ? "settings.on" : "settings.off"),
-                       frame: CGRect(x: x - w / 2, y: y - h / 2, width: w, height: h)) { [weak self] in
+            let card = optionCard(icon: it.0, title: it.1, detail: Loc.t(it.2 ? "settings.on" : "settings.off"),
+                                  frame: CGRect(x: x - w / 2, y: y - h / 2, width: w, height: h)) { [weak self] in
                 it.3()
                 self?.layout()
             }
+            // Off reads as off: the card dims, but stays tappable.
+            if !it.2 { card.color = .black; card.colorBlendFactor = 0.55; card.children.forEach { $0.alpha = 0.5 } }
         }
         let credits = Theme.paragraph(Loc.t("settings.credits"), size: 10 * u, color: Theme.cream.withAlphaComponent(0.8),
                                       stroke: 2, width: area.width * 0.8, maxLines: 4)
