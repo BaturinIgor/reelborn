@@ -337,7 +337,7 @@ extension Battle {
         turn = c.value(.turn, or: 1)
         respinsLeft = c.value(.respinsLeft, or: 0)
         nudgesLeft = c.value(.nudgesLeft, or: 0)
-        held = c.value(.held, or: []).filter { $0 >= 0 && $0 < reel.cols }
+        held = Set((c.value(.held, or: []) as Set<Int>).filter { $0 >= 0 && $0 < reel.cols })
         phase = c.value(.phase, or: .player)
         target = c.value(.target, or: 0)
         arcana = Set(c.lossyEnums(ArcanaID.self, .arcana) ?? [])
