@@ -178,7 +178,8 @@ final class ReelView: SKNode {
     }
 
     /// Spin `columns` from what is shown now to `reel`. Columns stop left to right with a bounce.
-    func spin(columns: [Int], to reel: Reel, fillers: [String], fast: Bool = false, done: @escaping () -> Void) {
+    /// `tease`: a big result is coming, so the last column spins longer behind a glow (anticipation before the reveal).
+    func spin(columns: [Int], to reel: Reel, fillers: [String], fast: Bool = false, tease: Bool = false, done: @escaping () -> Void) {
         guard !columns.isEmpty else { done(); return }
         setGears(fast: true)
         let finishAll = done
@@ -196,7 +197,18 @@ final class ReelView: SKNode {
             let strip = strips[c]
             let dist = CGFloat(k) * ch
             strip.position = CGPoint(x: 0, y: dist)
-            let t = (fast ? 0.32 : 0.5) + Double(i) * (fast ? 0.07 : 0.12)
+            var t = (fast ? 0.32 : 0.5) + Double(i) * (fast ? 0.07 : 0.12)
+            if tease && i == columns.count - 1 && columns.count > 1 {
+                t += 0.7
+                let glow = Art.sprite("tile_highlight", width: cw * 1.1)
+                glow.size.height = window.height * 1.04
+                glow.position = CGPoint(x: colX(c), y: window.midY)
+                glow.blendMode = .add; glow.alpha = 0; glow.zPosition = 29
+                addChild(glow)
+                glow.run(.sequence([.wait(forDuration: t - 0.7), .run { Haptics.tick() }, .fadeAlpha(to: 0.9, duration: 0.15),
+                                    .repeat(.sequence([.fadeAlpha(to: 0.5, duration: 0.12), .fadeAlpha(to: 0.9, duration: 0.12)]), count: 2),
+                                    .fadeOut(withDuration: 0.25), .removeFromParent()]))
+            }
             let fall = SKAction.moveTo(y: -ch * 0.16, duration: t)
             fall.timingFunction = { x in 1 - pow(1 - x, 2.6) }
             let back = SKAction.moveTo(y: 0, duration: 0.14)

@@ -686,7 +686,7 @@ final class BattleScene: SKScene {
         Sound.shared.play(.spin, volume: 0.7, pitch: 1.2)
         busy = true
         refreshControls()
-        reel.spin(columns: cols, to: battle.reel, fillers: fillers(), fast: true) { [weak self] in
+        reel.spin(columns: cols, to: battle.reel, fillers: fillers(), fast: true, tease: battle.preview.combos.count >= 2) { [weak self] in
             guard let self else { return }
             self.busy = false
             self.reel.setHeld(self.battle.held, animated: false)
@@ -716,7 +716,7 @@ final class BattleScene: SKScene {
         run(.sequence([.wait(forDuration: max(0.6, t)), .run { [weak self] in
             guard let self else { return }
             self.hero.pose("master", fade: 0.2)
-            self.reel.spin(columns: changed, to: self.battle.reel, fillers: self.fillers(), fast: true) {
+            self.reel.spin(columns: changed, to: self.battle.reel, fillers: self.fillers(), fast: true, tease: self.battle.preview.combos.count >= 2) {
                 self.busy = false
                 self.reel.setSilenced(self.battle.preview.silenced)
                 self.refreshControls()
@@ -1106,7 +1106,7 @@ final class BattleScene: SKScene {
         case .player:
             reel.setHeld([], animated: true)
             Sound.shared.play(.spin, volume: 0.7)
-            reel.spin(columns: Array(0..<b.reel.cols), to: b.reel, fillers: fillers()) { [weak self] in
+            reel.spin(columns: Array(0..<b.reel.cols), to: b.reel, fillers: fillers(), tease: b.preview.combos.count >= 2) { [weak self] in
                 guard let self else { return }
                 self.busy = false
                 self.reel.setSilenced(self.battle.preview.silenced)
