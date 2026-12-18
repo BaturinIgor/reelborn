@@ -9,6 +9,9 @@ final class MapScene: SKScene {
     private var nodeSprites: [Int: SKSpriteNode] = [:]
     private var u: CGFloat = 1
     private var busy = false
+    private var pauseButton: ButtonNode?
+    private var pauseMenu: PauseMenu?
+    private var area = CGRect.zero
 
     private var run: RunState { Director.shared.run }
 
@@ -31,8 +34,9 @@ final class MapScene: SKScene {
     func layout() {
         guard size.width > 10 else { return }
         stage.removeAllChildren(); nodeSprites = [:]
+        pauseMenu?.removeFromParent(); pauseMenu = nil
         let l = max(safe.left, 12), r = max(safe.right, 12)
-        let area = CGRect(x: l, y: max(safe.bottom, 8), width: size.width - l - r,
+        area = CGRect(x: l, y: max(safe.bottom, 8), width: size.width - l - r,
                           height: size.height - max(safe.bottom, 8) - max(safe.top, 8))
         u = min(area.height / 390, area.width / 760)
 
@@ -61,6 +65,14 @@ final class MapScene: SKScene {
         hp.horizontalAlignmentMode = .left; hp.verticalAlignmentMode = .center
         hp.position = CGPoint(x: heart.position.x + 18 * u, y: title.position.y)
         stage.addChild(hp)
+        // Pause (same button as in battle): Resume, Settings, Abandon run.
+        let ps = 34 * u
+        let pb = ButtonNode.pause(side: ps, u: u)
+        pb.position = CGPoint(x: hp.position.x + max(hp.frame.width, 60 * u) + 14 * u + ps / 2, y: title.position.y)
+        pb.zPosition = 20
+        pb.action = { [weak self] in self?.openPause() }
+        stage.addChild(pb)
+        pauseButton = pb
         let gold = Theme.label("\(run.gold)", size: 17 * u, color: Theme.gold)
         gold.horizontalAlignmentMode = .right; gold.verticalAlignmentMode = .center
         gold.position = CGPoint(x: area.maxX - 4 * u, y: title.position.y)
@@ -141,8 +153,30 @@ final class MapScene: SKScene {
         }
     }
 
+    private func openPause() {
+        guard pauseMenu == nil, !busy else { return }
+        let m = PauseMenu(size: size, area: area, u: u, resume: { [weak self] in
+            self?.pauseMenu?.removeFromParent(); self?.pauseMenu = nil
+        }, settings: { [weak self] in
+            self?.busy = true
+            let s = SettingsScene(); s.back = { Director.shared.route() }
+            Director.shared.present(s)
+        }, abandon: { [weak self] in
+            self?.busy = true
+            Director.shared.abandonRun()
+        })
+        m.zPosition = 300
+        addChild(m)
+        pauseMenu = m
+    }
+
     override func touchesEnded(_ touches: Set<UITouch>, with event: UIEvent?) {
-        guard !busy, let p = touches.first?.location(in: self) else { return }
+        guard let p = touches.first?.location(in: self) else { return }
+        if let m = pauseMenu { m.tap(p); return }
+        guard !busy else { return }
+        if let pb = pauseButton, pb.contains(p) {
+            pb.press(); Haptics.tap(); Sound.shared.play(.click); pb.action?(); return
+        }
         let hit = nodeSprites.filter { avail($0.key) && hypot($0.value.position.x - p.x, $0.value.position.y - p.y) < 34 * u }
             .min { hypot($0.value.position.x - p.x, $0.value.position.y - p.y) < hypot($1.value.position.x - p.x, $1.value.position.y - p.y) }
         guard let id = hit?.key, let s = hit?.value else { return }

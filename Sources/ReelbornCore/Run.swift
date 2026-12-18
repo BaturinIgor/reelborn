@@ -101,13 +101,38 @@ public struct RunState: Codable, Equatable {
 
     public static let maxCols = 6
     public static let maxRows = 4
-    /// The bag never shrinks below this many symbols (shop removal, events, starting-symbol talents).
+    /// The bag never shrinks below this many non-curse symbols (shop removal, events, starting-symbol talents).
+    /// Curses do not count toward it, so a curse can always be removed.
     public static let minBagSize = 8
     /// Each shop removal makes the next one this much more expensive.
     public static let removePriceStep = 50
 
-    /// True when one more symbol can be removed from the bag.
-    public var canRemoveSymbol: Bool { bag.count > Self.minBagSize }
+    /// Symbols in the bag that are not curses (these count toward `minBagSize`).
+    public var nonCurseCount: Int { bag.filter { !Catalog.symbol($0.defID).isCurse }.count }
+
+    /// True when at least one symbol in the bag can be removed (any curse, or a symbol above the floor).
+    public var canRemoveSymbol: Bool {
+        nonCurseCount > Self.minBagSize || bag.contains { Catalog.symbol($0.defID).isCurse }
+    }
+
+    /// True when this symbol instance can be removed: curses always, other symbols only above the floor.
+    public func canRemove(_ id: Int) -> Bool {
+        guard let s = bag.first(where: { $0.id == id }) else { return false }
+        return Catalog.symbol(s.defID).isCurse || nonCurseCount > Self.minBagSize
+    }
+
+    /// Old saves can lose symbols that no longer exist. A bag under the floor is topped up
+    /// from the hero's starting bag so a fight can always spin.
+    public mutating func refillBagIfNeeded() {
+        let start = Heroes.hero(hero).startingBag
+        guard nonCurseCount < Self.minBagSize, !start.isEmpty else { return }
+        let target = max(Self.minBagSize, start.count)
+        var k = 0
+        while nonCurseCount < target && k < target * 2 {
+            addSymbol(start[k % start.count])
+            k += 1
+        }
+    }
 
     public init(hero: HeroID, seed: UInt64, omen: Int = 0, bonus: RunStartBonus = RunStartBonus()) {
         let h = Heroes.hero(hero)
@@ -149,7 +174,7 @@ public struct RunState: Codable, Equatable {
         case .boss: startBattle(Self.pickEncounter(act: act, tier: .boss, easy: false, rng: &rng))
         case .event:
             let pool = Events.all.map(\.id).filter { !seenEvents.contains($0) }
-            let e = rng.pick(pool.isEmpty ? Events.all.map(\.id) : pool)!
+            guard let e = rng.pick(pool.isEmpty ? Events.all.map(\.id) : pool) else { screen = .map; return }
             seenEvents.append(e)
             screen = .event(e)
         case .shop: makeShop(); screen = .shop
@@ -165,7 +190,10 @@ public struct RunState: Codable, Equatable {
     }
 
     static func pickEncounter(act: Int, tier: EnemyTier, easy: Bool, rng: inout SeededRNG) -> Encounter {
-        rng.pick(Bestiary.encounters(act: act, tier: tier, easy: easy))!
+        if let e = rng.pick(Bestiary.encounters(act: act, tier: tier, easy: easy)) { return e }
+        // No encounter for this act/tier (data error): fall back to any normal fight rather than crash.
+        if let e = rng.pick(Bestiary.encounters(act: act, tier: .normal, easy: easy)) { return e }
+        return rng.pick(Bestiary.encounters) ?? Bestiary.encounters[0]
     }
 
     // MARK: Battle
@@ -204,6 +232,8 @@ public struct RunState: Codable, Equatable {
         stats.battlesWon += 1
         if kind == .elite { stats.elitesWon += 1 }
         if kind == .boss { stats.bossesWon += 1 }
+        // The last boss ends the run: no reward to pick, straight to the victory.
+        if kind == .boss && act >= 3 { reward = nil; screen = .victory; return }
         reward = makeReward(kind)
         screen = .reward
     }
@@ -325,13 +355,16 @@ public struct RunState: Codable, Equatable {
         guard screen == .event(id), let c = Events.event(id).choices[safe: choice], gold >= c.cost else { return }
         gold -= c.cost
         for o in c.outcomes { apply(o) }
+        // A lost gamble can be fatal (only gambles can kill; plain HP costs leave at least 1).
+        if hp <= 0 { hp = 0; screen = .defeat; return }
         leaveNode()
     }
 
-    public mutating func apply(_ o: Outcome) {
+    /// `lethal`: HP loss may drop HP to 0 (used for the losing side of a gamble).
+    public mutating func apply(_ o: Outcome, lethal: Bool = false) {
         switch o {
         case let .gold(g): gold = max(0, gold + g); if g > 0 { stats.goldEarned += g }
-        case let .hp(d): hp = max(1, min(maxHP, hp + d))
+        case let .hp(d): hp = max(lethal ? 0 : 1, min(maxHP, hp + d))
         case let .hpPercent(p): hp = min(maxHP, hp + maxHP * p / 100)
         case let .maxHP(m): maxHP += m; hp += m
         case let .addSymbol(s): addSymbol(s)
@@ -339,7 +372,7 @@ public struct RunState: Codable, Equatable {
         case .addCurse: addSymbol(rng.chance(0.5) ? "curse_chain" : "curse_eye")
         case .removeRandom:
             let pool = bag.filter { !Catalog.symbol($0.defID).isCurse }
-            if canRemoveSymbol, let s = rng.pick(pool) { _ = removeSymbol(s.id) }
+            if nonCurseCount > Self.minBagSize, let s = rng.pick(pool) { _ = removeSymbol(s.id) }
         case let .removeCurses(n):
             // removeSymbol counts each curse it removes (stats.cursesRemoved), so do not count here too.
             for s in bag.filter({ Catalog.symbol($0.defID).isCurse }).prefix(n) { _ = removeSymbol(s.id) }
@@ -351,7 +384,8 @@ public struct RunState: Codable, Equatable {
         case .arcanaRandom: if let a = randomArcana(minRarity: .common) { arcana.append(a) }
         case .allyRandom: if allies.count < 3, let a = randomAlly() { allies.append(AllyInstance(id: a)) }
         case let .fate(f): fate = min(Battle.fateMax, fate + f)
-        case let .gamble(chance, win, lose): for x in (rng.chance(chance) ? win : lose) { apply(x) }
+        case let .gamble(chance, win, lose):
+            if rng.chance(chance) { for x in win { apply(x) } } else { for x in lose { apply(x, lethal: true) } }
         }
     }
 
@@ -379,7 +413,7 @@ public struct RunState: Codable, Equatable {
 
     @discardableResult
     public mutating func removeSymbol(_ id: Int) -> Bool {
-        guard canRemoveSymbol, let k = bag.firstIndex(where: { $0.id == id }) else { return false }
+        guard canRemove(id), let k = bag.firstIndex(where: { $0.id == id }) else { return false }
         if Catalog.symbol(bag[k].defID).isCurse { stats.cursesRemoved += 1 }
         bag.remove(at: k)
         return true

@@ -80,29 +80,36 @@ class MenuScene: SKScene, SafeScene {
         if let l = goldLabel { Theme.set(l, "\(run.gold)", size: 17 * u, color: Theme.gold) }
     }
 
-    /// A tall option card: icon, title, a description that always fits whole. Returns the button (whole card is tappable).
+    /// An option card: the title on top, the icon in the middle, the description at the bottom.
+    /// The description is capped (whole sentences dropped first) so it never pushes into the title or
+    /// shrinks the icon below a readable size. Returns the button (the whole card is tappable).
     @discardableResult
     func optionCard(icon: String, title: String, detail: String, frame: CGRect, enabled: Bool = true,
                     action: @escaping () -> Void) -> ButtonNode {
         let b = ButtonNode(art: "panel_small", size: frame.size)
         b.position = CGPoint(x: frame.midX, y: frame.midY)
-        // Bottom up: the description always fits whole, the title sits above it, the icon takes what is left.
-        let h = frame.height, dSize = 11.5 * u
-        let d = Theme.paragraph(detail, size: dSize, width: frame.width * 0.8, maxLines: 3)
-        let lineCount = CGFloat(max(1, d.children.count))
-        let used = (d.children.first as? SKLabelNode)?.fontSize ?? dSize
-        let lineH = used * 1.22
-        // Inside the inner panel, clear of the gold border ornament.
-        let bottom = -h / 2 + max(24 * u, h * 0.15)
-        d.position = CGPoint(x: 0, y: bottom + (lineCount - 1) * lineH + used * 0.55); d.zPosition = 2
-        b.addChild(d)
+        let h = frame.height, w = frame.width
+        // Inside the inner panel, clear of the gold border ornament (and of a price tag on the top edge).
+        let top = h / 2 - max(20 * u, h * 0.12), bottom = -h / 2 + max(18 * u, h * 0.11)
+        let gap = 5 * u
         let t = Theme.label(title, size: 18 * u, font: Theme.title, color: Theme.gold)
-        let titleY = d.position.y + used * 0.6 + 12 * u
-        t.position = CGPoint(x: 0, y: titleY); t.zPosition = 2
-        Theme.fit(t, width: frame.width * 0.84)
+        t.zPosition = 2
+        Theme.fit(t, width: w * 0.84)
+        t.position = CGPoint(x: 0, y: top - t.frame.height / 2)
         b.addChild(t)
-        let iconBottom = titleY + 11 * u, iconTop = h / 2 - 26 * u
-        let side = max(24 * u, min(frame.width * 0.6, iconTop - iconBottom))
+        let titleBottom = top - t.frame.height
+        let minIcon = max(34 * u, min(w, h) * 0.24)
+        let dSize = max(Theme.minText, 11.5 * u), lineH = dSize * 1.22, dw = w * 0.84
+        let room = titleBottom - bottom - minIcon - gap * 2
+        let cap = max(1, Int((room - dSize * 0.1) / lineH))
+        let lines = Theme.capped(detail, size: dSize, width: dw, maxLines: cap)
+        let d = Theme.block(lines, size: dSize, width: dw)
+        let n = CGFloat(max(1, lines.count))
+        d.position = CGPoint(x: 0, y: bottom + (n - 1) * lineH + dSize * 0.55); d.zPosition = 2
+        b.addChild(d)
+        let descTop = bottom + (n - 1) * lineH + dSize * 1.15
+        let iconTop = titleBottom - gap, iconBottom = descTop + gap
+        let side = max(minIcon, min(w * 0.6, iconTop - iconBottom))
         let ic = Art.sprite(icon, side: side)
         ic.position = CGPoint(x: 0, y: (iconTop + iconBottom) / 2); ic.zPosition = 1
         b.addChild(ic)
@@ -156,11 +163,20 @@ class MenuScene: SKScene, SafeScene {
         }
     }
 
+    /// Time of the last button that fired: a second tap inside the scene cross-fade (0.45 s) is a double tap
+    /// and is ignored, so Start, Continue or Yes can never route twice.
+    private var lastFire: TimeInterval = 0
+
     override func touchesEnded(_ touches: Set<UITouch>, with event: UIEvent?) {
-        guard !locked, let p = touches.first?.location(in: self) else { return }
-        if let pk = picker { pk.tap(touches.first!.location(in: pk)); return }
-        for b in buttons.reversed() where b.parent != nil && b.contains(b.parent!.convert(p, from: self)) {
+        guard !locked, let touch = touches.first else { return }
+        let p = touch.location(in: self)
+        if let pk = picker { pk.tap(touch.location(in: pk)); return }
+        for b in buttons.reversed() {
+            guard let parent = b.parent, b.contains(parent.convert(p, from: self)) else { continue }
             guard b.isEnabled else { Haptics.tap(); return }
+            let now = CACurrentMediaTime()
+            guard now - lastFire > 0.5 else { return }
+            lastFire = now
             b.press(); Haptics.tap(); Sound.shared.play(.click); b.action?(); return
         }
     }

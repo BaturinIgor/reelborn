@@ -103,6 +103,7 @@ final class ConstellationScene: MenuScene {
         stage.addChild(buy); buttons.append(buy)
         let back = ButtonNode(art: "btn_secondary", size: CGSize(width: 110 * u, height: 36 * u))
         Theme.set(back.caption, Loc.t("btn.back"), size: 14 * u, font: Theme.title)
+        Theme.fit(back.caption, width: back.size.width * 0.8)
         back.caption.verticalAlignmentMode = .center
         back.position = CGPoint(x: area.minX + 58 * u, y: area.minY + 20 * u)
         back.action = { Director.shared.present(HomeScene()) }
@@ -166,13 +167,20 @@ final class CodexScene: MenuScene {
             if CGFloat(Int(ceil(Double(entries.count) / Double(cols)))) * side <= grid.height { break }
             side -= 2 * u
         }
+        // Balance the rows (no single orphan in the last one) and centre the block in the grid area.
+        let rows = max(1, Int(ceil(Double(entries.count) / Double(cols))))
+        cols = max(1, Int(ceil(Double(entries.count) / Double(rows))))
+        let blockW = CGFloat(min(cols, max(1, entries.count))) * side
+        let blockH = CGFloat(rows) * side
+        let x0 = grid.midX - blockW / 2
+        let y0 = grid.maxY - max(0, (grid.height - blockH) / 2)
         for (i, e) in entries.enumerated() {
             let b = ButtonNode(art: "machine_slot", size: CGSize(width: side - 4 * u, height: side - 4 * u))
-            b.position = CGPoint(x: grid.minX + side / 2 + CGFloat(i % cols) * side, y: grid.maxY - side / 2 - CGFloat(i / cols) * side)
+            b.position = CGPoint(x: x0 + side / 2 + CGFloat(i % cols) * side, y: y0 - side / 2 - CGFloat(i / cols) * side)
             let a = SKSpriteNode(texture: Art.first([e.art, "intent_unknown"]))
             if let t = a.texture { let k = (side * 0.8) / max(t.size().width, t.size().height); a.size = CGSize(width: t.size().width * k, height: t.size().height * k) }
             a.zPosition = 1
-            if !e.seen { a.color = UIColor(white: 0.12, alpha: 1); a.colorBlendFactor = 1; a.alpha = 0.85 }
+            if !e.seen { Self.silhouette(a) }
             b.addChild(a)
             b.action = { [weak self] in self?.detail = e.id; self?.layout() }
             stage.addChild(b); buttons.append(b)
@@ -183,7 +191,7 @@ final class CodexScene: MenuScene {
             let pic = SKSpriteNode(texture: Art.first([e.art]))
             if let t = pic.texture { let k = min(detailW * 0.7 / t.size().width, area.height * 0.4 / t.size().height); pic.size = CGSize(width: t.size().width * k, height: t.size().height * k) }
             pic.position = CGPoint(x: x, y: area.maxY - 80 * u - pic.size.height / 2)
-            if !e.seen { pic.color = UIColor(white: 0.12, alpha: 1); pic.colorBlendFactor = 1 }
+            if !e.seen { Self.silhouette(pic) }
             stage.addChild(pic)
             let name: String
             var lines: [String] = []
@@ -211,9 +219,19 @@ final class CodexScene: MenuScene {
         }
         let back = ButtonNode(art: "btn_secondary", size: CGSize(width: 110 * u, height: 36 * u))
         Theme.set(back.caption, Loc.t("btn.back"), size: 14 * u, font: Theme.title)
+        Theme.fit(back.caption, width: back.size.width * 0.8)
         back.caption.verticalAlignmentMode = .center
         back.position = CGPoint(x: area.minX + 58 * u, y: area.minY + 20 * u)
         back.action = { Director.shared.present(HomeScene()) }
         stage.addChild(back); buttons.append(back)
+    }
+
+    /// An unseen entry: a dark silhouette with a pale rim (the same art, tinted), so the shape reads on the dark slot.
+    private static func silhouette(_ s: SKSpriteNode) {
+        let rim = SKSpriteNode(texture: s.texture, size: CGSize(width: s.size.width * 1.07, height: s.size.height * 1.07))
+        rim.color = Theme.fate; rim.colorBlendFactor = 1; rim.alpha = 0.45
+        rim.zPosition = -0.5
+        s.addChild(rim)
+        s.color = UIColor(red: 0.05, green: 0.04, blue: 0.09, alpha: 1); s.colorBlendFactor = 1; s.alpha = 1
     }
 }

@@ -8,6 +8,10 @@ enum Art {
 
     static func has(_ name: String) -> Bool { tex(name) != nil }
 
+    /// Drops cached textures. Nodes on screen keep theirs; the rest are decoded again when next used.
+    /// Called on every scene change and on memory warnings, so a long run never holds every picture.
+    static func purge() { cache.removeAll(keepingCapacity: true) }
+
     static func tex(_ name: String) -> SKTexture? {
         if let t = cache[name] { return t }
         if missing.contains(name) { return nil }

@@ -139,3 +139,105 @@ final class TopBarNode: SKNode {
     }
     required init?(coder: NSCoder) { fatalError() }
 }
+
+extension ButtonNode {
+    /// The round pause button (battle and map): two cream bars on btn_round.
+    static func pause(side: CGFloat, u: CGFloat) -> ButtonNode {
+        let b = ButtonNode(art: Art.has("btn_round") ? "btn_round" : "btn_secondary", size: CGSize(width: side, height: side))
+        let bars = SKNode()
+        for dx in [-5.0, 5.0] {
+            let r = SKSpriteNode(color: Theme.cream, size: CGSize(width: 4 * u, height: 15 * u))
+            r.position = CGPoint(x: CGFloat(dx) * u * side / (40 * u), y: 0)
+            r.yScale = side / (40 * u)
+            bars.addChild(r)
+        }
+        bars.zPosition = 1
+        b.addChild(bars)
+        return b
+    }
+}
+
+/// Full-screen pause overlay in the battle's look: Resume, Settings, Abandon run (asks Yes/No first).
+/// Add it to the scene at the origin and pass scene-space taps to `tap`.
+final class PauseMenu: SKNode {
+    private var buttons: [ButtonNode] = []
+    private var question: SKNode?
+    private let screen: CGSize
+    private let u: CGFloat
+    private let panel: SKSpriteNode
+    private let resume: () -> Void
+    private let settings: () -> Void
+    private let abandon: () -> Void
+    private var fired = false
+
+    init(size: CGSize, area: CGRect, u: CGFloat, resume: @escaping () -> Void, settings: @escaping () -> Void,
+         abandon: @escaping () -> Void) {
+        screen = size; self.u = u; self.resume = resume; self.settings = settings; self.abandon = abandon
+        panel = Art.has("panel_dialog") ? Art.sprite("panel_dialog", height: min(area.height * 0.8, 320 * u))
+            : SKSpriteNode(color: Theme.ink, size: CGSize(width: 360 * u, height: 300 * u))
+        super.init()
+        let dim = SKSpriteNode(color: UIColor(white: 0, alpha: 0.65), size: size)
+        dim.position = CGPoint(x: size.width / 2, y: size.height / 2)
+        addChild(dim)
+        panel.position = dim.position
+        addChild(panel)
+        let title = Theme.label(Loc.t("pause.title"), size: 28 * u, font: Theme.title, color: Theme.gold)
+        title.position = CGPoint(x: dim.position.x, y: dim.position.y + panel.size.height * 0.3)
+        Theme.fit(title, width: panel.size.width * 0.7)
+        addChild(title)
+        showMain()
+    }
+    required init?(coder: NSCoder) { fatalError() }
+
+    private func clear() {
+        buttons.forEach { $0.removeFromParent() }; buttons = []
+        question?.removeFromParent(); question = nil
+    }
+
+    private func showMain() {
+        clear()
+        let c = CGPoint(x: screen.width / 2, y: screen.height / 2)
+        let items: [(String, () -> Void)] = [
+            ("pause.resume", { [weak self] in self?.fire { self?.resume() } }),
+            ("settings.title", { [weak self] in self?.fire { self?.settings() } }),
+            ("pause.abandon", { [weak self] in self?.askAbandon() }),
+        ]
+        for (i, it) in items.enumerated() {
+            let b = ButtonNode(art: i == 0 ? "btn_primary" : "btn_secondary",
+                               size: CGSize(width: min(220 * u, panel.size.width * 0.62), height: 44 * u))
+            b.setCaption(Loc.t(it.0), size: 17 * u)
+            b.position = CGPoint(x: c.x, y: c.y + panel.size.height * 0.1 - CGFloat(i) * 54 * u)
+            b.action = it.1
+            addChild(b); buttons.append(b)
+        }
+    }
+
+    private func askAbandon() {
+        clear()
+        let c = CGPoint(x: screen.width / 2, y: screen.height / 2)
+        let q = Theme.paragraph(Loc.t("pause.abandon_q"), size: 16 * u, font: Theme.title, color: Theme.cream,
+                                width: min(300 * u, panel.size.width * 0.8), maxLines: 3)
+        q.position = CGPoint(x: c.x, y: c.y + 26 * u)
+        addChild(q); question = q
+        for (i, key) in ["confirm.yes", "confirm.no"].enumerated() {
+            let b = ButtonNode(art: i == 0 ? "btn_secondary" : "btn_primary", size: CGSize(width: 130 * u, height: 44 * u))
+            b.setCaption(Loc.t(key), size: 17 * u)
+            b.position = CGPoint(x: c.x + (i == 0 ? -75 : 75) * u, y: c.y - 50 * u)
+            b.action = i == 0 ? { [weak self] in self?.fire { self?.abandon() } } : { [weak self] in self?.showMain() }
+            addChild(b); buttons.append(b)
+        }
+    }
+
+    /// Leaving actions run once (a double tap never routes twice).
+    private func fire(_ f: () -> Void) {
+        guard !fired else { return }
+        fired = true
+        f()
+    }
+
+    func tap(_ p: CGPoint) {
+        guard let b = buttons.first(where: { $0.contains(p) }) else { return }
+        b.press(); Haptics.tap(); Sound.shared.play(.click)
+        b.action?()
+    }
+}

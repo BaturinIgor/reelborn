@@ -50,7 +50,7 @@ public struct ActMap: Codable, Equatable {
                 nodes[h].next = links
             }
             for t in there where !here.contains(where: { nodes[$0].next.contains(nodes[t].id) }) {
-                let near = here.min(by: { abs(nodes[$0].col - nodes[t].col) < abs(nodes[$1].col - nodes[t].col) })!
+                guard let near = here.min(by: { abs(nodes[$0].col - nodes[t].col) < abs(nodes[$1].col - nodes[t].col) }) else { continue }
                 nodes[near].next.append(nodes[t].id)
             }
         }
@@ -78,6 +78,6 @@ public struct ActMap: Codable, Equatable {
         if f >= 3 { table.append((.shop, 0.10)); table.append((.forge, 0.06)) }
         if f >= 4 { table.append((.elite, 0.12)) }
         if f >= 5 { table.append((.rest, 0.08)) }
-        return rng.pick(table) { $0.1 }!.0
+        return rng.pick(table) { $0.1 }?.0 ?? .fight
     }
 }

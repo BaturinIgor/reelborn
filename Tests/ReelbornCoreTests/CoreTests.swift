@@ -338,4 +338,112 @@ final class CoreTests: XCTestCase {
         XCTAssertEqual(DailyRun(year: 2027, month: 1, day: 5), DailyRun(year: 2027, month: 1, day: 5))
         XCTAssertEqual(DailyRun(year: 2027, month: 1, day: 5).key, "2027-01-05")
     }
+
+    // MARK: QA round 2
+
+    func testCursesDoNotCountTowardTheBagFloor() {
+        var run = RunState(hero: .knight, seed: 3)
+        while run.nonCurseCount > RunState.minBagSize {
+            XCTAssertTrue(run.removeSymbol(run.bag[0].id))
+        }
+        XCTAssertFalse(run.canRemoveSymbol)
+        let curse = run.addSymbol("curse_chain")
+        XCTAssertTrue(run.canRemoveSymbol, "a curse can always be removed")
+        XCTAssertFalse(run.canRemove(run.bag[0].id), "a normal symbol at the floor cannot")
+        XCTAssertFalse(run.removeSymbol(run.bag[0].id))
+        XCTAssertTrue(run.canRemove(curse))
+
+        // Mirror "Shatter" removes the curse even with a bag at the floor.
+        run.addSymbol("curse_eye")
+        run.screen = .event("mirror")
+        run.choose(event: "mirror", choice: 1)
+        XCTAssertFalse(run.bag.contains { Catalog.symbol($0.defID).isCurse })
+        XCTAssertEqual(run.nonCurseCount, RunState.minBagSize)
+        XCTAssertEqual(run.stats.cursesRemoved, 2)
+
+        // Shop removal of a curse works at the floor too.
+        let c2 = run.addSymbol("curse_chain")
+        run.screen = .shop; run.gold = 1000
+        run.shop = [ShopItem(kind: .remove, price: run.removePrice)]
+        XCTAssertTrue(run.buy(0, removing: c2))
+    }
+
+    func testEmptyBagIsRefilledOnLoad() throws {
+        let run = RunState(hero: .witch, seed: 4)
+        var json = try XCTUnwrap(JSONSerialization.jsonObject(with: JSONEncoder().encode(run)) as? [String: Any])
+        json["bag"] = [["id": 2, "defID": "laser_cat"], ["id": 3, "defID": "curse_chain"]] as [[String: Any]]
+        let decoded = try JSONDecoder().decode(RunState.self, from: JSONSerialization.data(withJSONObject: json))
+        XCTAssertGreaterThanOrEqual(decoded.nonCurseCount, RunState.minBagSize)
+        XCTAssertEqual(decoded.nonCurseCount, Heroes.hero(.witch).startingBag.count)
+        XCTAssertTrue(decoded.bag.contains { $0.defID == "curse_chain" })
+        XCTAssertEqual(Set(decoded.bag.map(\.id)).count, decoded.bag.count, "instance ids stay unique")
+        // A full bag is left alone.
+        var full = RunState(hero: .knight, seed: 4)
+        let before = full.bag
+        full.refillBagIfNeeded()
+        XCTAssertEqual(full.bag, before)
+    }
+
+    func testAbandonedRunsDoNotUnlockHeroes() {
+        var p = Profile()
+        let run = RunState(hero: .knight, seed: 5)
+        for _ in 0..<10 { _ = p.record(RunSummary(run: run), abandoned: true) }
+        XCTAssertEqual(p.runs, 0)
+        XCTAssertEqual(p.unlockedHeroes, [.knight])
+        let first = p.record(RunSummary(run: run))
+        XCTAssertTrue(first.heroes.isEmpty)
+        let second = p.record(RunSummary(run: run))
+        XCTAssertEqual(second.heroes, [.witch])
+        _ = p.record(RunSummary(run: run))
+        XCTAssertEqual(p.record(RunSummary(run: run)).heroes, [.rogue])
+        _ = p.record(RunSummary(run: run))
+        XCTAssertEqual(p.record(RunSummary(run: run)).heroes, [.necromancer])
+        _ = p.record(RunSummary(run: run))
+        XCTAssertEqual(p.record(RunSummary(run: run)).heroes, [.alchemist])
+        XCTAssertEqual(Profile.unlockRuns, [.witch: 2, .rogue: 4, .necromancer: 6, .alchemist: 8])
+    }
+
+    func testOnlyFirstDailyAttemptIsScored() {
+        var p = Profile()
+        var run = RunState(hero: .knight, seed: 6)
+        run.stats.damage = 1000
+        _ = p.record(RunSummary(run: run, daily: "2027-01-05"))
+        let first = p.dailyBest["2027-01-05"]
+        XCTAssertNotNil(first)
+        XCTAssertTrue(p.dailyPlayed("2027-01-05"))
+        run.stats.damage = 100_000
+        _ = p.record(RunSummary(run: run, daily: "2027-01-05"))
+        XCTAssertEqual(p.dailyBest["2027-01-05"], first)
+    }
+
+    func testFinalBossSkipsRewardAndWins() throws {
+        var run = RunState(hero: .knight, seed: 8)
+        run.act = 3
+        run.debugEnter(.boss)
+        XCTAssertEqual(run.screen, .battle)
+        run.battle?.phase = .won
+        run.finishBattle()
+        XCTAssertEqual(run.screen, .victory)
+        XCTAssertNil(run.reward)
+        XCTAssertEqual(run.stats.bossesWon, 1)
+
+        // Earlier bosses still give a reward, then the next act.
+        var early = RunState(hero: .knight, seed: 8)
+        early.debugEnter(.boss)
+        early.battle?.phase = .won
+        early.finishBattle()
+        XCTAssertEqual(early.screen, .reward)
+        early.takeReward(symbol: nil)
+        XCTAssertEqual(early.act, 2)
+        XCTAssertEqual(early.screen, .map)
+    }
+
+    func testLostGambleCanKill() {
+        var run = RunState(hero: .knight, seed: 9)
+        run.hp = 5
+        run.apply(.hp(-12))
+        XCTAssertEqual(run.hp, 1, "a plain HP cost never kills")
+        run.apply(.gamble(chance: 0, win: [], lose: [.hp(-12)]))
+        XCTAssertEqual(run.hp, 0)
+    }
 }

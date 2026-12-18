@@ -19,7 +19,8 @@ final class RestScene: MenuScene {
         let n = ally == nil ? 2 : 3
         let f = cardFrames(n, in: area, u: u)
         let heal = run.restHealAmount
-        optionCard(icon: "icon_heal", title: Loc.t("rest.heal"), detail: Loc.t("rest.heal.d", heal), frame: f[0]) { [weak self] in
+        optionCard(icon: "icon_heal", title: Loc.t("rest.heal"), detail: Loc.t("rest.heal.d", heal), frame: f[0],
+                   enabled: run.hp < run.maxHP) { [weak self] in
             guard let self else { return }
             Director.shared.run.rest(heal: true)
             self.finish(at: CGPoint(x: f[0].midX, y: f[0].midY), text: "+\(heal)", color: Theme.heal)
@@ -39,7 +40,8 @@ final class RestScene: MenuScene {
                 self?.finish(at: CGPoint(x: f[2].midX, y: f[2].midY), text: "LV \(min(3, al.level + 1))")
             }
         }
-        if Director.shared.shot != nil { run(.wait(forDuration: 1.8)) { [weak self] in self?.buttons.first?.action?() } }
+        leaveButton { Director.shared.run.leaveNode(); Director.shared.route() }
+        if Director.shared.shot != nil { run(.wait(forDuration: 1.8)) { [weak self] in self?.buttons.first(where: { $0.isEnabled })?.action?() } }
     }
 }
 
@@ -86,27 +88,39 @@ final class ShopScene: MenuScene {
         let n = max(1, items.count)
         let cols = min(n, n > 5 ? (n + 1) / 2 : n)
         let rows = Int(ceil(Double(n) / Double(cols)))
-        let top = area.maxY - 46 * u, bottom = area.minY + 50 * u
-        let gap = 12 * u
+        // Room above each row for the price tag, which sits on the card's top edge (never over the title).
+        let tagH = 26 * u
+        let top = area.maxY - 44 * u - tagH / 2, bottom = area.minY + 50 * u
+        let gap = 10 * u + tagH / 2
         let h = (top - bottom - CGFloat(rows - 1) * gap) / CGFloat(rows)
-        let w = min(h * 0.82, (area.width - CGFloat(cols - 1) * gap) / CGFloat(cols))
-        let rowW = CGFloat(cols) * w + CGFloat(cols - 1) * gap
+        // The panel art is landscape: cards may be wider than tall, which gives the text more room.
+        let w = min(h * 1.25, (area.width - CGFloat(cols - 1) * 10 * u) / CGFloat(cols))
+        let colGap = 10 * u
+        let rowW = CGFloat(cols) * w + CGFloat(cols - 1) * colGap
         for (i, it) in items.enumerated() {
-            let fr = CGRect(x: area.midX - rowW / 2 + CGFloat(i % cols) * (w + gap),
+            let fr = CGRect(x: area.midX - rowW / 2 + CGFloat(i % cols) * (w + colGap),
                             y: top - CGFloat(i / cols + 1) * h - CGFloat(i / cols) * gap, width: w, height: h)
             let (icon, title, detail) = describe(it.kind)
             let b = optionCard(icon: icon, title: title, detail: detail, frame: fr,
                                enabled: !it.sold && run.gold >= it.price && (it.kind != .remove || run.canRemoveSymbol)) { [weak self] in self?.buy(i) }
-            // Price tag.
+            // Price tag: the gold plaque (its own coin on the left) straddling the top edge.
             let tag = SKNode(); tag.zPosition = 3
-            let coin = Art.sprite("vfx_coin", side: 18 * u); coin.position = CGPoint(x: -14 * u, y: 0)
-            tag.addChild(coin)
-            let p = Theme.label(it.sold ? Loc.t("shop.sold") : "\(it.price)", size: 15 * u,
-                                color: run.gold >= it.price || it.sold ? Theme.gold : Theme.damage)
-            p.horizontalAlignmentMode = .left; p.position = CGPoint(x: -3 * u, y: 0)
-            tag.addChild(p)
-            tag.position = CGPoint(x: 0, y: fr.height / 2 - 14 * u)
-            if it.sold { coin.isHidden = true; p.horizontalAlignmentMode = .center; p.position = .zero }
+            let price = Theme.label(it.sold ? Loc.t("shop.sold") : "\(it.price)", size: 15 * u,
+                                    color: run.gold >= it.price || it.sold ? Theme.gold : Theme.damage, stroke: 3)
+            price.verticalAlignmentMode = .center
+            if Art.has("plaque_gold") {
+                let plaque = Art.sprite("plaque_gold", height: tagH)
+                tag.addChild(plaque)
+                price.position = CGPoint(x: plaque.size.width * 0.1, y: 0)
+                Theme.fit(price, width: plaque.size.width * 0.6)
+            } else {
+                let coin = Art.sprite("vfx_coin", side: 18 * u); coin.position = CGPoint(x: -14 * u, y: 0)
+                tag.addChild(coin)
+                price.horizontalAlignmentMode = .left; price.position = CGPoint(x: -3 * u, y: 0)
+                if it.sold { coin.isHidden = true; price.horizontalAlignmentMode = .center; price.position = .zero }
+            }
+            tag.addChild(price)
+            tag.position = CGPoint(x: 0, y: fr.height / 2)
             b.addChild(tag)
             itemNodes.append(b)
         }
@@ -136,7 +150,7 @@ final class ShopScene: MenuScene {
         let item = run.shop[i]
         let at = itemNodes[safe: i]?.position ?? CGPoint(x: size.width / 2, y: size.height / 2)
         if case .remove = item.kind {
-            pickSymbol(prompt: Loc.t("pick.remove"), filter: { _ in true }) { [weak self] id in
+            pickSymbol(prompt: Loc.t("pick.remove"), filter: { [run] s in run.canRemove(s.id) }) { [weak self] id in
                 guard let self, let id else { return }
                 if Director.shared.run.buy(i, removing: id) { self.bought(at: at) }
             }
@@ -232,7 +246,11 @@ final class TreasureScene: MenuScene {
             b.caption.verticalAlignmentMode = .center
             b.position = CGPoint(x: self.area.midX, y: self.area.minY + 22 * self.u)
             b.zPosition = 50
-            b.action = { Director.shared.run.leaveNode(); Director.shared.route() }
+            b.action = { [weak self] in
+                guard let self, !self.locked else { return }
+                self.locked = true
+                Director.shared.run.leaveNode(); Director.shared.route()
+            }
             self.stage.addChild(b)
             self.buttons = [b]
             if Director.shared.shot != nil { b.action?() }

@@ -55,7 +55,12 @@ final class BattleScene: SKScene {
     private var fateFrame = SKSpriteNode()
     private var fateFill = SKSpriteNode()
     private var fateMask = SKSpriteNode()
-    private var hint = OutlinedLabel()
+    private var hintBox = SKNode()
+    private var shownLesson: String?
+    private var lesson: Lesson?
+    private var intentTipShown = false
+    private var ultName = OutlinedLabel()
+    private var ultReadyText = OutlinedLabel()
 
     private var u: CGFloat = 1
     private var area = CGRect.zero
@@ -110,7 +115,8 @@ final class BattleScene: SKScene {
         let act = Director.shared.run.act
         bg = SKSpriteNode(texture: Art.first(["bg_act\(act)_battle", "bg_act1_battle"]))
         if let t = bg.texture {
-            let k = max(size.width / t.size().width, size.height / t.size().height)
+            // 4% overscan: the stage shakes on big hits, and the edge of the painting must never show.
+            let k = max(size.width / t.size().width, size.height / t.size().height) * 1.04
             bg.size = CGSize(width: t.size().width * k, height: t.size().height * k)
         }
         bg.position = CGPoint(x: size.width / 2, y: size.height / 2)
@@ -152,20 +158,26 @@ final class BattleScene: SKScene {
         fateFrame.position = CGPoint(x: area.minX + fateFrame.size.width / 2 + 4 * u, y: area.minY + fateFrame.size.height / 2 + 4 * u)
         fateFrame.zPosition = 31
         hud.addChild(fateFrame)
-        let fillH = fateFrame.size.height * 1192 / 1207
-        fateFill = Art.sprite("ult_meter_fill", height: fillH)
+        // The glass tube of the frame art is opaque (x 64-124, y 156-536 of 192x600 px), so the fill is drawn
+        // above the frame, sized to the tube, in a brighter violet.
+        let fw = fateFrame.size.width, fh = fateFrame.size.height
+        let tubeW = fw * 60 / 192, tubeH = fh * 380 / 600
+        let tubeC = CGPoint(x: fateFrame.position.x + fw * (94.0 / 192 - 0.5), y: fateFrame.position.y + fh * (0.5 - 346.0 / 600))
+        fateFill = Art.sprite("ult_meter_fill", height: tubeH)
+        fateFill.size = CGSize(width: tubeW, height: tubeH)
+        fateFill.color = Theme.fate; fateFill.colorBlendFactor = 0.45
         let crop = SKCropNode()
-        fateMask = SKSpriteNode(color: .white, size: CGSize(width: fateFill.size.width * 1.3, height: fillH))
+        fateMask = SKSpriteNode(color: .white, size: CGSize(width: tubeW * 1.3, height: tubeH))
         fateMask.anchorPoint = CGPoint(x: 0.5, y: 0)
-        fateMask.position = CGPoint(x: 0, y: -fillH / 2)
+        fateMask.position = CGPoint(x: 0, y: -tubeH / 2)
         crop.maskNode = fateMask
         crop.addChild(fateFill)
-        crop.position = fateFrame.position
-        crop.zPosition = 30
+        crop.position = tubeC
+        crop.zPosition = 32
         hud.addChild(crop)
         // The meter says what it is and how full it is (players missed it without a label).
         fateText.position = CGPoint(x: fateFrame.position.x, y: fateFrame.position.y + fateFrame.size.height / 2 + 12 * u)
-        fateText.zPosition = 32
+        fateText.zPosition = 33
         hud.addChild(fateText)
 
         let ultRoomX = fateFrame.position.x + fateFrame.size.width / 2
@@ -181,6 +193,18 @@ final class BattleScene: SKScene {
         ultButton.action = { [weak self] in self?.tapUltimate() }
         hud.addChild(ultGlow)
         hud.addChild(ultButton)
+        // The ultimate says its name, and "Ready!" on the disc when Fate is full.
+        let ultRoomW = max(60 * u, reel.position.x - fs.width / 2 - ultRoomX - 4 * u)
+        ultName = Theme.label(Loc.t("ult.\(b.heroDef.id.rawValue)"), size: 13 * u, font: Theme.title, color: Theme.cream, stroke: 3)
+        ultName.position = CGPoint(x: ultButton.position.x, y: ultButton.position.y + ultSide / 2 + 10 * u)
+        ultName.zPosition = 41
+        Theme.fit(ultName, width: ultRoomW)
+        hud.addChild(ultName)
+        ultReadyText = Theme.label(Loc.t("ult.ready"), size: 15 * u, font: Theme.title, color: Theme.gold, stroke: 4)
+        ultReadyText.position = CGPoint(x: ultButton.position.x, y: ultButton.position.y - ultSide * 0.32)
+        ultReadyText.zPosition = 42
+        Theme.fit(ultReadyText, width: max(ultSide * 1.1, 50 * u))
+        hud.addChild(ultReadyText)
 
         // Top bar: HP + block, turn, preview, gold.
         let barY = area.maxY - topH / 2
@@ -280,14 +304,20 @@ final class BattleScene: SKScene {
             hud.addChild(nudgeBadgeText)
         }
 
+        // Nudge belongs to the reels: its label sits on the machine's bottom border, right of the centre gem.
+        let bottomBorder = reel.window.minY + fs.height / 2
         nudgeCount = Theme.label("", size: 13 * u, font: Theme.title, color: Theme.cream, stroke: 3)
-        nudgeCount.position = CGPoint(x: rx, y: respinButton.position.y + respinButton.size.height / 2 + 14 * u)
+        nudgeCount.position = CGPoint(x: reel.position.x + fs.width * 0.26, y: reel.position.y - fs.height / 2 + bottomBorder * 0.5)
+        nudgeCount.zPosition = 42
         hud.addChild(nudgeCount)
-        hint = Theme.label("", size: 11 * u, font: Theme.title, color: Theme.dim, stroke: 2.5)
-        // Lessons sit just above the machine's crest, on the floor, never on the frame.
-        hint.position = CGPoint(x: reel.position.x, y: reel.position.y + reel.frameSize.height / 2 + 14 * u)
-        hint.zPosition = 40
-        hud.addChild(hint)
+        // Lessons: a dark scroll in the machine's top border (it grows upwards for a second line),
+        // never over the fighters.
+        hintBox = SKNode()
+        hintBox.position = CGPoint(x: reel.position.x, y: reel.position.y + reel.window.maxY)
+        hintBox.zPosition = 44
+        hintBox.isHidden = true
+        hud.addChild(hintBox)
+        shownLesson = nil
 
         shownHP = b.hp; shownBlock = b.block; shownGold = Director.shared.run.gold + b.goldGained; shownFate = b.fate
         refreshHUD(animated: false)
@@ -399,23 +429,26 @@ final class BattleScene: SKScene {
         } else {
             Theme.set(nudgeCount, b.nudgesLeft > 0 ? "\(Loc.t("nudge")) ×\(b.nudgesLeft)" : "", size: 13 * u, font: Theme.title, color: Theme.cream, stroke: 3)
         }
-        // Guided first fight: one lesson per turn of the first battle, then the plain controls line once.
-        let first = Director.shared.run.stats.battlesWon == 0 && Store.profile.runs <= 1
-        let lessons = ["tut.4", "tut.2", "tut.1", "tut.3", "tut.intent", "tut.5"]
-        let lesson = first && b.turn <= lessons.count ? Loc.t(lessons[b.turn - 1]) : ""
-        Theme.set(hint, lesson, size: 15 * u, font: Theme.title, color: Theme.gold, stroke: 3.5)
-        if !lesson.isEmpty && hint.action(forKey: "pulse") == nil {
-            hint.run(.repeatForever(.sequence([.fadeAlpha(to: 0.65, duration: 0.8), .fadeAlpha(to: 1, duration: 0.8)])), withKey: "pulse")
-        }
-        if first && b.turn == 5, tipBox == nil, let v = enemyViews.values.first { showTip(v.intentLine, over: v) }
+        // Guided first run: lessons come when they matter and carry over to the next fights until learnt.
+        if canAct { lesson = pickLesson() }
+        showLesson(canAct ? lesson : nil)
         strikeButton.removeAction(forKey: "ready")
         strikeButton.setScale(1)
         if canAct {
             // The dial breathes when it is the player's move.
             strikeButton.run(.repeatForever(.sequence([.scale(to: 1.05, duration: 0.7), .scale(to: 1, duration: 0.7)])), withKey: "ready")
         }
-        Theme.fit(hint, width: reel.frameSize.width * 0.92)
         ultButton.isEnabled = canAct && b.ultReady
+        let ultOn = b.ultReady && !ended
+        ultName.fontColor = ultOn ? Theme.gold : Theme.cream
+        ultName.alpha = ultOn ? 1 : 0.7
+        ultReadyText.isHidden = !ultOn
+        ultButton.removeAction(forKey: "ready")
+        ultReadyText.removeAction(forKey: "pulse")
+        if ultOn && canAct {
+            ultButton.run(.repeatForever(.sequence([.scale(to: 1.08, duration: 0.5), .scale(to: 1, duration: 0.5)])), withKey: "ready")
+            ultReadyText.run(.repeatForever(.sequence([.fadeAlpha(to: 0.6, duration: 0.5), .fadeAlpha(to: 1, duration: 0.5)])), withKey: "pulse")
+        } else { ultButton.setScale(1); ultReadyText.alpha = 1 }
         ultGlow.removeAllActions()
         if b.ultReady && !ended {
             ultGlow.run(.repeatForever(.group([.rotate(byAngle: .pi, duration: 6),
@@ -440,10 +473,12 @@ final class BattleScene: SKScene {
         if t.gold > 0 { chips.append(("vfx_coin", "\(t.gold)", Theme.gold)) }
         if t.selfDamage > 0 { chips.append(("intent_debuff", "-\(t.selfDamage)", Theme.damage)) }
         let fancy = Art.has("chip_preview")
-        let w = fancy ? 74 * u : 62 * u
-        // Keep the chip row clear of the turn label (long "Turn N" words in some languages).
+        // Keep the chip row clear of the turn plaque (14u of air) and of the gold plaque on the right.
+        let leftEdge = (turnRibbon.parent != nil ? max(turnRibbon.frame.maxX, turnText.frame.maxX) : turnText.frame.maxX) + 14 * u
+        let rightEdge = (goldPlaque.parent != nil ? goldPlaque.frame.minX : goldText.frame.minX - 30 * u) - 10 * u
+        let w = min(fancy ? 74 * u : 62 * u, max(44 * u, (rightEdge - leftEdge) / CGFloat(max(1, chips.count))))
         let halfRow = CGFloat(chips.count) * w / 2
-        preview.position.x = max(reel.position.x, turnText.frame.maxX + 14 * u + halfRow - 14 * u)
+        preview.position.x = max(reel.position.x, leftEdge + halfRow)
         for (i, c) in chips.enumerated() {
             let n = SKNode()
             n.position = CGPoint(x: (CGFloat(i) - CGFloat(chips.count - 1) / 2) * w, y: 0)
@@ -472,6 +507,73 @@ final class BattleScene: SKScene {
         if combos > 0 {
             preview.run(.sequence([.scale(to: 1.08, duration: 0.08), .scale(to: 1, duration: 0.12)]))
         }
+    }
+
+    // MARK: Guided lessons (first run)
+
+    /// Lesson keys (Loc). Each one is shown when it becomes useful and stays until it is done
+    /// (or was on screen for a whole move); the set of done lessons is kept across fights.
+    enum Lesson: String { case strike = "tut.4", lines = "tut.1", hold = "tut.2", nudge = "tut.3", intent = "tut.intent", fate = "tut.5" }
+    private static let lessonsKey = "reelborn.lessons.done"
+    private static var lessonsDone: Set<String> = Director.shared.shot == nil
+        ? Set(UserDefaults.standard.stringArray(forKey: lessonsKey) ?? []) : []
+
+    private func lessonDone(_ l: Lesson) {
+        if lesson == l { lesson = nil }
+        guard !Self.lessonsDone.contains(l.rawValue) else { return }
+        Self.lessonsDone.insert(l.rawValue)
+        if Director.shared.shot == nil { UserDefaults.standard.set(Array(Self.lessonsDone), forKey: Self.lessonsKey) }
+    }
+
+    private func pickLesson() -> Lesson? {
+        guard Store.profile.runs <= 1, !ended else { return nil }
+        let b = battle
+        func open(_ l: Lesson) -> Bool { !Self.lessonsDone.contains(l.rawValue) }
+        if let cur = lesson, open(cur) { return cur }
+        // Interrupts: a foe that is about to do something other than hit, a Fate meter close to full.
+        if open(.intent), b.enemies.contains(where: { $0.isAlive && $0.intent.kind != .attack && $0.intent.kind != .attackBlock }) {
+            return .intent
+        }
+        if open(.fate), b.fate >= Battle.fateMax * 6 / 10 { return .fate }
+        // A line already on the reel: name it before the first Strike.
+        if open(.lines), !b.preview.combos.isEmpty { return .lines }
+        if open(.strike) { return .strike }
+        if open(.lines) { return .lines }
+        if open(.hold), b.respinsLeft > 0 { return .hold }
+        if open(.nudge), b.nudgesLeft > 0, b.turn >= 2 { return .nudge }
+        return nil
+    }
+
+    /// The lesson scroll: hidden while the machine plays out (the enemy's move, a spin).
+    private func showLesson(_ l: Lesson?) {
+        guard let l else { hintBox.isHidden = true; return }
+        hintBox.isHidden = false
+        if l == .intent, !intentTipShown,
+           let e = battle.enemies.first(where: { $0.isAlive && $0.intent.kind != .attack && $0.intent.kind != .attackBlock }),
+           let v = enemyViews[e.id] {
+            intentTipShown = true
+            showTip(v.intentLine, over: v)
+        }
+        guard shownLesson != l.rawValue else { return }
+        shownLesson = l.rawValue
+        hintBox.removeAllChildren()
+        let scrollW = reel.frameSize.width * 0.9, textW = scrollW * 0.76
+        let ts = max(Theme.minText, 14 * u), lineH = ts * 1.22
+        let lines = Theme.wrap(Loc.t(l.rawValue), font: Theme.title, size: ts, width: textW)
+        let n = CGFloat(max(1, lines.count))
+        let topBorder = reel.frameSize.height / 2 - reel.window.maxY
+        let h = max(topBorder * 0.95, n * lineH / 0.6)
+        let bg = Art.has("tooltip_scroll") ? Art.sprite("tooltip_scroll", width: scrollW)
+            : SKSpriteNode(color: UIColor(white: 0, alpha: 0.8), size: CGSize(width: scrollW, height: h))
+        bg.size.height = h
+        bg.position = CGPoint(x: 0, y: h / 2)
+        hintBox.addChild(bg)
+        let text = Theme.block(lines, size: ts, font: Theme.title, color: Theme.gold, stroke: 3, width: textW)
+        text.position = CGPoint(x: 0, y: h / 2 + (n - 1) * lineH / 2)
+        text.zPosition = 1
+        hintBox.addChild(text)
+        hintBox.alpha = 0
+        hintBox.run(.fadeIn(withDuration: 0.25))
     }
 
     // MARK: Input
@@ -531,6 +633,7 @@ final class BattleScene: SKScene {
         guard canAct, battle.nudgesLeft > 0 else { return }
         let before = reel.currentIDs(col)
         guard battle.nudge(col: col, up: up) else { return }
+        lessonDone(.nudge)
         busy = true
         refreshControls()
         reel.nudge(col: col, up: up, to: battle.reel, previous: before) { [weak self] in
@@ -545,6 +648,7 @@ final class BattleScene: SKScene {
 
     private func tapEnemy(_ id: Int) {
         guard canAct else { return }
+        if lesson == .intent { lessonDone(.intent) }
         battle.setTarget(id)
         Haptics.tap()
         if let v = enemyViews[id] { showTip(v.intentLine, over: v) }
@@ -578,6 +682,7 @@ final class BattleScene: SKScene {
         guard canAct else { return }
         let cols = (0..<battle.reel.cols).filter { !battle.held.contains($0) }
         guard battle.respin() else { return }
+        lessonDone(.hold)
         Sound.shared.play(.spin, volume: 0.7, pitch: 1.2)
         busy = true
         refreshControls()
@@ -595,6 +700,7 @@ final class BattleScene: SKScene {
         guard canAct, battle.ultReady else { return }
         let before = battle.reel
         guard battle.armUltimate() else { return }
+        lessonDone(.fate)
         busy = true
         shownFate = 0
         refreshHUD(animated: true)
@@ -636,6 +742,9 @@ final class BattleScene: SKScene {
 
     private func tapStrike() {
         guard canAct else { return }
+        // A lesson that was on screen for this move counts as seen.
+        if let l = lesson { lessonDone(l) }
+        lessonDone(.strike)
         busy = true
         refreshControls()
         let before = battle

@@ -20,8 +20,11 @@ enum Store {
         d.set(data, forKey: profileKey)
     }
 
+    /// Saves the run in progress (nil clears it). Only a run the player actually started or resumed is
+    /// written: the placeholder run made at launch never becomes a "Continue".
     static func saveRun(_ r: RunState?) {
         guard Director.shared.shot == nil else { return }
+        if r != nil && !Director.shared.runStarted { return }
         if let r, r.screen != .victory, r.screen != .defeat, let data = try? JSONEncoder().encode(r) {
             d.set(data, forKey: runKey)
         } else {
@@ -31,6 +34,10 @@ enum Store {
 
     static func loadRun() -> RunState? {
         guard Director.shared.shot == nil, let data = d.data(forKey: runKey) else { return nil }
-        return try? JSONDecoder().decode(RunState.self, from: data)
+        if let r = try? JSONDecoder().decode(RunState.self, from: data) { return r }
+        // Like the profile: keep the unreadable save aside (for support) instead of dropping it silently.
+        d.set(data, forKey: runKey + ".backup.\(Int(Date().timeIntervalSince1970))")
+        d.removeObject(forKey: runKey)
+        return nil
     }
 }

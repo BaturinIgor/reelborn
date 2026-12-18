@@ -134,11 +134,75 @@ enum Theme {
         return n
     }
 
-    /// Shrink a label until it fits `width` (no truncation, text stays whole).
+    /// `text` wrapped at `width`, capped at `maxLines`: past the cap whole sentences are dropped from the end
+    /// (never a cut word, never "…"); only a single over-long sentence is cut at a line break.
+    static func capped(_ text: String, font: String = number, size: CGFloat, width: CGFloat, maxLines: Int) -> [String] {
+        let cap = max(1, maxLines)
+        let all = wrap(text, font: font, size: size, width: width)
+        guard all.count > cap else { return all }
+        let parts = sentences(text)
+        if parts.count > 1 {
+            for k in stride(from: parts.count - 1, through: 1, by: -1) {
+                let t = parts.prefix(k).joined().trimmingCharacters(in: .whitespaces)
+                let l = wrap(t, font: font, size: size, width: width)
+                if l.count <= cap { return l }
+            }
+        }
+        return Array(all.prefix(cap))
+    }
+
+    /// Splits text after sentence ends (". ", "! ", "? ", and CJK 。！？).
+    static func sentences(_ text: String) -> [String] {
+        var out: [String] = [], cur = ""
+        var pendingEnd = false
+        for ch in text {
+            if pendingEnd {
+                pendingEnd = false
+                if ch == " " { cur.append(ch); out.append(cur); cur = ""; continue }
+            }
+            cur.append(ch)
+            if "。！？".contains(ch) { out.append(cur); cur = "" }
+            else if ".!?".contains(ch) { pendingEnd = true }
+        }
+        if !cur.trimmingCharacters(in: .whitespaces).isEmpty { out.append(cur) }
+        return out
+    }
+
+    /// Ready-made lines as a centered block (first line's centre at y = 0, lines go down), like `paragraph`.
+    static func block(_ lines: [String], size: CGFloat, font: String = number, color: UIColor = cream, stroke: CGFloat = 2.5,
+                      width: CGFloat) -> SKNode {
+        let sz = max(minText, size)
+        let n = SKNode()
+        for (i, l) in lines.enumerated() {
+            let t = label(l, size: sz, font: font, color: color, stroke: stroke)
+            t.position = CGPoint(x: 0, y: -CGFloat(i) * sz * 1.22)
+            fit(t, width: width)
+            n.addChild(t)
+        }
+        return n
+    }
+
+    /// Shrink a label until it fits `width` (no truncation, text stays whole), but never below
+    /// `minText`: text that is still too wide at 12 pt wraps onto more lines instead.
     static func fit(_ l: SKLabelNode, width: CGFloat) {
         l.setScale(1)
+        guard width > 0 else { return }
+        // A label wrapped by an earlier fit is measured again on one line.
+        if l.preferredMaxLayoutWidth > 0 && l.numberOfLines == 0 && l.userData?["fitWrapped"] != nil {
+            l.numberOfLines = 1; l.preferredMaxLayoutWidth = 0
+            l.userData?["fitWrapped"] = nil
+        }
         let w = l.frame.width
-        if w > width, w > 0 { l.setScale(width / w) }
+        guard w > width, w > 0 else { return }
+        let floorK = min(1, minText / max(1, l.fontSize))
+        let k = width / w
+        if k >= floorK { l.setScale(k); return }
+        l.setScale(floorK)
+        l.lineBreakMode = .byWordWrapping
+        l.numberOfLines = 0
+        l.preferredMaxLayoutWidth = width / floorK
+        if l.userData == nil { l.userData = [:] }
+        l.userData?["fitWrapped"] = true
     }
 }
 

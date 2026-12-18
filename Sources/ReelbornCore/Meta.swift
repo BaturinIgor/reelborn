@@ -115,9 +115,17 @@ public struct Profile: Codable, Equatable {
         return true
     }
 
+    /// Runs needed to unlock each hero (or the boss / win condition in `record`). The hero select hint reads these.
+    public static let unlockRuns: [HeroID: Int] = [.witch: 2, .rogue: 4, .necromancer: 6, .alchemist: 8]
+
+    /// True once today's daily has a recorded score: only the first attempt of a day is scored.
+    public func dailyPlayed(_ key: String) -> Bool { dailyBest[key] != nil }
+
     /// Record a finished run. Returns what was newly earned so the UI can celebrate each one.
-    public mutating func record(_ s: RunSummary, arcanaSeen: [ArcanaID] = []) -> (stardust: Int, milestones: [Milestone], heroes: [HeroID]) {
-        runs += 1
+    /// An abandoned run still gives stardust for what was reached, but does not count as a played run
+    /// (so abandoning cannot farm hero unlocks or run-count milestones).
+    public mutating func record(_ s: RunSummary, arcanaSeen: [ArcanaID] = [], abandoned: Bool = false) -> (stardust: Int, milestones: [Milestone], heroes: [HeroID]) {
+        if !abandoned { runs += 1 }
         if s.won { wins += 1; winsByHero.insert(s.hero); omenBeaten[s.hero] = max(omenBeaten[s.hero] ?? -1, s.omen) }
         totalKills += s.stats.kills
         totalUltimates += s.stats.ultimates
@@ -125,7 +133,8 @@ public struct Profile: Codable, Equatable {
         codexEnemies.formUnion(s.stats.enemiesMet)
         codexArcana.formUnion(arcanaSeen)
         bestScore = max(bestScore, s.score)
-        if let d = s.daily { dailyBest[d] = max(dailyBest[d] ?? 0, s.score) }
+        // One scored attempt per day: later attempts on the same day are played but not recorded.
+        if let d = s.daily, dailyBest[d] == nil { dailyBest[d] = s.score }
 
         var newM: [Milestone] = []
         func check(_ m: Milestone, _ ok: Bool) { if ok && !milestones.contains(m) { milestones.insert(m); newM.append(m) } }
@@ -154,10 +163,11 @@ public struct Profile: Codable, Equatable {
 
         var newH: [HeroID] = []
         func unlock(_ h: HeroID, _ ok: Bool) { if ok && !unlockedHeroes.contains(h) { unlockedHeroes.insert(h); newH.append(h) } }
-        unlock(.witch, s.stats.bossesWon >= 1 || runs >= 3)
-        unlock(.rogue, s.stats.bossesWon >= 2 || runs >= 6)
-        unlock(.necromancer, wins >= 1 || runs >= 10)
-        unlock(.alchemist, wins >= 2 || runs >= 15)
+        func need(_ h: HeroID) -> Int { Self.unlockRuns[h] ?? Int.max }
+        unlock(.witch, s.stats.bossesWon >= 1 || runs >= need(.witch))
+        unlock(.rogue, s.stats.bossesWon >= 2 || runs >= need(.rogue))
+        unlock(.necromancer, wins >= 1 || runs >= need(.necromancer))
+        unlock(.alchemist, wins >= 2 || runs >= need(.alchemist))
 
         let earned = s.stardust + newM.reduce(0) { $0 + $1.reward }
         stardust += earned

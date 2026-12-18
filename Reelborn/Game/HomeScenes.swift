@@ -4,6 +4,8 @@ import ReelbornCore
 /// Title screen: logo, Continue / New run, constellation, codex.
 final class HomeScene: MenuScene {
     private var confirmNew = false
+    /// The confirmation was asked by the Daily button (Yes starts the daily, not hero select).
+    private var confirmDaily = false
     override var showsRunBar: Bool { false }
     override var backgroundArt: [String] { ["bg_menu"] }
     override var titleKey: String { "" }
@@ -23,18 +25,29 @@ final class HomeScene: MenuScene {
             q.position = CGPoint(x: area.midX, y: logo.position.y - logo.size.height / 2 - 18 * u)
             q.zPosition = 6
             stage.addChild(q)
-            entries.append(("btn_secondary", Loc.t("confirm.yes"), { Store.saveRun(nil); Director.shared.present(HeroSelectScene()) }))
-            entries.append(("btn_primary", Loc.t("confirm.no"), { [weak self] in self?.confirmNew = false; self?.layout() }))
+            // The saved run is replaced only once the new run really starts (startRun / startDaily),
+            // so Back from hero select keeps it.
+            let daily = confirmDaily
+            entries.append(("btn_secondary", Loc.t("confirm.yes"), {
+                if daily { Director.shared.startDaily() } else { Director.shared.present(HeroSelectScene()) }
+            }))
+            entries.append(("btn_primary", Loc.t("confirm.no"), { [weak self] in self?.confirmNew = false; self?.confirmDaily = false; self?.layout() }))
         } else if let r = saved {
             entries.append(("btn_primary", Loc.t("home.continue"), { Director.shared.resume(r) }))
-            entries.append(("btn_secondary", Loc.t("home.new"), { [weak self] in self?.confirmNew = true; self?.layout() }))
+            entries.append(("btn_secondary", Loc.t("home.new"), { [weak self] in self?.confirmNew = true; self?.confirmDaily = false; self?.layout() }))
         } else {
             entries.append(("btn_primary", Loc.t("home.play"), {
                 Director.shared.present(StoryScene.introThen { Director.shared.present(HeroSelectScene()) } ?? HeroSelectScene())
             }))
         }
-        if saved == nil && !confirmNew && Store.profile.runs >= 1 {
-            entries.append(("btn_secondary", Loc.t("daily"), { Director.shared.startDaily() }))
+        var dailyIndex: Int?
+        if !confirmNew {
+            dailyIndex = entries.count
+            let hasSave = saved != nil
+            entries.append(("btn_secondary", Loc.t("daily"), { [weak self] in
+                if hasSave { self?.confirmNew = true; self?.confirmDaily = true; self?.layout() }
+                else { Director.shared.startDaily() }
+            }))
         }
         if !confirmNew { entries.append(("btn_secondary", Loc.t("home.stars"), { Director.shared.present(ConstellationScene(hero: Store.profile.lastHero)) }))
         entries.append(("btn_secondary", Loc.t("home.codex"), { Director.shared.present(CodexScene()) })) }
@@ -44,7 +57,8 @@ final class HomeScene: MenuScene {
         y -= bh / 2
         let room = y - area.minY - bh / 2
         let step = min(bh + gap, room / CGFloat(max(1, entries.count - 1)))
-        for (art, text, act) in entries {
+        let todayBest = Store.profile.dailyBest[Director.today.key]
+        for (i, (art, text, act)) in entries.enumerated() {
             let b = ButtonNode(art: art, size: CGSize(width: bw, height: bh))
             Theme.set(b.caption, text, size: 18 * u, font: Theme.title)
             b.caption.verticalAlignmentMode = .center
@@ -53,6 +67,13 @@ final class HomeScene: MenuScene {
             b.zPosition = 6
             b.action = act
             stage.addChild(b); buttons.append(b)
+            if i == dailyIndex, let best = todayBest {
+                let l = Theme.label(Loc.t("daily.best", best), size: 14 * u, color: Theme.gold)
+                l.horizontalAlignmentMode = .left
+                l.position = CGPoint(x: b.position.x + bw / 2 + 10 * u, y: y)
+                l.zPosition = 6
+                stage.addChild(l)
+            }
             y -= step
         }
         let dust = Theme.label("\(Store.profile.stardust)", size: 17 * u, color: Theme.fate)
@@ -104,7 +125,14 @@ final class SettingsScene: MenuScene {
         let story = ButtonNode(art: "btn_secondary", size: CGSize(width: 190 * u, height: 46 * u))
         story.setCaption(Loc.t("set.story"), size: 15 * u)
         story.position = CGPoint(x: area.maxX - 110 * u, y: area.minY + 34 * u)
-        story.action = { Director.shared.present(StoryScene.replayIntro { Director.shared.present(SettingsScene()) }) }
+        // Back to this Settings screen afterwards, keeping where its Leave goes (Home, or the run).
+        story.action = { [weak self] in
+            let back = self?.back ?? { Director.shared.present(HomeScene()) }
+            Director.shared.present(StoryScene.replayIntro {
+                let s = SettingsScene(); s.back = back
+                Director.shared.present(s)
+            })
+        }
         story.zPosition = 5
         stage.addChild(story); buttons.append(story)
         let mail = ButtonNode(art: "btn_secondary", size: CGSize(width: 190 * u, height: 46 * u))
@@ -156,7 +184,7 @@ final class HeroSelectScene: MenuScene {
                 let lock = Art.sprite("icon_locked", side: 34 * u); lock.position = CGPoint(x: 0, y: fr.height * 0.08); lock.zPosition = 3
                 b.addChild(lock)
                 // How to get this hero: the run count is always reachable, so show what is left of it.
-                let need: [HeroID: Int] = [.witch: 3, .rogue: 6, .necromancer: 10, .alchemist: 15]
+                let need = Profile.unlockRuns   // witch 2, rogue 4, necromancer 6, alchemist 8
                 let left = max(1, (need[id] ?? 1) - p.runs)
                 let hint = Theme.paragraph(Loc.t("unlock.runs", left), size: 12 * u, color: Theme.cream, width: fr.width * 0.84, maxLines: 3)
                 hint.position = CGPoint(x: 0, y: -fr.height * 0.12); hint.zPosition = 3

@@ -408,6 +408,13 @@ extension RunState {
         stats = c.value(.stats, or: RunStats())
         nextID = max(c.value(.nextID, or: 1), bag.map(\.id).max() ?? 0)
         seenEvents = c.value(.seenEvents, or: [])
+        // Symbols that no longer exist were dropped: top the bag back up so fights can spin.
+        refillBagIfNeeded()
+        // A fight whose bag or reel did not survive the load cannot be played on.
+        if let b = battle, b.phase == .player,
+           b.bag.isEmpty || b.reel.strips.count < b.reel.cols || b.reel.strips.contains(where: { $0.count < b.reel.rows + 2 }) {
+            battle = nil
+        }
         // A screen that points at something we could not load falls back to the map.
         switch screen {
         case .battle where battle == nil: screen = .map

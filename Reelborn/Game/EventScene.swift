@@ -50,24 +50,32 @@ final class EventScene: SKScene {
         let pic = Art.sprite(ev.art, side: side)
         pic.position = CGPoint(x: area.minX + side / 2 + 4 * u, y: area.midY)
         stage.addChild(pic)
-        // HP and gold, so a choice that costs either can be weighed.
-        let rowY = pic.position.y + side / 2 - 20 * u
-        let shadeRow = SKShapeNode(rectOf: CGSize(width: 190 * u, height: 32 * u), cornerRadius: 10 * u)
-        shadeRow.fillColor = UIColor(white: 0, alpha: 0.55); shadeRow.strokeColor = .clear
-        shadeRow.position = CGPoint(x: pic.position.x - side / 2 + 103 * u, y: rowY); shadeRow.zPosition = 2
-        stage.addChild(shadeRow)
-        let heart = Art.sprite(Art.has("icon_heart") ? "icon_heart" : "icon_heal", side: 22 * u)
-        heart.position = CGPoint(x: shadeRow.position.x - 80 * u, y: rowY); heart.zPosition = 3
-        stage.addChild(heart)
-        let hpL = Theme.label("\(run.hp)/\(run.maxHP)", size: 15 * u)
-        hpL.horizontalAlignmentMode = .left; hpL.position = CGPoint(x: heart.position.x + 14 * u, y: rowY); hpL.zPosition = 3
-        stage.addChild(hpL)
-        let coin = Art.sprite("vfx_coin", side: 20 * u)
-        coin.position = CGPoint(x: shadeRow.position.x + 30 * u, y: rowY); coin.zPosition = 3
-        stage.addChild(coin)
-        let goldL = Theme.label("\(run.gold)", size: 15 * u, color: Theme.gold)
-        goldL.horizontalAlignmentMode = .left; goldL.position = CGPoint(x: coin.position.x + 13 * u, y: rowY); goldL.zPosition = 3
-        stage.addChild(goldL)
+        // HP and gold, so a choice that costs either can be weighed (the battle plaques, refreshed after a choice).
+        let rowY = pic.position.y + side / 2 - 22 * u
+        let bar = BarNode(width: 150 * u, tint: nil, style: .hero)
+        bar.set(run.hp, max: run.maxHP, animated: false)
+        bar.position = CGPoint(x: pic.position.x - side / 2 + 8 * u + 75 * u, y: rowY); bar.zPosition = 3
+        stage.addChild(bar)
+        hpBar = bar
+        let barH = bar.calculateAccumulatedFrame().height
+        if Art.has("plaque_gold") {
+            let plaque = Art.sprite("plaque_gold", height: barH * 0.95)
+            plaque.position = CGPoint(x: bar.position.x + 75 * u + 6 * u + plaque.size.width / 2, y: rowY); plaque.zPosition = 3
+            stage.addChild(plaque)
+            let gl = Theme.label("", size: plaque.size.height * 0.42, color: Theme.gold, stroke: 3)
+            gl.position = CGPoint(x: plaque.position.x + plaque.size.width * 0.1, y: rowY); gl.zPosition = 4
+            stage.addChild(gl)
+            goldL = gl; goldW = plaque.size.width * 0.6
+        } else {
+            let coin = Art.sprite("vfx_coin", side: 20 * u)
+            coin.position = CGPoint(x: bar.position.x + 95 * u, y: rowY); coin.zPosition = 3
+            stage.addChild(coin)
+            let gl = Theme.label("", size: 15 * u, color: Theme.gold)
+            gl.horizontalAlignmentMode = .left; gl.position = CGPoint(x: coin.position.x + 13 * u, y: rowY); gl.zPosition = 3
+            stage.addChild(gl)
+            goldL = gl; goldW = 80 * u
+        }
+        refreshRow(animated: false)
 
         // Text column.
         let x0 = area.minX + side + 26 * u
@@ -113,11 +121,27 @@ final class EventScene: SKScene {
         }
     }
 
-    private struct Snap { var gold, hp, maxHP, fate, bag, arcana, allies, curses: Int }
+    private var hpBar: BarNode?
+    private var goldL: OutlinedLabel?
+    private var goldW: CGFloat = 80
+    private var leaving = false
+
+    private func refreshRow(animated: Bool) {
+        hpBar?.set(run.hp, max: run.maxHP, animated: animated)
+        if let g = goldL {
+            let size = g.fontSize
+            Theme.set(g, "\(run.gold)", size: size, color: Theme.gold, stroke: 3)
+            g.verticalAlignmentMode = .center
+            Theme.fit(g, width: goldW)
+        }
+    }
+
+    private struct Snap { var gold, hp, maxHP, fate, bag, arcana, allies, curses, levels: Int }
     private func snap() -> Snap {
         let r = run
         return Snap(gold: r.gold, hp: r.hp, maxHP: r.maxHP, fate: r.fate, bag: r.bag.count, arcana: r.arcana.count,
-                    allies: r.allies.count, curses: r.bag.filter { Catalog.symbol($0.defID).isCurse }.count)
+                    allies: r.allies.count, curses: r.bag.filter { Catalog.symbol($0.defID).isCurse }.count,
+                    levels: r.bag.reduce(0) { $0 + $1.level })
     }
 
     private func choose(_ k: Int) {
@@ -129,40 +153,61 @@ final class EventScene: SKScene {
         done = true
         Haptics.tap()
         let after = snap()
-        var parts: [String] = []
-        if after.gold != before.gold { parts.append(Loc.t("out.gold", after.gold - before.gold)) }
-        if after.maxHP != before.maxHP { parts.append(Loc.t("out.maxHP", after.maxHP - before.maxHP)) }
-        else if after.hp != before.hp { parts.append(Loc.t("out.hp", after.hp - before.hp)) }
-        if after.fate != before.fate { parts.append(Loc.t("out.fate", after.fate - before.fate)) }
-        let newSyms = run.bag.filter { !lastBag.contains($0.id) }.map { Describe.name($0.defID) }
-        parts += newSyms.map { "+ " + $0 }
-        if after.curses < before.curses { parts.append(Loc.t("out.removeCurses", before.curses - after.curses)) }
-        if after.arcana > before.arcana, let a = run.arcana.last { parts.append("+ " + Loc.t("arc.\(a.rawValue)")) }
-        if after.allies > before.allies, let a = run.allies.last { parts.append("+ " + Loc.t("ally.\(a.id.rawValue)")) }
-        if after.bag < before.bag, newSyms.isEmpty { parts.append(Loc.t("out.removeRandom")) }
+        // Each change on its own line: losses in red, gains in gold.
+        var parts: [(String, Bool)] = []
+        if after.gold != before.gold { parts.append((Loc.t("out.gold", after.gold - before.gold), after.gold < before.gold)) }
+        if after.maxHP != before.maxHP { parts.append((Loc.t("out.maxHP", after.maxHP - before.maxHP), after.maxHP < before.maxHP)) }
+        else if after.hp != before.hp { parts.append((Loc.t("out.hp", after.hp - before.hp), after.hp < before.hp)) }
+        if after.fate != before.fate { parts.append((Loc.t("out.fate", after.fate - before.fate), after.fate < before.fate)) }
+        let newSyms = run.bag.filter { !lastBag.contains($0.id) }
+        parts += newSyms.map { ("+ " + Describe.name($0.defID), Catalog.symbol($0.defID).isCurse) }
+        if after.curses < before.curses { parts.append((Loc.t("out.removeCurses", before.curses - after.curses), false)) }
+        if after.arcana > before.arcana, let a = run.arcana.last { parts.append(("+ " + Loc.t("arc.\(a.rawValue)"), false)) }
+        if after.allies > before.allies, let a = run.allies.last { parts.append(("+ " + Loc.t("ally.\(a.id.rawValue)"), false)) }
+        if after.levels > before.levels { parts.append((Loc.t("out.upgradeRandom", after.levels - before.levels), false)) }
+        if after.bag < before.bag, newSyms.isEmpty { parts.append((Loc.t("out.removeRandom"), true)) }
+        if parts.isEmpty { parts.append((Loc.t("out.nothing"), false)) }
+        let anyLoss = parts.contains { $0.1 }
+        let anyGain = parts.contains { !$0.1 } && !(parts.count == 1 && parts[0].0 == Loc.t("out.nothing"))
+        refreshRow(animated: true)
 
         for b in buttons { b.run(.fadeOut(withDuration: 0.2)) }
         guard let first = buttons.first else { return }
         let x = first.position.x
-        let res = Theme.label(parts.isEmpty ? Loc.t("out.nothing") : parts.joined(separator: "\n"), size: 17 * u,
-                              font: Theme.title, color: Theme.gold)
-        res.numberOfLines = 0; res.preferredMaxLayoutWidth = first.size.width
-        res.position = CGPoint(x: x, y: area.midY - 10 * u)
+        let res = SKNode()
+        let rs = 17 * u, lineH = rs * 1.3
+        var lineCount = 0
+        for (text, loss) in parts {
+            let lines = Theme.wrap(text, font: Theme.title, size: rs, width: first.size.width)
+            let blk = Theme.block(lines, size: rs, font: Theme.title, color: loss ? Theme.damage : Theme.gold, stroke: 4, width: first.size.width)
+            blk.position = CGPoint(x: 0, y: -CGFloat(lineCount) * lineH)
+            res.addChild(blk)
+            lineCount += max(1, lines.count)
+        }
+        res.position = CGPoint(x: x, y: area.midY - 10 * u + CGFloat(lineCount - 1) * lineH / 2)
         res.setScale(0.3); res.alpha = 0
         stage.addChild(res)
         res.run(.group([.fadeIn(withDuration: 0.2), .scale(to: 1, duration: 0.25)]))
-        FX.burst(in: stage, at: res.position, count: 14, radius: 90 * u, size: 22 * u, z: 40)
+        if anyLoss {
+            Haptics.hit(0.5)
+        } else if anyGain {
+            FX.burst(in: stage, at: CGPoint(x: x, y: area.midY - 10 * u), count: 14, radius: 90 * u, size: 22 * u, z: 40)
+        }
 
         let next = ButtonNode(art: "btn_secondary", size: CGSize(width: 170 * u, height: 44 * u))
         Theme.set(next.caption, Loc.t("btn.continue"), size: 16 * u, font: Theme.title)
         next.caption.verticalAlignmentMode = .center
         next.position = CGPoint(x: x, y: area.minY + 26 * u)
-        next.action = { Director.shared.route() }
+        next.action = { [weak self] in
+            guard let self, !self.leaving else { return }
+            self.leaving = true
+            Director.shared.route()
+        }
         next.alpha = 0
         next.run(.sequence([.wait(forDuration: 0.4), .fadeIn(withDuration: 0.2)]))
         stage.addChild(next)
         buttons = [next]
-        if Director.shared.shot != nil { run(.wait(forDuration: 1.6)) { Director.shared.route() } }
+        if Director.shared.shot != nil { run(.wait(forDuration: 1.6)) { next.action?() } }
     }
 
     override func touchesEnded(_ touches: Set<UITouch>, with event: UIEvent?) {

@@ -8,7 +8,7 @@ final class RewardScene: SKScene {
     private let stage = SKNode()
     private var u: CGFloat = 1
     private var cards: [(SKSpriteNode, String)] = []
-    private var skip: ButtonNode!
+    private var skip: ButtonNode?
     private var picked = false
 
     private var run: RunState { Director.shared.run }
@@ -100,13 +100,14 @@ final class RewardScene: SKScene {
             cards.append((c, id))
         }
 
-        skip = ButtonNode(art: "btn_secondary", size: CGSize(width: 150 * u, height: skipH))
+        let skip = ButtonNode(art: "btn_secondary", size: CGSize(width: 150 * u, height: skipH))
         Theme.set(skip.caption, Loc.t("reward.skip"), size: 16 * u, font: Theme.title)
         skip.caption.verticalAlignmentMode = .center
         skip.position = CGPoint(x: area.midX, y: area.minY + skipH / 2 + 2 * u)
         skip.zPosition = 20
         skip.action = { [weak self] in self?.choose(nil) }
         stage.addChild(skip)
+        self.skip = skip
     }
 
     private func makeCard(_ id: String, size: CGSize) -> SKSpriteNode {
@@ -126,15 +127,13 @@ final class RewardScene: SKScene {
         rarity.position = CGPoint(x: 0, y: -size.height * 0.1 - 15 * u)
         rarity.zPosition = 3
         card.addChild(rarity)
-        var y = -size.height * 0.1 - 33 * u
-        for line in Describe.lines(d).prefix(3) {
-            let t = Theme.paragraph(line, size: 11 * u, width: size.width * 0.84, maxLines: 2)
-            t.position = CGPoint(x: 0, y: y)
-            t.zPosition = 3
-            card.addChild(t)
-            y -= CGFloat(max(1, t.children.count)) * 13.5 * u + 3 * u
-            if y < -size.height * 0.46 { break }
-        }
+        let ts = max(Theme.minText, 11 * u), tw = size.width * 0.84
+        let top = -size.height * 0.1 - 33 * u, bottom = -size.height * 0.46
+        let cap = max(1, Int((top - bottom) / (ts * 1.22)))
+        let t = Theme.block(Self.cardLines(Describe.lines(d), size: ts, width: tw, cap: cap), size: ts, width: tw)
+        t.position = CGPoint(x: 0, y: top)
+        t.zPosition = 3
+        card.addChild(t)
         return card
     }
 
@@ -153,28 +152,55 @@ final class RewardScene: SKScene {
             glow.run(.repeatForever(.rotate(byAngle: .pi * 2, duration: 14)))
             card.addChild(glow)
         }
-        var y = -h * 0.015
-        let lines = Describe.lines(d).prefix(3)
-        for line in lines {
-            let t = Theme.paragraph(line, size: 10.5 * u, width: w * 0.78, maxLines: 2)
-            t.position = CGPoint(x: 0, y: y)
-            t.zPosition = 3
-            card.addChild(t)
-            y -= CGFloat(max(1, t.children.count)) * 12.5 * u + 2 * u
-            if y < -h * 0.15 { break }
+        // Effect text: under the ring and above the name ribbon; what does not fit there goes to the foot
+        // (the rarity line gives way, the name colour already shows it). The ribbon is never covered.
+        let ts = max(Theme.minText, 10.5 * u), lineH = ts * 1.22, tw = w * 0.8
+        let upperTop = -h * 0.01, upperBottom = -h * 0.19
+        let footTop = -h * 0.29, footBottom = -h * 0.44
+        let upperCap = max(1, Int((upperTop - upperBottom) / lineH))
+        let footCap = max(0, Int((footTop - footBottom) / lineH))
+        let lines = Self.cardLines(Describe.lines(d), size: ts, width: tw, cap: upperCap + footCap)
+        let upper = Array(lines.prefix(upperCap)), foot = Array(lines.dropFirst(upperCap))
+        let up = Theme.block(upper, size: ts, width: tw)
+        up.position = CGPoint(x: 0, y: upperTop - ts * 0.6)
+        up.zPosition = 3
+        card.addChild(up)
+        if !foot.isEmpty {
+            let fb = Theme.block(foot, size: ts, width: tw)
+            fb.position = CGPoint(x: 0, y: footTop - ts * 0.6)
+            fb.zPosition = 3
+            card.addChild(fb)
         }
         let name = Theme.label(Describe.name(id), size: 14 * u, font: Theme.title, color: Describe.rarityColor(d.rarity), stroke: 3)
         name.verticalAlignmentMode = .center
         name.position = CGPoint(x: 0, y: -h * 0.235)
-        name.zPosition = 3
-        Theme.fit(name, width: w * 0.5)
+        name.zPosition = 4
+        Theme.fit(name, width: w * 0.62)
         card.addChild(name)
-        let rarity = Theme.label(Loc.t("rarity.\(d.rarity.rawValue)"), size: 10 * u, color: Theme.dim, stroke: 2)
-        rarity.verticalAlignmentMode = .center
-        rarity.position = CGPoint(x: 0, y: -h * 0.36)
-        rarity.zPosition = 3
-        card.addChild(rarity)
+        if foot.isEmpty {
+            let rarity = Theme.label(Loc.t("rarity.\(d.rarity.rawValue)"), size: 10 * u, color: Theme.dim, stroke: 2)
+            rarity.verticalAlignmentMode = .center
+            rarity.position = CGPoint(x: 0, y: -h * 0.36)
+            rarity.zPosition = 3
+            Theme.fit(rarity, width: w * 0.8)
+            card.addChild(rarity)
+        }
         return card
+    }
+
+    /// Every rule line of a symbol, wrapped, at most `cap` lines: whole rules are dropped from the end first,
+    /// and a rule is only cut (at a line break) when the first one alone is too long.
+    private static func cardLines(_ rules: [String], size: CGFloat, width: CGFloat, cap: Int) -> [String] {
+        var out: [String] = []
+        for (i, r) in rules.enumerated() {
+            let l = Theme.wrap(r, font: Theme.number, size: size, width: width)
+            if out.count + l.count > cap {
+                if i == 0 { out = Theme.capped(r, size: size, width: width, maxLines: cap) }
+                break
+            }
+            out += l
+        }
+        return out
     }
 
     private func intro() {
@@ -214,7 +240,7 @@ final class RewardScene: SKScene {
 
     override func touchesEnded(_ touches: Set<UITouch>, with event: UIEvent?) {
         guard !picked, let p = touches.first?.location(in: self) else { return }
-        if skip.contains(p) { skip.press(); skip.action?(); return }
+        if let skip, skip.contains(p) { skip.press(); skip.action?(); return }
         if let id = cards.first(where: { $0.0.contains(p) })?.1 { choose(id) }
     }
 }

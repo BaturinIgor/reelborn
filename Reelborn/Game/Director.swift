@@ -9,6 +9,9 @@ final class Director {
     static let shared = Director()
     private(set) weak var view: SKView?
     var run: RunState!
+    /// True only for a run the player actually started or resumed (startRun / startDaily / resume).
+    /// The placeholder run made at launch (`newRun`) is never saved or offered as Continue.
+    private(set) var runStarted = false
 
     /// Launch arguments used by CI screenshots: -seed N, -hero knight, -shot NAME.
     let args = ProcessInfo.processInfo.arguments
@@ -51,6 +54,11 @@ final class Director {
     func startRun(hero: HeroID, omen: Int) {
         let seed = UInt64.random(in: 1...UInt64.max / 2)
         run = RunState(hero: hero, seed: seed, omen: omen, bonus: Store.profile.runBonus(for: hero))
+        runStarted = true
+        // Not a daily: a stale daily seed must not mark this run as one.
+        UserDefaults.standard.removeObject(forKey: "daily.seed")
+        // The new run replaces the saved one only now that a hero is chosen.
+        Store.saveRun(run)
         actShown = 0
         // The first time a hero is chosen, their origin page plays before the descent.
         let key = "origin.seen.\(hero.rawValue)"
@@ -66,14 +74,28 @@ final class Director {
 
     /// Daily run: the same seed, hero and omen for every player today. The run remembers it is a daily
     /// by its seed, so a resumed daily still records its score for the day.
+    /// Only the first attempt of a day is scored: later ones are played but not recorded.
     func startDaily() {
-        let c = Calendar(identifier: .gregorian).dateComponents([.year, .month, .day], from: Date())
-        let d = DailyRun(year: c.year ?? 2026, month: c.month ?? 1, day: c.day ?? 1)
-        UserDefaults.standard.set(String(d.seed), forKey: "daily.seed")
-        UserDefaults.standard.set(d.key, forKey: "daily.key")
+        let d = Self.today
+        let ud = UserDefaults.standard
+        let first = ud.string(forKey: "daily.attempt") != d.key && !Store.profile.dailyPlayed(d.key)
+        if first {
+            ud.set(d.key, forKey: "daily.attempt")
+            ud.set(String(d.seed), forKey: "daily.seed")
+            ud.set(d.key, forKey: "daily.key")
+        } else {
+            ud.removeObject(forKey: "daily.seed")
+        }
         run = RunState(hero: d.hero, seed: d.seed, omen: d.omen, bonus: Store.profile.runBonus(for: d.hero))
+        runStarted = true
         actShown = 0
         route()
+    }
+
+    /// Today's daily run (same for every player).
+    static var today: DailyRun {
+        let c = Calendar(identifier: .gregorian).dateComponents([.year, .month, .day], from: Date())
+        return DailyRun(year: c.year ?? 2026, month: c.month ?? 1, day: c.day ?? 1)
     }
 
     private var dailyKey: String? {
@@ -84,15 +106,18 @@ final class Director {
 
     func resume(_ r: RunState) {
         run = r
+        runStarted = true
         route()
     }
 
     /// Records the run in the profile and shows the summary.
-    func finishRun(won: Bool) {
+    /// `abandoned`: the player gave up (stardust still counts, but not as a played run).
+    func finishRun(won: Bool, abandoned: Bool = false) {
         if won { run.screen = .victory } else { run.screen = .defeat }
         let summary = RunSummary(run: run, daily: dailyKey)
-        let earned = Store.profile.record(summary, arcanaSeen: run.arcana)
+        let earned = Store.profile.record(summary, arcanaSeen: run.arcana, abandoned: abandoned)
         Store.saveProfile()
+        runStarted = false
         Store.saveRun(nil)
         let end = RunEndScene(summary: summary, earned: earned)
         // Beating the Weaver (act 3 boss) earns the ending pages first.
@@ -116,8 +141,8 @@ final class Director {
 
     /// Pause menu > Abandon run: counts as a defeat (stardust for what was reached), save cleared.
     func abandonRun() {
-        guard run != nil else { return }
-        finishRun(won: false)
+        guard run != nil, runStarted else { return }
+        finishRun(won: false, abandoned: true)
     }
 
     /// Act whose title card was last shown this session (a card plays once when an act's map first opens).
@@ -137,41 +162,37 @@ final class Director {
     }
 
 
-    /// Shows the scene for the run's current screen. Screens that have no scene yet
-    /// (reward, shop, rest, forge, event, treasure) are resolved automatically for now.
+    /// Shows the scene for the run's current screen.
     func route() {
-        Store.saveRun(run)
-        var guardSteps = 0
-        while guardSteps < 40 {
-            guardSteps += 1
-            switch run.screen {
-            case .map:
-                if shot == nil && run.act != actShown {
-                    actShown = run.act
-                    present(StoryScene.actCard(act: run.act) { [weak self] in self?.route() })
-                    return
-                }
-                let m = MapScene()
-                present(m)
-                if shot != nil { m.autoPick() }
-                return
-            case .battle:
-                present(BattleScene()); return
-            case .reward:
-                present(RewardScene()); return
-            case .rest: present(RestScene()); return
-            case .forge: present(ForgeScene()); return
-            case .shop: present(ShopScene()); return
-            case .treasure(let a, let g): present(TreasureScene(arcana: a, gold: g)); return
-            case .event(let id):
-                present(EventScene(event: id)); return
-            case .victory: finishRun(won: true); return
-            case .defeat: finishRun(won: false); return
-            default: run.leaveNode()
-            }
+        // A fight saved after it was already won or lost (app killed on the victory banner or
+        // during the last spin) cannot be played on: settle it now instead of loading a dead battle.
+        if run.screen == .battle {
+            if let b = run.battle, b.phase != .player { run.finishBattle() }
+            else if run.battle == nil { run.screen = .map }
         }
-        // Should never happen; keep the player on a valid screen rather than starting a random run.
-        run.screen = .map; present(MapScene())
+        Store.saveRun(run)
+        switch run.screen {
+        case .map:
+            if shot == nil && run.act != actShown {
+                actShown = run.act
+                present(StoryScene.actCard(act: run.act) { [weak self] in self?.route() })
+                return
+            }
+            let m = MapScene()
+            present(m)
+            if shot != nil { m.autoPick() }
+        case .battle: present(BattleScene())
+        case .reward:
+            if run.reward == nil { run.leaveNode(); route(); return }
+            present(RewardScene())
+        case .rest: present(RestScene())
+        case .forge: present(ForgeScene())
+        case .shop: present(ShopScene())
+        case .treasure(let a, let g): present(TreasureScene(arcana: a, gold: g))
+        case .event(let id): present(EventScene(event: id))
+        case .victory: finishRun(won: true)
+        case .defeat: finishRun(won: false)
+        }
     }
 
     /// CI screenshot mode: the headless simulator stops presenting frames, so the app renders
@@ -203,6 +224,7 @@ final class Director {
 
     func present(_ scene: SKScene) {
         guard let v = view else { return }
+        Art.purge()
         scene.size = v.bounds.size
         scene.scaleMode = .resizeFill
         let menu = scene is HomeScene || scene is HeroSelectScene || scene is SettingsScene

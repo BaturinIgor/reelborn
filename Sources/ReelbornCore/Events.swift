@@ -1,7 +1,7 @@
 /// What a choice in an event (or a talent, or a reward) does to the run.
 public indirect enum Outcome: Codable, Equatable {
     case gold(Int)
-    case hp(Int)                 // negative = damage (never kills: leaves at least 1)
+    case hp(Int)                 // negative = damage (leaves at least 1, except on the losing side of a gamble)
     case hpPercent(Int)          // heal % of max HP
     case maxHP(Int)
     case addSymbol(String)
