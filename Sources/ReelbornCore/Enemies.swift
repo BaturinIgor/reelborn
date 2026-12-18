@@ -82,7 +82,7 @@ public enum Bestiary {
               pattern: [.attack(14), .attack(5, times: 3), .block(12), .attack(18)]),
         .init("elite_lich", act: 1, tier: .elite, hp: 64...70, opening: [.summon("bone_guard")],
               pattern: [.curse(2), .attack(9, times: 2), .drain(20), .attack(16)]),
-        .init("boss_bone_oracle", act: 1, tier: .boss, hp: 230...230, opening: [.hex(2)],
+        .init("boss_bone_oracle", act: 1, tier: .boss, hp: 160...160, opening: [.hex(2)],
               pattern: [.attack(12), .attack(4, times: 4), .hex(3), .block(20), .attack(18)],
               phase2: [.summon("skeleton_archer"), .attack(6, times: 4), .hex(4), .attack(24), .buff(3)]),
 
@@ -99,7 +99,7 @@ public enum Bestiary {
               pattern: [.attack(22), .attack(7, times: 4), .buff(3), .attackBlock(16)], hasArt: false),
         .init("elite_abbess", act: 2, tier: .elite, hp: 110...118, opening: [.summon("drowned_monk")],
               pattern: [.curse(3), .attack(12, times: 2), .heal(20), .attack(26)], hasArt: false),
-        .init("boss_tide_bishop", act: 2, tier: .boss, hp: 380...380, opening: [.curse(3)],
+        .init("boss_tide_bishop", act: 2, tier: .boss, hp: 280...280, opening: [.curse(3)],
               pattern: [.attack(20), .hex(3), .attack(8, times: 4), .block(30), .drain(30), .attack(28)],
               phase2: [.summon("bell_wraith"), .attack(10, times: 5), .hex(5), .attack(36), .heal(30)], hasArt: false),
 
@@ -116,7 +116,7 @@ public enum Bestiary {
               pattern: [.attack(9, times: 4), .attack(30), .heal(25), .attack(12, times: 3)], hasArt: false),
         .init("elite_starforged", act: 3, tier: .elite, hp: 170...180, opening: [.block(30)],
               pattern: [.attackBlock(22), .hex(3), .attack(34), .buff(4)], hasArt: false),
-        .init("boss_fate_weaver", act: 3, tier: .boss, hp: 560...560, opening: [.hex(3), .drain(40)],
+        .init("boss_fate_weaver", act: 3, tier: .boss, hp: 420...420, opening: [.hex(3), .drain(40)],
               pattern: [.attack(26), .attack(9, times: 5), .hex(4), .block(40), .curse(3), .attack(40)],
               phase2: [.summon("star_wisp"), .attack(12, times: 5), .hex(6), .attack(50), .buff(5), .drain(50)],
               hasArt: false),
