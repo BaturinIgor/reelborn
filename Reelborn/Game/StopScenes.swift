@@ -146,7 +146,7 @@ final class ShopScene: MenuScene {
     }
 
     private func bought(at p: CGPoint) {
-        Haptics.hit(0.5)
+        Haptics.hit(0.5); Sound.shared.play(.coin)
         FX.coins(in: stage, from: CGPoint(x: area.maxX - 60 * u, y: area.maxY - 22 * u), to: p, count: 6, side: 18 * u, land: {})
         FX.burst(in: stage, at: p, count: 12, radius: 70 * u, size: 20 * u, z: 41)
         run(.wait(forDuration: 0.5)) { [weak self] in self?.layout() }
@@ -198,7 +198,7 @@ final class TreasureScene: MenuScene {
         stage.childNode(withName: "tip")?.removeFromParent()
         c.removeAllActions(); c.zRotation = 0
         c.texture = Art.tex("chest_open")
-        Haptics.hit(1)
+        Haptics.hit(1); Sound.shared.play(.chest); Sound.shared.play(.fanfare, volume: 0.8)
         FX.shake(stage, strength: 6 * u, duration: 0.3)
         FX.bloom("vfx_rays", in: stage, at: c.position, side: c.size.width * 2.4, z: 4, duration: 1.6, spin: 1.0, peak: 0.9)
         FX.burst(in: stage, at: c.position, count: 30, radius: 200 * u, size: 26 * u, z: 30)

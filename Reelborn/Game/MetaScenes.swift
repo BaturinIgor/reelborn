@@ -94,7 +94,7 @@ final class ConstellationScene: MenuScene {
             guard let self else { return }
             if Store.profile.buy(talent: t.id, hero: self.hero) {
                 Store.saveProfile()
-                Haptics.hit(0.8)
+                Haptics.hit(0.8); Sound.shared.play(.chime); Sound.shared.play(.sparkle)
                 self.selected = nil
                 self.layout()
                 FX.bloom("vfx_rays", in: self.stage, at: CGPoint(x: self.area.midX, y: self.area.midY), side: 300 * self.u, z: 50, duration: 0.9, spin: 1)

@@ -33,6 +33,14 @@ targets:
       - path: Resources/Fonts
         type: folder
         buildPhase: resources
+      # translations for the 20 languages besides en/ru (tools/l10n)
+      - path: Resources/l10n
+        type: folder
+        buildPhase: resources
+      # licensed sound (CC0 / CC BY, see Resources/Audio/CREDITS.txt)
+      - path: Resources/Audio
+        type: folder
+        buildPhase: resources
     dependencies:
       - package: ReelbornCore
         product: ReelbornCore
@@ -57,3 +65,5 @@ targets:
         UIAppFonts: ["Fonts/Nunito-Black.ttf", "Fonts/YesevaOne-Regular.ttf"]
         UISupportedInterfaceOrientations: [UIInterfaceOrientationLandscapeRight, UIInterfaceOrientationLandscapeLeft]
         ITSAppUsesNonExemptEncryption: false
+        CFBundleLocalizations: [en, ru, de, fr, es, pt, pt-BR, it, nl, pl, tr, sv, uk, ja, ko, zh-Hans, zh-Hant, th, id, vi, da, nb, fi]
+        CFBundleAllowMixedLocalizations: true

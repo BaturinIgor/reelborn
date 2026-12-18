@@ -2,7 +2,7 @@ name: iOS app
 on:
   push:
     branches-ignore: [ci-out, ci-ios]
-    paths: [Reelborn/**, Sources/**, Package.swift, .github/workflows/ios.yml]
+    paths: [Reelborn/**, Sources/**, Package.swift, tools/l10n/**, .github/workflows/ios.yml]
   workflow_dispatch:
     inputs:
       runner: { description: "macOS runner", default: "macos-15" }
@@ -23,6 +23,8 @@ jobs:
           [ -z "$XC" ] && XC=$(ls -d /Applications/Xcode_16*.app | sort -V | tail -1)
           echo "Using $XC"; sudo xcode-select -s "$XC"; xcodebuild -version
           brew list xcodegen >/dev/null 2>&1 || brew install xcodegen
+      - name: Check translations
+        run: python3 tools/l10n/check.py
       - name: Generate project
         working-directory: Reelborn
         run: xcodegen generate
@@ -46,7 +48,7 @@ jobs:
           xcrun simctl install "$SIM" "$APP"
           BID=$(/usr/libexec/PlistBuddy -c "Print CFBundleIdentifier" "$APP/Info.plist")
           xcrun simctl launch "$SIM" "$BID" -seed 1; sleep 10   # warm-up: first launch is slow
-          for job in strike:3:24 reward:5:7 reward_elite:6:7 shop:7:8 rest:8:7 forge:9:7 event:10:8 treasure:11:8 boss:12:12 home:1:5 select:1:5 stars:1:5 codex:1:5 end:2:6; do
+          for job in strike:3:24 reward:5:7 reward_elite:6:7 shop:7:8 rest:8:7 forge:9:7 event:10:8 treasure:11:8 boss:12:12 home:1:5 select:1:5 stars:1:5 codex:1:5 settings:1:5 end:2:6; do
             IFS=: read SHOT SEED WAIT <<< "$job"
             xcrun simctl terminate "$SIM" "$BID" 2>/dev/null || true
             xcrun simctl launch "$SIM" "$BID" -seed $SEED -shot $SHOT
@@ -68,6 +70,17 @@ jobs:
             sleep $WAIT
             D=$(xcrun simctl get_app_container "$SMALL" "$BID" data)
             mkdir -p /tmp/out/se_$SHOT && cp "$D"/Documents/shots/*.png /tmp/out/se_$SHOT/ 2>/dev/null || echo "no shots for se $SHOT"
+          done
+          # Language pass on the small screen: long words (de, fi), CJK and Thai glyphs.
+          for L in de fi ja th zh-Hant ru; do
+            for job in strike:3:9 event:10:5 select:1:4 shop:7:5; do
+              IFS=: read SHOT SEED WAIT <<< "$job"
+              xcrun simctl terminate "$SMALL" "$BID" 2>/dev/null || true
+              xcrun simctl launch "$SMALL" "$BID" -seed $SEED -shot $SHOT -lang $L
+              sleep $WAIT
+              D=$(xcrun simctl get_app_container "$SMALL" "$BID" data)
+              mkdir -p /tmp/out/lang_$L/$SHOT && cp "$D"/Documents/shots/*.png /tmp/out/lang_$L/$SHOT/ 2>/dev/null || echo "no shots for $L $SHOT"
+            done
           done
           xcrun simctl spawn "$SIM" log show --last 3m --predicate 'process == "Reelborn"' --style compact > /tmp/out/app.log 2>/dev/null || true
       - name: Publish to ci-ios branch

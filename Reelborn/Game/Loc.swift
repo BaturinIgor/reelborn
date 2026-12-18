@@ -3,13 +3,40 @@ import Foundation
 /// UI strings. English is the source; every other language must have every key (checked when the
 /// translation files land, 20+ languages before release).
 enum Loc {
+    /// en and ru live in the Swift tables; the other 20 come from Resources/l10n/<code>.json
+    /// (made from tools/l10n/en.json, checked by tools/l10n/check.py: same keys, same placeholders).
+    static let all = ["en", "ru", "de", "fr", "es", "pt", "it", "nl", "pl", "tr", "sv", "uk",
+                      "ja", "ko", "zh-Hans", "zh-Hant", "th", "id", "vi", "da", "nb", "fi"]
+
+    static func code(for pref: String) -> String {
+        let p = pref.lowercased()
+        if p.hasPrefix("zh") {
+            return (p.contains("hant") || p.contains("-tw") || p.contains("-hk") || p.contains("-mo")) ? "zh-Hant" : "zh-Hans"
+        }
+        if p.hasPrefix("no") || p.hasPrefix("nn") { return "nb" }
+        let base = String(p.prefix { $0 != "-" && $0 != "_" })
+        return all.contains(base) ? base : "en"
+    }
+
     static let lang: String = {
-        let pref = Locale.preferredLanguages.first ?? "en"
-        return table.keys.first { pref.hasPrefix($0) } ?? "en"
+        if let i = ProcessInfo.processInfo.arguments.firstIndex(of: "-lang"), i + 1 < ProcessInfo.processInfo.arguments.count {
+            return code(for: ProcessInfo.processInfo.arguments[i + 1])
+        }
+        return code(for: Locale.preferredLanguages.first ?? "en")
+    }()
+
+    private static let file: [String: String] = {
+        guard lang != "en", lang != "ru",
+              let u = Bundle.main.url(forResource: lang, withExtension: "json", subdirectory: "l10n")
+                ?? Bundle.main.url(forResource: lang, withExtension: "json"),
+              let d = try? Data(contentsOf: u),
+              let j = try? JSONDecoder().decode([String: String].self, from: d) else { return [:] }
+        return j
     }()
 
     static func t(_ key: String, _ args: CVarArg...) -> String {
-        let s = table[lang]?[key] ?? Names.table[lang]?[key] ?? table["en"]?[key] ?? Names.table["en"]?[key] ?? key
+        let s = table[lang]?[key] ?? Names.table[lang]?[key] ?? file[key]
+            ?? table["en"]?[key] ?? Names.table["en"]?[key] ?? key
         return args.isEmpty ? s : String(format: s, arguments: args)
     }
 

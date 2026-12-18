@@ -1,0 +1,90 @@
+import Foundation
+import AVFoundation
+
+/// Licensed sound (Resources/Audio, see CREDITS.txt). Ambient session: respects the silent switch
+/// and lets the player's own music keep playing. `pitch` raises a sound for rising streaks
+/// (combo 1, 2, 3… and payout ticks climb), which is the main dopamine cue on a big spin.
+enum Sfx: String, CaseIterable {
+    case click = "sfx_click", tick = "sfx_tick", coin = "sfx_coin", card = "sfx_card_flip",
+         spin = "sfx_dice_roll", reelStop = "sfx_dice_land", sparkle = "sfx_sparkle",
+         heavy = "sfx_stamp", hit = "sfx_thud", fail = "sfx_fail", win = "sfx_win",
+         fanfare = "sfx_fanfare", pop = "sfx_merge_pop", chest = "sfx_pack_open",
+         chime = "sfx_dig_reveal", crumble = "sfx_dig_crumble"
+}
+
+final class Sound {
+    static let shared = Sound()
+    static let soundKey = "rb.sound", musicKey = "rb.music"
+
+    var soundOn: Bool {
+        get { UserDefaults.standard.object(forKey: Self.soundKey) as? Bool ?? true }
+        set { UserDefaults.standard.set(newValue, forKey: Self.soundKey) }
+    }
+    var musicOn: Bool {
+        get { UserDefaults.standard.object(forKey: Self.musicKey) as? Bool ?? true }
+        set { UserDefaults.standard.set(newValue, forKey: Self.musicKey); newValue ? music(wanted ?? "menu") : stopMusic() }
+    }
+
+    private var pools: [Sfx: [AVAudioPlayer]] = [:]
+    private var player: AVAudioPlayer?
+    private var playing: String?
+    private var wanted: String?
+    private let muted: Bool
+
+    private init() {
+        muted = ProcessInfo.processInfo.arguments.contains("-shot")
+        try? AVAudioSession.sharedInstance().setCategory(.ambient, options: [.mixWithOthers])
+        try? AVAudioSession.sharedInstance().setActive(true)
+    }
+
+    private func url(_ name: String, _ ext: String) -> URL? {
+        Bundle.main.url(forResource: name, withExtension: ext, subdirectory: "Audio")
+            ?? Bundle.main.url(forResource: name, withExtension: ext)
+    }
+
+    /// pitch 1 = as recorded; 1.12 ≈ two semitones up.
+    func play(_ s: Sfx, volume: Float = 1, pitch: Float = 1) {
+        guard soundOn, !muted else { return }
+        var pool = pools[s] ?? []
+        let p: AVAudioPlayer
+        if let free = pool.first(where: { !$0.isPlaying }) { p = free }
+        else {
+            guard pool.count < 5, let u = url(s.rawValue, "caf"), let n = try? AVAudioPlayer(contentsOf: u) else { return }
+            n.enableRate = true
+            n.prepareToPlay()
+            pool.append(n); pools[s] = pool
+            p = n
+        }
+        p.volume = volume
+        p.rate = max(0.5, min(2, pitch))
+        p.currentTime = 0
+        p.play()
+    }
+
+    /// Rising pitch for the i-th step of a streak (0-based), capped so it never squeaks.
+    static func step(_ i: Int) -> Float { min(1.6, 1 + Float(i) * 0.08) }
+
+    /// "menu" or "battle". Crossfades when the track changes.
+    func music(_ track: String) {
+        wanted = track
+        guard musicOn, !muted else { return }
+        let name = "music_\(track)"
+        if playing == name, player?.isPlaying == true { return }
+        let old = player
+        old?.setVolume(0, fadeDuration: 0.6)
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.7) { old?.stop() }
+        guard let u = url(name, "m4a"), let p = try? AVAudioPlayer(contentsOf: u) else { return }
+        p.numberOfLoops = -1
+        p.volume = 0
+        p.play()
+        p.setVolume(0.32, fadeDuration: 0.9)
+        player = p; playing = name
+    }
+
+    func stopMusic() {
+        let m = player
+        m?.setVolume(0, fadeDuration: 0.3)
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.35) { m?.stop() }
+        player = nil; playing = nil
+    }
+}

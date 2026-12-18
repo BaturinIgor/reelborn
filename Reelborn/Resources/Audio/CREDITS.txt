@@ -1,0 +1,28 @@
+Reelborn: audio credits
+=======================
+
+MUSIC (interim, to be replaced by a dark-fantasy score)
+music_menu.m4a    "lvl 2 - The Village"
+music_battle.m4a  "lvl 9 - The Volcanic Ascent"
+                  from "Indie Meditations FREE Music Pack"
+                  Music by Yanni Ziangos a.k.a. YannZ, CC BY 4.0
+                  https://opengameart.org/content/indie-meditations-free-music-pack
+                  https://creativecommons.org/licenses/by/4.0/
+                  (converted to AAC 64 kbps and loudness-normalised; otherwise unchanged)
+
+SOUND EFFECTS
+sfx_win.caf       "Level Up! - piano" by bart, CC BY 3.0
+sfx_dig_reveal    "Level Up! - glassbell" by bart, CC BY 3.0
+                  https://opengameart.org/content/level-up-sound-effects
+sfx_fanfare.caf   "Won!" (orchestral winning jingle) by spuispuin, CC BY 4.0
+                  https://opengameart.org/content/won-orchestral-winning-jingle
+sfx_click, sfx_tick, sfx_fail, sfx_sparkle, sfx_thud
+                  Kenney "Interface Sounds", CC0 - www.kenney.nl
+sfx_card_flip, sfx_pack_open, sfx_dice_roll
+                  Kenney "Casino Audio", CC0 - www.kenney.nl
+sfx_coin, sfx_stamp
+                  Kenney "RPG Audio", CC0 - www.kenney.nl
+sfx_dig_crumble, sfx_dice_land, sfx_merge_pop
+                  "100 CC0 SFX" by rubberduck, CC0
+                  https://opengameart.org/content/100-cc0-sfx
+Changes: trimmed silence, mono 44.1 kHz, level-normalised.

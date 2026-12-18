@@ -36,17 +36,39 @@ enum Theme {
         if let o = l as? OutlinedLabel { o.outline(width: min(stroke * 0.5, size * 0.12), color: strokeColor) }
     }
 
-    /// Splits text into lines no wider than `width` (word wrap, measured with the real font).
+    /// Splits text into lines no wider than `width`, measured with the real font.
+    /// Break points come from the system line breaker, so CJK and Thai (no spaces) wrap too.
     static func wrap(_ text: String, font: String, size: CGFloat, width: CGFloat) -> [String] {
         let f = UIFont(name: font, size: size) ?? UIFont.systemFont(ofSize: size, weight: .heavy)
         func w(_ s: String) -> CGFloat { (s as NSString).size(withAttributes: [.font: f]).width }
+        func trim(_ s: String) -> String { s.trimmingCharacters(in: .whitespaces) }
         var lines: [String] = [], cur = ""
-        for word in text.split(separator: " ") {
-            let next = cur.isEmpty ? String(word) : cur + " " + word
-            if w(next) <= width || cur.isEmpty { cur = next } else { lines.append(cur); cur = String(word) }
+        for unit in breakUnits(text) {
+            let next = cur + unit
+            if trim(cur).isEmpty || w(trim(next)) <= width { cur = next }
+            else { lines.append(trim(cur)); cur = String(unit.drop(while: { $0 == " " })) }
         }
-        if !cur.isEmpty { lines.append(cur) }
+        if !trim(cur).isEmpty { lines.append(trim(cur)) }
         return lines
+    }
+
+    /// Pieces of `text` between legal line-break points (each piece keeps its trailing spaces).
+    static func breakUnits(_ text: String) -> [String] {
+        let s = text as NSString
+        guard s.length > 0 else { return [] }
+        let tok = CFStringTokenizerCreate(nil, text as CFString, CFRange(location: 0, length: s.length),
+                                          CFOptionFlags(kCFStringTokenizerUnitLineBreak), nil)
+        var starts: [Int] = []
+        while CFStringTokenizerAdvanceToNextToken(tok) != [] {
+            let r = CFStringTokenizerGetCurrentTokenRange(tok)
+            if r.location != kCFNotFound { starts.append(r.location) }
+        }
+        if starts.isEmpty { return text.split(separator: " ", omittingEmptySubsequences: false).map { $0 + " " } }
+        starts[0] = 0
+        return starts.indices.map { i in
+            let end = i + 1 < starts.count ? starts[i + 1] : s.length
+            return s.substring(with: NSRange(location: starts[i], length: end - starts[i]))
+        }
     }
 
     /// Centered multi-line text block; the first line's centre is at y = 0, lines go down.
@@ -55,9 +77,10 @@ enum Theme {
                           width: CGFloat, maxLines: Int = 3) -> SKNode {
         var sz = size
         var lines = wrap(text, font: font, size: sz, width: width)
-        while lines.count > maxLines && sz > size * 0.7 { sz -= 0.5; lines = wrap(text, font: font, size: sz, width: width) }
+        // Shrink to keep within maxLines, but never drop words: past 60% the block just gets taller.
+        while lines.count > maxLines && sz > size * 0.6 { sz -= 0.5; lines = wrap(text, font: font, size: sz, width: width) }
         let n = SKNode()
-        for (i, l) in lines.prefix(maxLines).enumerated() {
+        for (i, l) in lines.enumerated() {
             let t = label(l, size: sz, font: font, color: color, stroke: stroke)
             t.position = CGPoint(x: 0, y: -CGFloat(i) * sz * 1.22)
             fit(t, width: width)

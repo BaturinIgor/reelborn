@@ -2,6 +2,12 @@
 enum Names {
     static let table: [String: [String: String]] = [
         "en": [
+            "settings.title": "Settings",
+            "settings.sound": "Sound",
+            "settings.music": "Music",
+            "settings.on": "On",
+            "settings.off": "Off",
+            "settings.credits": "Music by YannZ (CC BY 4.0). Sound: bart (CC BY 3.0), spuispuin (CC BY 4.0), Kenney and rubberduck (CC0). Full list in the app files.",
             "enemy.goblin": "Goblin",
             "enemy.rat": "Plague Rat",
             "enemy.bat": "Cave Bat",
@@ -334,6 +340,12 @@ enum Names {
             "ally.desc": "Strikes every turn. A line of %@ makes it strike twice.",
         ],
         "ru": [
+            "settings.title": "Настройки",
+            "settings.sound": "Звуки",
+            "settings.music": "Музыка",
+            "settings.on": "Вкл.",
+            "settings.off": "Выкл.",
+            "settings.credits": "Музыка: YannZ (CC BY 4.0). Звуки: bart (CC BY 3.0), spuispuin (CC BY 4.0), Kenney и rubberduck (CC0). Полный список в файлах приложения.",
             "enemy.goblin": "Гоблин",
             "enemy.rat": "Чумная крыса",
             "enemy.bat": "Пещерная мышь",
