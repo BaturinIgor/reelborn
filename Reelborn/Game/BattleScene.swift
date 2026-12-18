@@ -114,7 +114,8 @@ final class BattleScene: SKScene {
         stageH = area.maxY - topH - floorY
 
         // Hero: left part of the stage.
-        let heroH = min(stageH * 0.92, area.width * 0.2)
+        // Room above the head for "Blocked N" and the shield number, clear of the top bar.
+        let heroH = min(stageH - 40 * u, area.width * 0.2)
         hero = HeroView(hero: b.heroDef, height: heroH)
         hero.position = CGPoint(x: area.minX + area.width * 0.24, y: floorY)
         hero.zPosition = 20
@@ -230,7 +231,8 @@ final class BattleScene: SKScene {
         let n = max(1, alive.count)
         for (i, e) in alive.enumerated() {
             let tierK: CGFloat = e.def.tier == .boss ? 1.3 : e.def.tier == .elite ? 1.12 : 1
-            let h = min(stageH * 0.8, zone.width / CGFloat(n) * 1.1) * tierK * (n == 1 ? 1.1 : 1)
+            // HP bar + intent sit about 62u above the head; keep them under the top bar (odd ones stand 6u higher).
+            let h = min(min(stageH * 0.8, zone.width / CGFloat(n) * 1.1) * tierK * (n == 1 ? 1.1 : 1), stageH - 70 * u)
             let view = enemyViews[e.id] ?? {
                 let v = EnemyView(state: e, height: h, unit: u)
                 v.zPosition = 20 + CGFloat(i)
