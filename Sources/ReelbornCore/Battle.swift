@@ -49,7 +49,7 @@ public enum Balance {
     /// Bosses use a lower share of the act multiplier so a boss fight lasts ~10–12 turns, not 17.
     public static var bossShare = 0.75
     /// Shorter boss fights hit a little harder so the boss still threatens the run.
-    public static var bossDamage = 1.08
+    public static var bossDamage = 1.03
     public static var enemyDamage = [1.04, 0.95, 1.12]
     public static func hp(_ act: Int) -> Double { enemyHP[max(0, min(2, act - 1))] }
     public static func damage(_ act: Int) -> Double { enemyDamage[max(0, min(2, act - 1))] }

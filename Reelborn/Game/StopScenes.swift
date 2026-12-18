@@ -50,7 +50,7 @@ final class ForgeScene: MenuScene {
     override var titleKey: String { "forge.title" }
 
     override func build() {
-        let f = cardFrames(3, in: area, u: u)
+        let f = cardFrames(4, in: area, u: u)
         let canUp = run.bag.contains { $0.level < 2 && !$0.temporary && !Catalog.symbol($0.defID).isCurse }
         optionCard(icon: "icon_upgrade", title: Loc.t("forge.upgrade"), detail: Loc.t("rest.upgrade.d"), frame: f[0], enabled: canUp) { [weak self] in
             self?.pickSymbol(prompt: Loc.t("pick.upgrade"), filter: { $0.level < 2 && !Catalog.symbol($0.defID).isCurse }) { id in
@@ -71,6 +71,15 @@ final class ForgeScene: MenuScene {
                    frame: f[2], enabled: run.canExpandRows) { [weak self] in
             Director.shared.run.forge(addRow: true)
             self?.finish(at: CGPoint(x: f[2].midX, y: f[2].midY), text: "\(c) × \(r + 1)")
+        }
+        optionCard(icon: Art.has("icon_reforge") ? "icon_reforge" : "icon_upgrade", title: Loc.t("forge.reforge"), detail: Loc.t("forge.reforge.d"),
+                   frame: f[3], enabled: run.canReforgeAny) { [weak self] in
+            self?.pickSymbol(prompt: Loc.t("pick.reforge"), filter: { [run = Director.shared.run] s in run.canReforge(s.id) }) { id in
+                guard let self, let id else { return }
+                Director.shared.run.forge(reforge: id)
+                Sound.shared.play(.evolve)
+                self.finish(at: CGPoint(x: f[3].midX, y: f[3].midY), text: Loc.t("forge.reforged"))
+            }
         }
         leaveButton { Director.shared.run.leaveNode(); Director.shared.route() }
         if Director.shared.shot != nil { run(.wait(forDuration: 1.8)) { [weak self] in self?.buttons[1].action?() } }

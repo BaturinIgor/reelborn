@@ -357,8 +357,18 @@ public struct RunState: Codable, Equatable {
     public var canExpandRows: Bool { rows < Self.maxRows && maxHP > Self.growCost + 10 }
 
     /// Forge: upgrade one symbol, or grow the machine (+1 column or +1 row).
-    public mutating func forge(upgrade instance: Int? = nil, addColumn: Bool = false, addRow: Bool = false) {
+    public mutating func forge(upgrade instance: Int? = nil, addColumn: Bool = false, addRow: Bool = false, reforge: Int? = nil) {
         guard screen == .forge, !forgeUsed else { return }
+        if let id = reforge {
+            guard let k = bag.firstIndex(where: { $0.id == id }), canReforge(id) else { return }
+            let d = Catalog.symbol(bag[k].defID)
+            let next = Rarity(rawValue: min(Rarity.legendary.rawValue, d.rarity.rawValue + 1)) ?? .legendary
+            guard let new = randomSymbol(minRarity: next, excluding: [d.id]) else { return }
+            bag[k].defID = new
+            forgeUsed = true
+            leaveNode()
+            return
+        }
         if addColumn, canExpandColumns { cols += 1; expansions += 1; maxHP -= Self.growCost; hp = min(hp, maxHP) }
         else if addRow, canExpandRows { rows += 1; expansions += 1; maxHP -= Self.growCost; hp = min(hp, maxHP) }
         else if let id = instance, let k = bag.firstIndex(where: { $0.id == id }) { bag[k].level = 2 }
@@ -366,6 +376,14 @@ public struct RunState: Codable, Equatable {
         forgeUsed = true
         leaveNode()
     }
+
+    /// Reforge turns a plain symbol into a random one of a higher rarity (never a curse or a temporary one).
+    public func canReforge(_ id: Int) -> Bool {
+        guard let i = bag.first(where: { $0.id == id }) else { return false }
+        let d = Catalog.symbol(i.defID)
+        return !i.temporary && !d.isCurse && !d.evolvedOnly && d.rarity < .legendary
+    }
+    public var canReforgeAny: Bool { bag.contains { canReforge($0.id) } }
 
     /// A choice is offered only if it can be paid for and would do something (no ally with a full party).
     public func canChoose(event id: String, choice: Int) -> Bool {

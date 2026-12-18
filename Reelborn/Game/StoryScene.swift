@@ -190,7 +190,9 @@ extension StoryScene {
 
     /// The winning hero's own last page after the ending (`story.epi.<id>`), on that hero's painting.
     static func heroEpilogue(hero: HeroID, then next: @escaping () -> Void) -> SKScene {
-        heroPage(hero: hero, key: "story.epi.\(hero.rawValue)", then: next)
+        let art = "epilogue_\(hero.rawValue)"
+        if Art.has(art) { return StoryScene(pages: [(art, "story.epi.\(hero.rawValue)")], done: next) }
+        return heroPage(hero: hero, key: "story.epi.\(hero.rawValue)", then: next)
     }
 
     private static func heroPage(hero: HeroID, key: String, then next: @escaping () -> Void) -> SKScene {
