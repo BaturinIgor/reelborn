@@ -113,10 +113,15 @@ final class RewardScene: SKScene {
             t.horizontalAlignmentMode = .left; t.position = CGPoint(x: -6 * u, y: 0); n.addChild(t)
             loot.append(n)
         }
+        // Loot sits in a column on the left, so the symbol cards get the full height (they were ~119 pt wide and
+        // their text didn't fit: Igor's playtest).
+        let lootX = area.minX + min(110 * u, area.width * 0.13)
+        let cardsMidX = area.minX + area.width * 0.6
+        title.position.x = cardsMidX
         let lootY = title.position.y - 50 * u
-        let slot = area.width / CGFloat(loot.count + 1)
+        let lootStep = min(86 * u, (area.height - 90 * u) / CGFloat(max(1, loot.count)))
         for (i, n) in loot.enumerated() {
-            n.position = CGPoint(x: area.minX + slot * CGFloat(i + 1), y: lootY)
+            n.position = CGPoint(x: lootX, y: area.maxY - 70 * u - CGFloat(i) * lootStep)
             n.name = "loot"
             stage.addChild(n)
         }
@@ -125,7 +130,8 @@ final class RewardScene: SKScene {
         }
         if arcanaHint, !arcanaChosen, let f = arcanaNodes.first?.0, let l = arcanaNodes.last?.0 {
             let hint = Theme.label(Loc.t("reward.arcana_pick"), size: 13 * u, font: Theme.title, color: Theme.fate, stroke: 3)
-            hint.position = CGPoint(x: (f.position.x + l.position.x) / 2 + 20 * u, y: lootY - 42 * u)
+            hint.position = CGPoint(x: lootX + 20 * u, y: l.position.y - 46 * u)
+            _ = f
             hint.zPosition = 3
             Theme.fit(hint, width: 260 * u)
             stage.addChild(hint)
@@ -134,18 +140,18 @@ final class RewardScene: SKScene {
 
         // Symbol cards.
         let pick = Theme.label(Loc.t("reward.pick"), size: 15 * u, font: Theme.title, color: Theme.cream, stroke: 3)
-        pick.position = CGPoint(x: area.midX, y: lootY - (arcanaHint ? 62 : 42) * u)
+        pick.position = CGPoint(x: cardsMidX, y: title.position.y - 34 * u)
         stage.addChild(pick)
-        let skipH = 40 * u
+        let skipH = 44 * u
         let cardTop = pick.position.y - 14 * u
         let cardH = cardTop - (area.minY + skipH + 14 * u)
         let tarot = Art.has("card_reward")
-        let cardW = min(cardH * (tarot ? 0.616 : 0.72), area.width / 3.6)
+        let cardW = min(cardH * (tarot ? 0.616 : 0.72), area.width * 0.72 / 3.4)
         let gap = cardW * 0.18
         let total = CGFloat(offer.symbols.count) * cardW + CGFloat(max(0, offer.symbols.count - 1)) * gap
         for (i, id) in offer.symbols.enumerated() {
             let c = makeCard(id, size: CGSize(width: cardW, height: tarot ? min(cardH, cardW / 0.616) : cardH))
-            c.position = CGPoint(x: area.midX - total / 2 + cardW / 2 + CGFloat(i) * (cardW + gap), y: cardTop - cardH / 2)
+            c.position = CGPoint(x: cardsMidX - total / 2 + cardW / 2 + CGFloat(i) * (cardW + gap), y: cardTop - cardH / 2)
             c.zPosition = 10
             stage.addChild(c)
             cards.append((c, id))
@@ -154,7 +160,7 @@ final class RewardScene: SKScene {
         let skip = ButtonNode(art: "btn_secondary", size: CGSize(width: 150 * u, height: skipH))
         Theme.set(skip.caption, Loc.t("reward.skip"), size: 16 * u, font: Theme.title)
         skip.caption.verticalAlignmentMode = .center
-        skip.position = CGPoint(x: area.midX, y: area.minY + skipH / 2 + 2 * u)
+        skip.position = CGPoint(x: cardsMidX, y: area.minY + skipH / 2 + 2 * u)
         skip.zPosition = 20
         skip.action = { [weak self] in self?.choose(nil) }
         stage.addChild(skip)

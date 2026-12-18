@@ -40,26 +40,63 @@ final class Sound {
         set { UserDefaults.standard.set(newValue, forKey: Self.musicKey); newValue ? music(wanted ?? "menu") : stopMusic() }
     }
 
-    private var pools: [Sfx: [AVAudioPlayer]] = [:]
     private var player: AVAudioPlayer?
     private var playing: String?
     private var wanted: String?
     private let muted: Bool
 
+    // Sound effects run on one AVAudioEngine with every clip decoded to PCM at launch and 16 voices, each through
+    // its own varispeed unit. Nothing is created or read from disk while a hit plays (the old per-sound
+    // AVAudioPlayers were created on the main thread mid-animation: one cause of the lag on hits), and the pitch
+    // really rises (AVAudioPlayer.rate changed speed but kept pitch, so the rising combo cue was inaudible).
+    private let engine = AVAudioEngine()
+    private var voices: [(node: AVAudioPlayerNode, speed: AVAudioUnitVarispeed)] = []
+    private var buffers: [Sfx: AVAudioPCMBuffer] = [:]
+    private var nextVoice = 0
+    private let format = AVAudioFormat(standardFormatWithSampleRate: 44_100, channels: 2)!
+
     private init() {
         muted = ProcessInfo.processInfo.arguments.contains("-shot")
         try? AVAudioSession.sharedInstance().setCategory(.ambient, options: [.mixWithOthers])
         try? AVAudioSession.sharedInstance().setActive(true)
-        // Pre-warm one player per sound off the main thread, so the first hit never reads from disk mid-animation.
         guard !muted else { return }
-        DispatchQueue.global(qos: .utility).async { [weak self] in
-            var warm: [Sfx: [AVAudioPlayer]] = [:]
-            for s in Sfx.allCases {
-                guard let u = self?.url(s.rawValue, "caf"), let n = try? AVAudioPlayer(contentsOf: u) else { continue }
-                n.enableRate = true; n.prepareToPlay(); warm[s] = [n]
-            }
-            DispatchQueue.main.async { for (k, v) in warm where self?.pools[k] == nil { self?.pools[k] = v } }
+        for _ in 0..<16 {
+            let n = AVAudioPlayerNode(), v = AVAudioUnitVarispeed()
+            engine.attach(n); engine.attach(v)
+            engine.connect(n, to: v, format: format)
+            engine.connect(v, to: engine.mainMixerNode, format: format)
+            voices.append((n, v))
         }
+        engine.mainMixerNode.outputVolume = 1
+        try? engine.start()
+        DispatchQueue.global(qos: .userInitiated).async { [weak self] in
+            guard let self else { return }
+            var loaded: [Sfx: AVAudioPCMBuffer] = [:]
+            for s in Sfx.allCases { if let b = self.decode(s.rawValue) { loaded[s] = b } }
+            DispatchQueue.main.async { self.buffers = loaded }
+        }
+        NotificationCenter.default.addObserver(forName: AVAudioSession.interruptionNotification, object: nil, queue: .main) { [weak self] _ in
+            if self?.engine.isRunning == false { try? self?.engine.start() }
+        }
+    }
+
+    private func decode(_ name: String) -> AVAudioPCMBuffer? {
+        guard let u = url(name, "caf"), let file = try? AVAudioFile(forReading: u) else { return nil }
+        let src = file.processingFormat
+        guard let raw = AVAudioPCMBuffer(pcmFormat: src, frameCapacity: AVAudioFrameCount(file.length)),
+              (try? file.read(into: raw)) != nil else { return nil }
+        if src.sampleRate == format.sampleRate && src.channelCount == format.channelCount && src.commonFormat == format.commonFormat
+            && src.isInterleaved == format.isInterleaved { return raw }
+        guard let conv = AVAudioConverter(from: src, to: format) else { return nil }
+        let cap = AVAudioFrameCount(Double(raw.frameLength) * format.sampleRate / src.sampleRate) + 1024
+        guard let out = AVAudioPCMBuffer(pcmFormat: format, frameCapacity: cap) else { return nil }
+        var fed = false
+        var err: NSError?
+        conv.convert(to: out, error: &err) { _, status in
+            if fed { status.pointee = .endOfStream; return nil }
+            fed = true; status.pointee = .haveData; return raw
+        }
+        return err == nil ? out : nil
     }
 
     private func url(_ name: String, _ ext: String) -> URL? {
@@ -67,36 +104,38 @@ final class Sound {
             ?? Bundle.main.url(forResource: name, withExtension: ext)
     }
 
-    /// pitch 1 = as recorded; 1.12 ≈ two semitones up.
+    /// pitch 1 = as recorded; 1.12 ≈ two semitones up (true pitch via varispeed).
     func play(_ s: Sfx, volume: Float = 1, pitch: Float = 1) {
-        guard soundOn, !muted else { return }
-        var pool = pools[s] ?? []
-        let p: AVAudioPlayer
-        if let free = pool.first(where: { !$0.isPlaying }) { p = free }
-        else {
-            guard pool.count < 5, let u = url(s.rawValue, "caf"), let n = try? AVAudioPlayer(contentsOf: u) else { return }
-            n.enableRate = true
-            n.prepareToPlay()
-            pool.append(n); pools[s] = pool
-            p = n
-        }
-        p.volume = volume
-        p.rate = max(0.5, min(2, pitch))
-        p.currentTime = 0
-        p.play()
+        guard soundOn, !muted, let b = buffers[s], !voices.isEmpty else { return }
+        if !engine.isRunning { try? engine.start() }
+        // Prefer an idle voice; otherwise steal the oldest.
+        var idx = nextVoice
+        for k in 0..<voices.count { let j = (nextVoice + k) % voices.count; if !voices[j].node.isPlaying { idx = j; break } }
+        nextVoice = (idx + 1) % voices.count
+        let v = voices[idx]
+        v.node.stop()
+        v.speed.rate = max(0.5, min(2, pitch))
+        v.node.volume = volume
+        v.node.scheduleBuffer(b, at: nil, options: .interrupts, completionHandler: nil)
+        v.node.play()
     }
 
     /// A looping ratchet under the spinning reels (RPG pack, not the casino pack), stopped when the last reel lands.
     private var loop: AVAudioPlayer?
     func startSpinLoop() {
         guard soundOn, !muted else { return }
-        if loop == nil, let u = url(Sfx.reelSpin.rawValue, "caf"), let p = try? AVAudioPlayer(contentsOf: u) {
-            p.numberOfLoops = -1; p.prepareToPlay(); loop = p
-        }
+        if loop == nil { warmLoop() }
         guard let loop, !loop.isPlaying else { return }
         loop.volume = 0; loop.currentTime = 0; loop.play()
         loop.setVolume(0.35, fadeDuration: 0.12)
     }
+    func warmLoop() {
+        guard loop == nil, let u = url(Sfx.reelSpin.rawValue, "caf"), let p = try? AVAudioPlayer(contentsOf: u) else { return }
+        p.numberOfLoops = -1; p.prepareToPlay(); loop = p
+    }
+    /// Music fades out completely (victory stinger plays alone).
+    func fadeMusicOut(_ t: TimeInterval = 0.25) { player?.setVolume(0, fadeDuration: t) }
+
     func stopSpinLoop() {
         guard let loop, loop.isPlaying else { return }
         loop.setVolume(0, fadeDuration: 0.15)
@@ -130,12 +169,17 @@ final class Sound {
         let old = player
         old?.setVolume(0, fadeDuration: 0.6)
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.7) { old?.stop() }
-        guard let u = url(name, "m4a"), let p = try? AVAudioPlayer(contentsOf: u) else { return }
-        p.numberOfLoops = -1
-        p.volume = 0
-        p.play()
-        p.setVolume(0.32, fadeDuration: 0.9)
-        player = p; playing = name
+        playing = name
+        guard let u = url(name, "m4a") else { return }
+        DispatchQueue.global(qos: .userInitiated).async { [weak self] in
+            guard let p = try? AVAudioPlayer(contentsOf: u) else { return }
+            p.numberOfLoops = -1; p.volume = 0; p.prepareToPlay()
+            DispatchQueue.main.async {
+                guard let self, self.playing == name, self.musicOn else { return }
+                p.play(); p.setVolume(0.32, fadeDuration: 0.9)
+                self.player = p
+            }
+        }
     }
 
     func stopMusic() {

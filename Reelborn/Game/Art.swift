@@ -80,11 +80,14 @@ enum Art {
                 done.append((n, img.preparingForDisplay() ?? img))
             }
             DispatchQueue.main.async {
+                var fresh: [SKTexture] = []
                 for (n, img) in done {
                     warming.remove(n)
                     guard cache[n] == nil else { continue }
-                    if let img { clock += 1; lastUse[n] = clock; _ = store(n, img) } else { missing.insert(n) }
+                    if let img { clock += 1; lastUse[n] = clock; fresh.append(store(n, img)) } else { missing.insert(n) }
                 }
+                // Upload to the GPU now, not on the first frame a hit shows them.
+                if !fresh.isEmpty { SKTexture.preload(fresh) {} }
             }
         }
     }

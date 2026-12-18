@@ -77,6 +77,8 @@ final class EnemyView: SKNode {
     private let intentText = OutlinedLabel()
     private let intentBubble = SKSpriteNode()
     private let statusRow = SKNode()
+    private var intentBaseX: CGFloat = 0
+    private var chipSig = ""
     private let targetGlow: SKSpriteNode
     let height: CGFloat
     var shownHP: Int
@@ -128,6 +130,7 @@ final class EnemyView: SKNode {
         addChild(bar)
         bar.set(state.hp, max: state.maxHP, animated: false)
 
+        intentBaseX = bar.position.x
         intentIcon.position = CGPoint(x: bar.position.x - 12 * unit, y: bar.position.y + 36 * unit)
         intentIcon.zPosition = 6
         addChild(intentIcon)
@@ -140,7 +143,8 @@ final class EnemyView: SKNode {
         intentText.position = CGPoint(x: bar.position.x + 12 * unit, y: intentIcon.position.y)
         intentText.zPosition = 6
         addChild(intentText)
-        statusRow.position = CGPoint(x: bar.position.x, y: bar.position.y - 36 * unit)
+        // A boss shows its HP number under the bar, so its status chips sit lower (they covered "385/473").
+        statusRow.position = CGPoint(x: bar.position.x, y: bar.position.y - (boss ? 54 : 36) * unit)
         statusRow.zPosition = 6
         addChild(statusRow)
 
@@ -215,23 +219,26 @@ final class EnemyView: SKNode {
         Theme.set(intentText, text, size: 20 * u, color: it.kind == .attack || it.kind == .attackBlock ? Theme.damage : Theme.cream)
         intentText.horizontalAlignmentMode = .left
         intentText.verticalAlignmentMode = .center
-        intentText.position.x = intentBubble.parent != nil ? 9 * u : 2 * u
-        intentIcon.position.x = text.isEmpty ? 0 : -14 * u
+        // Offsets are relative to the bar (a boss's bar sits beside it): resetting to absolute x put the badge on the boss's face.
+        intentText.position.x = intentBaseX + (intentBubble.parent != nil ? 9 * u : 2 * u)
+        intentIcon.position.x = intentBaseX + (text.isEmpty ? 0 : -14 * u)
         intentBubble.position = CGPoint(x: intentIcon.position.x, y: intentIcon.position.y + intentBubble.size.height * 0.06)
         intentBubble.isHidden = intentIcon.texture == nil
         if animated {
             intentIcon.run(.sequence([.scale(to: 1.35, duration: 0.1), .scale(to: 1, duration: 0.15)]))
         }
 
-        statusRow.removeAllChildren()
         var chips: [(String, Int, UIColor)] = []
         if s.block > 0 { chips.append(("status_block", s.block, Theme.block)) }
         if s.poison > 0 { chips.append(("status_poison", s.poison, Theme.poison)) }
         if s.burn > 0 { chips.append(("status_burn", s.burn, Theme.burn)) }
         if s.weaken > 0 { chips.append(("status_vulnerable", s.weaken, Theme.cream)) }
         if s.strength > 0 { chips.append(("status_strength", s.strength, Theme.damage)) }
+        let sig = chips.map { "\($0.0)\($0.1)" }.joined(separator: ",")
+        let changed = sig != chipSig
+        if changed { chipSig = sig; statusRow.removeAllChildren() }
         let w = 34 * u
-        for (i, c) in chips.enumerated() {
+        for (i, c) in chips.enumerated() where changed {
             let n = SKNode()
             n.position = CGPoint(x: (CGFloat(i) - CGFloat(chips.count - 1) / 2) * w, y: 0)
             let ic = Art.sprite(c.0, side: 22 * u)

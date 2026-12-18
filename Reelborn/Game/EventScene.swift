@@ -94,39 +94,39 @@ final class EventScene: SKScene {
 
         // Title line + odds lines. A long odds line breaks at its " · " (success / else), never mid-word,
         // and every button is as tall as the tallest one's real lines.
-        let capS = max(Theme.minText, 15 * u), subS = max(Theme.minText, 11 * u), gap = 8 * u
-        let textW = colW * 0.72, textX = colW * 0.07   // clear of the plaque's gem on the left
+        let capS = max(Theme.minText, 16 * u), subS = max(Theme.minText, 12.5 * u), gap = 8 * u
+        let textW = colW * 0.6, textX = colW * 0.06   // between the gem cap on the left and the ornament cap on the right
         func oddsLines(_ c: EventChoice) -> [String] {
             guard !c.outcomes.isEmpty else { return [] }
             // A riddle's answers keep their outcome hidden: knowing the story is the edge.
             if c.id.hasPrefix("answer_") { return [Loc.t("event.riddle")] }
             let full = Describe.outcomes(c.outcomes)
             var parts = [full]
-            if Theme.label(full, size: subS).frame.width > textW {
+            if Theme.label(full, size: subS, font: Theme.title).frame.width > textW {
                 for sep in [" · ", " ・", "・"] where full.contains(sep) {
                     parts = full.components(separatedBy: sep).map { $0.trimmingCharacters(in: .whitespaces) }
                     break
                 }
             }
             // Every part is wrapped with the real font, so the button is sized by the lines actually drawn.
-            return parts.flatMap { Theme.wrap($0, font: Theme.number, size: subS, width: textW) }
+            return parts.flatMap { Theme.wrap($0, font: Theme.title, size: subS, width: textW) }
         }
         let lines = ev.choices.map(oddsLines)
         let maxN = CGFloat(lines.map(\.count).max() ?? 0)
-        let bh = max(50 * u, capS * 1.3 + maxN * subS * 1.25 + 14 * u)
+        let bh = max(58 * u, capS * 1.3 + maxN * subS * 1.25 + 18 * u)
         var y = area.minY + bh / 2 + 4 * u + CGFloat(ev.choices.count - 1) * (bh + gap)
         for (ci, c) in ev.choices.enumerated() {
             let b = ButtonNode(art: "btn_primary", disabledArt: "btn_disabled", size: CGSize(width: colW, height: bh))
             b.position = CGPoint(x: x0 + colW / 2, y: y)
             let name = Loc.t("event.\(eventID).\(c.id)") + (c.cost > 0 ? "  (" + Loc.t("out.cost", c.cost) + ")" : "")
-            Theme.set(b.caption, name, size: 15 * u, font: Theme.title)
+            Theme.set(b.caption, name, size: capS, font: Theme.title, color: Theme.ink, stroke: 0)
             b.caption.verticalAlignmentMode = .center
             let sl = lines[ci]
             let block = capS * 1.15 + CGFloat(sl.count) * subS * 1.25
             b.caption.position = CGPoint(x: textX, y: sl.isEmpty ? 0 : block / 2 - capS * 0.55)
             Theme.fit(b.caption, width: textW)
             for (i, t) in sl.enumerated() {
-                let sub = Theme.label(t, size: subS, color: Theme.cream, stroke: 2.5)
+                let sub = Theme.label(t, size: subS, font: Theme.title, color: UIColor(red: 0.30, green: 0.12, blue: 0.08, alpha: 1), stroke: 0)
                 sub.verticalAlignmentMode = .center
                 sub.position = CGPoint(x: textX, y: block / 2 - capS * 1.15 - (CGFloat(i) + 0.5) * subS * 1.25); sub.zPosition = 1
                 Theme.fit(sub, width: textW)

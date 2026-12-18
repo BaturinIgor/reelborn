@@ -242,7 +242,8 @@ final class Director {
         guard let v = view else { return }
         Art.purgeIfLarge()
         // 120 Hz only where things move fast; static screens run at 60 to save battery.
-        v.preferredFramesPerSecond = scene is BattleScene || scene is StoryScene ? 120 : 60
+        // A steady 60 fps: 120 Hz left an 8 ms budget that payouts kept missing, and it heated the phone (Igor's playtest).
+        v.preferredFramesPerSecond = 60
         scene.size = v.bounds.size
         scene.scaleMode = .resizeFill
         let menu = scene is HomeScene || scene is HeroSelectScene || scene is SettingsScene

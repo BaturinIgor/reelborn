@@ -117,14 +117,18 @@ final class ReelView: SKNode {
                 slot.zPosition = 1
                 addChild(slot)
             }
-            let crop = SKCropNode()
-            let mask = SKSpriteNode(color: .white, size: CGSize(width: cw, height: ch * CGFloat(rows)))
-            mask.position = CGPoint(x: colX(c), y: window.midY)
-            crop.maskNode = mask
-            crop.zPosition = 5
+            // One crop node for the whole window (5 stencil passes per frame before).
+            if sharedCrop == nil {
+                let crop = SKCropNode()
+                let mask = SKSpriteNode(color: .white, size: CGSize(width: window.width, height: ch * CGFloat(rows)))
+                mask.position = CGPoint(x: window.midX, y: window.midY)
+                crop.maskNode = mask
+                crop.zPosition = 5
+                addChild(crop)
+                sharedCrop = crop
+            }
             let strip = SKNode()
-            crop.addChild(strip)
-            addChild(crop)
+            sharedCrop?.addChild(strip)
             strips.append(strip)
             cells.append([])
 
@@ -150,10 +154,31 @@ final class ReelView: SKNode {
 
     func symbolSprite(_ c: Cell) -> SKSpriteNode? { cells[safe: c.col]?[safe: c.row] }
 
-    private func makeSymbol(_ defID: String) -> SKSpriteNode {
+    private var sharedCrop: SKCropNode?
+    /// Symbol sprites are recycled (the reel used to allocate ~140 nodes per spin, a spike on every Strike).
+    private var pool: [String: [SKSpriteNode]] = [:]
+    private func recycle(_ n: SKNode) {
+        guard let s = n as? SKSpriteNode, let key = s.userData?["pool"] as? String else { return }
+        s.removeAllActions(); s.removeFromParent()
+        s.setScale(s.userData?["scale"] as? CGFloat ?? 1); s.alpha = 1; s.zRotation = 0; s.colorBlendFactor = 0
+        for c in s.children where c.userData?["extra"] != nil { c.removeFromParent() }
+        if pool[key, default: []].count < 12 { pool[key, default: []].append(s) }
+    }
+
+    private func makeSymbol(_ defID: String, plain: Bool = false) -> SKSpriteNode {
+        let key = defID + (plain ? "|p" : "")
+        if var list = pool[key], let s = list.popLast() { pool[key] = list
+            s.userData = ["pool": key, "scale": s.xScale]; return s }
+        let s = buildSymbol(defID, plain: plain)
+        s.userData = ["pool": key, "scale": s.xScale]
+        return s
+    }
+
+    private func buildSymbol(_ defID: String, plain: Bool) -> SKSpriteNode {
         let def = Catalog.symbol(defID)
         let s = SKSpriteNode(texture: Art.first([def.art, "sym_wild"]))
         Art.fit(s, side: symbolSide)
+        if plain { return s }   // blurred-by-speed fillers need no glow
         // Rarity reads at a glance: uncommon and better symbols sit in a softly glowing frame of their colour,
         // rare and legendary ones breathe. Commons stay plain so the good stuff pops.
         // Every symbol sits on a soft wash of its element's colour, so the reel reads as fire / ice / poison /
@@ -185,14 +210,15 @@ final class ReelView: SKNode {
     }
 
     /// Put the column's strip back to exactly `ids` (top to bottom), extra items at given row indices.
-    private func fill(_ c: Int, _ items: [(Int, String)]) {
+    private func fill(_ c: Int, _ items: [(Int, String)], plainFrom: Int = .max) {
         let strip = strips[c]
         strip.removeAllActions()
+        for n in strip.children { recycle(n) }
         strip.removeAllChildren()
         strip.position = .zero
         var visible = Array(repeating: SKSpriteNode(), count: rows)
         for it in items {
-            let s = makeSymbol(it.1)
+            let s = makeSymbol(it.1, plain: it.0 >= rows && it.0 < plainFrom)
             s.position = CGPoint(x: colX(c), y: rowY(it.0))
             strip.addChild(s)
             if (0..<rows).contains(it.0) { visible[it.0] = s }
@@ -222,8 +248,8 @@ final class ReelView: SKNode {
             var items: [(Int, String)] = (0..<rows).map { ($0, reel.at(Cell(c, $0)).defID) }
             for j in rows..<k { items.append((j, fillers.randomElement() ?? "sword")) }
             for (j, id) in old.enumerated() { items.append((k + j, id)) }
-            fill(c, items)
-            for r in 0..<rows { cells[c][r].userData = ["id": reel.at(Cell(c, r)).defID] }
+            fill(c, items, plainFrom: k)
+            for r in 0..<rows { cells[c][r].userData?["id"] = reel.at(Cell(c, r)).defID }
             let strip = strips[c]
             let dist = CGFloat(k) * ch
             strip.position = CGPoint(x: 0, y: dist)
@@ -258,7 +284,7 @@ final class ReelView: SKNode {
             strip.run(.sequence([fall, back, .run { [weak self] in
                 guard let self else { return }
                 self.fill(c, (0..<self.rows).map { ($0, reel.at(Cell(c, $0)).defID) })
-                for r in 0..<self.rows { self.cells[c][r].userData = ["id": reel.at(Cell(c, r)).defID] }
+                for r in 0..<self.rows { self.cells[c][r].userData?["id"] = reel.at(Cell(c, r)).defID }
                 self.cells[c].forEach { $0.run(.sequence([.scale(to: 1.12, duration: 0.06), .scale(to: 1, duration: 0.1)])) }
                 Haptics.tick(); Sound.shared.play(Sfx.stoneStop(), volume: 0.55, pitch: Sound.step(i))
                 finished += 1
@@ -272,7 +298,7 @@ final class ReelView: SKNode {
         var items: [(Int, String)] = (0..<rows).map { ($0, reel.at(Cell(c, $0)).defID) }
         if up { items.append((rows, previous[rows - 1])) } else { items.append((-1, previous[0])) }
         fill(c, items)
-        for r in 0..<rows { cells[c][r].userData = ["id": reel.at(Cell(c, r)).defID] }
+        for r in 0..<rows { cells[c][r].userData?["id"] = reel.at(Cell(c, r)).defID }
         let strip = strips[c]
         strip.position = CGPoint(x: 0, y: up ? ch : -ch)
         let move = SKAction.moveTo(y: up ? -ch * 0.08 : ch * 0.08, duration: 0.2)
@@ -280,7 +306,7 @@ final class ReelView: SKNode {
         strip.run(.sequence([move, .moveTo(y: 0, duration: 0.1), .run { [weak self] in
             guard let self else { return }
             self.fill(c, (0..<self.rows).map { ($0, reel.at(Cell(c, $0)).defID) })
-            for r in 0..<self.rows { self.cells[c][r].userData = ["id": reel.at(Cell(c, r)).defID] }
+            for r in 0..<self.rows { self.cells[c][r].userData?["id"] = reel.at(Cell(c, r)).defID }
             done()
         }]))
     }
@@ -288,7 +314,7 @@ final class ReelView: SKNode {
     func currentIDs(_ c: Int) -> [String] { (0..<rows).map { (cells[c][safe: $0]?.userData?["id"] as? String) ?? "sword" } }
 
     func remember(_ reel: Reel) {
-        for c in 0..<cols { for r in 0..<rows { cells[c][safe: r]?.userData = ["id": reel.at(Cell(c, r)).defID] } }
+        for c in 0..<cols { for r in 0..<rows { cells[c][safe: r]?.userData?["id"] = reel.at(Cell(c, r)).defID } }
     }
 
     func setHeld(_ held: Set<Int>, animated: Bool) {

@@ -32,9 +32,14 @@ enum Theme {
         }
     }()
 
+    private static var resolvedCache: [String: String] = [:]
     static func resolved(_ font: String) -> String {
-        if let s = scriptFont, UIFont(name: s, size: 12) != nil { return s }
-        return UIFont(name: font, size: 12) != nil ? font : "AvenirNext-Heavy"
+        if let r = resolvedCache[font] { return r }
+        let r: String
+        if let s = scriptFont, UIFont(name: s, size: 12) != nil { r = s }
+        else { r = UIFont(name: font, size: 12) != nil ? font : "AvenirNext-Heavy" }
+        resolvedCache[font] = r
+        return r
     }
 
     /// Text with a dark outline so it reads on any background (never "…": callers fit by scaling).
@@ -55,7 +60,7 @@ enum Theme {
         l.fontName = name
         l.fontSize = size
         l.fontColor = color
-        if let o = l as? OutlinedLabel { o.outline(width: min(stroke * 0.5, size * 0.12), color: strokeColor) }
+        if let o = l as? OutlinedLabel { o.outline(width: min(stroke * 0.5, size * 0.09), color: strokeColor) }
     }
 
     /// Splits text into lines no wider than `width`, measured with the real font.
@@ -206,39 +211,117 @@ enum Theme {
     }
 }
 
-/// SKLabelNode with a dark outline made of 8 offset copies behind it.
-/// (Attributed text with a stroke renders clipped on iOS 18+, so plain labels are stacked instead.)
+/// Outlined text drawn ONCE into cached textures (outline + white fill tinted by fontColor) and shown as two
+/// sprites. The old version stacked 9 SKLabelNodes and re-rasterised all of them on every property change, which
+/// cost hundreds of CoreText passes per hit and made the phone lag and heat up (Igor's playtest, Dec 19).
+/// The label itself never draws glyphs (super.text stays nil); `frame` reports the text box like SKLabelNode did.
 final class OutlinedLabel: SKLabelNode {
-    private var copies: [SKLabelNode] = []
+    private var _text: String?
     private var outlineWidth: CGFloat = 0
     private var outlineColor: UIColor = Theme.ink
+    private let strokeSprite = SKSpriteNode()
+    private let fillSprite = SKSpriteNode()
+    private var dirty = false
+    private var scheduled = false
+    private var box = CGRect.zero        // text box relative to the node origin, unscaled
 
-    override var text: String? { didSet { sync() } }
-    override var fontName: String? { didSet { sync() } }
-    override var fontSize: CGFloat { didSet { sync() } }
-    override var horizontalAlignmentMode: SKLabelHorizontalAlignmentMode { didSet { sync() } }
-    override var verticalAlignmentMode: SKLabelVerticalAlignmentMode { didSet { sync() } }
-    override var numberOfLines: Int { didSet { sync() } }
-    override var preferredMaxLayoutWidth: CGFloat { didSet { sync() } }
+    private static let cache: NSCache<NSString, Pair> = { let c = NSCache<NSString, Pair>(); c.countLimit = 600; return c }()
+    final class Pair { let fill: SKTexture; let stroke: SKTexture?; let size: CGSize; let pad: CGFloat; let ascent: CGFloat
+        init(_ f: SKTexture, _ s: SKTexture?, _ z: CGSize, _ p: CGFloat, _ a: CGFloat) { fill = f; stroke = s; size = z; pad = p; ascent = a } }
+
+    override init() {
+        super.init()
+        strokeSprite.zPosition = -0.1
+        fillSprite.colorBlendFactor = 1
+        addChild(strokeSprite); addChild(fillSprite)
+    }
+    required init?(coder: NSCoder) { fatalError() }
+
+    override var text: String? { get { _text } set { if newValue != _text { _text = newValue; invalidate() } } }
+    override var fontName: String? { didSet { if fontName != oldValue { invalidate() } } }
+    override var fontSize: CGFloat { didSet { if fontSize != oldValue { invalidate() } } }
+    override var fontColor: UIColor? { didSet { fillSprite.color = fontColor ?? .white } }
+    override var horizontalAlignmentMode: SKLabelHorizontalAlignmentMode { didSet { invalidate() } }
+    override var verticalAlignmentMode: SKLabelVerticalAlignmentMode { didSet { invalidate() } }
+    override var numberOfLines: Int { didSet { if numberOfLines != oldValue { invalidate() } } }
+    override var preferredMaxLayoutWidth: CGFloat { didSet { if preferredMaxLayoutWidth != oldValue { invalidate() } } }
 
     func outline(width: CGFloat, color: UIColor) {
-        outlineWidth = width; outlineColor = color
-        if copies.isEmpty {
-            for _ in 0..<8 { let c = SKLabelNode(); c.zPosition = -0.1; copies.append(c); addChild(c) }
-        }
-        sync()
+        let w = width
+        if w != outlineWidth || color != outlineColor { outlineWidth = w; outlineColor = color; invalidate() }
     }
 
-    private func sync() {
-        for (i, c) in copies.enumerated() {
-            let a = CGFloat(i) * .pi / 4
-            c.text = text; c.fontName = fontName; c.fontSize = fontSize; c.fontColor = outlineColor
-            c.horizontalAlignmentMode = horizontalAlignmentMode
-            c.verticalAlignmentMode = verticalAlignmentMode
-            c.numberOfLines = numberOfLines; c.preferredMaxLayoutWidth = preferredMaxLayoutWidth
-            c.lineBreakMode = .byWordWrapping
-            c.position = CGPoint(x: cos(a) * outlineWidth, y: sin(a) * outlineWidth)
-            c.isHidden = outlineWidth <= 0
+    override var frame: CGRect {
+        flush()
+        return CGRect(x: position.x + box.minX * xScale, y: position.y + box.minY * yScale,
+                      width: box.width * abs(xScale), height: box.height * abs(yScale))
+    }
+
+    private func invalidate() {
+        dirty = true
+        guard !scheduled else { return }
+        scheduled = true
+        DispatchQueue.main.async { [weak self] in self?.scheduled = false; self?.flush() }
+    }
+
+    private func flush() {
+        guard dirty else { return }
+        dirty = false
+        guard let t = _text, !t.isEmpty, let name = fontName,
+              let font = UIFont(name: name, size: fontSize) ?? UIFont(name: "AvenirNext-Heavy", size: fontSize) else {
+            strokeSprite.texture = nil; fillSprite.texture = nil; strokeSprite.size = .zero; fillSprite.size = .zero; box = .zero; return
         }
+        let wrapW: CGFloat = (numberOfLines == 0 && preferredMaxLayoutWidth > 0) ? preferredMaxLayoutWidth : 0
+        let align = horizontalAlignmentMode
+        let key = "\(t)|\(name)|\(fontSize)|\(outlineWidth)|\(outlineColor.hashValue)|\(wrapW)|\(align.rawValue)" as NSString
+        let p: Pair
+        if let c = Self.cache.object(forKey: key) { p = c } else { p = Self.render(t, font, wrapW, align, outlineWidth, outlineColor); Self.cache.setObject(p, forKey: key) }
+        fillSprite.texture = p.fill; fillSprite.size = p.size
+        strokeSprite.texture = p.stroke; strokeSprite.size = p.stroke == nil ? .zero : p.size
+        strokeSprite.isHidden = p.stroke == nil
+        fillSprite.color = fontColor ?? .white
+        let tw = p.size.width - 2 * p.pad, th = p.size.height - 2 * p.pad
+        let bx: CGFloat
+        switch horizontalAlignmentMode { case .left: bx = 0; case .right: bx = -tw; default: bx = -tw / 2 }
+        let by: CGFloat
+        switch verticalAlignmentMode {
+        case .top: by = -th
+        case .bottom: by = 0
+        case .baseline: by = -(th - p.ascent)    // first line's baseline at y = 0
+        default: by = -th / 2
+        }
+        box = CGRect(x: bx, y: by, width: tw, height: th)
+        let c = CGPoint(x: bx + tw / 2, y: by + th / 2)
+        fillSprite.position = c; strokeSprite.position = c
+    }
+
+    private static func render(_ t: String, _ font: UIFont, _ wrapW: CGFloat, _ align: SKLabelHorizontalAlignmentMode,
+                               _ ow: CGFloat, _ oc: UIColor) -> Pair {
+        let para = NSMutableParagraphStyle()
+        para.alignment = align == .left ? .left : (align == .right ? .right : .center)
+        para.lineBreakMode = .byWordWrapping
+        let attrs: [NSAttributedString.Key: Any] = [.font: font, .paragraphStyle: para, .foregroundColor: UIColor.white]
+        let ns = t as NSString
+        let maxW = wrapW > 0 ? wrapW : 10_000
+        var r = ns.boundingRect(with: CGSize(width: maxW, height: 10_000), options: [.usesLineFragmentOrigin, .usesFontLeading],
+                                attributes: attrs, context: nil)
+        r.size = CGSize(width: ceil(r.width), height: ceil(r.height))
+        let pad = ceil(ow) + 2
+        let size = CGSize(width: r.width + 2 * pad, height: r.height + 2 * pad)
+        let fmt = UIGraphicsImageRendererFormat.default()
+        let textRect = CGRect(x: pad, y: pad, width: r.width, height: r.height)
+        let fill = UIGraphicsImageRenderer(size: size, format: fmt).image { _ in ns.draw(with: textRect, options: [.usesLineFragmentOrigin, .usesFontLeading], attributes: attrs, context: nil) }
+        var stroke: SKTexture? = nil
+        if ow > 0 {
+            var sa = attrs; sa[.foregroundColor] = oc
+            let img = UIGraphicsImageRenderer(size: size, format: fmt).image { _ in
+                for i in 0..<12 {
+                    let a = CGFloat(i) * .pi / 6
+                    ns.draw(with: textRect.offsetBy(dx: cos(a) * ow, dy: sin(a) * ow), options: [.usesLineFragmentOrigin, .usesFontLeading], attributes: sa, context: nil)
+                }
+            }
+            stroke = SKTexture(image: img)
+        }
+        return Pair(SKTexture(image: fill), stroke, size, pad, ceil(font.ascender))
     }
 }
