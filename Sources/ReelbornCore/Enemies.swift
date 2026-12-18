@@ -124,8 +124,8 @@ public enum Bestiary {
 
     public static let byID: [String: EnemyDef] = Dictionary(uniqueKeysWithValues: enemies.map { ($0.id, $0) })
     public static func enemy(_ id: String) -> EnemyDef {
-        guard let e = byID[id] else { preconditionFailure("unknown enemy \(id)") }
-        return e
+        // Never crashes: an unknown id (old save after a rename) resolves to the first act-1 enemy.
+        byID[id] ?? enemies[0]
     }
 
     /// Fixed encounter lists per act (easy ones on floors 1–3).

@@ -71,6 +71,8 @@ public struct RunSummary: Codable, Equatable {
 }
 
 public struct Profile: Codable, Equatable {
+    /// Save format version (see `SaveSchema`). Decoding fills missing fields with defaults (SaveCompat.swift).
+    public var schemaVersion = SaveSchema.current
     public var stardust = 0
     public var talents: Set<String> = []
     public var unlockedHeroes: Set<HeroID> = [.knight]

@@ -51,7 +51,8 @@ public enum Catalog {
         add(.init("sun", tags: [.holy, .celestial], rarity: .uncommon, base: Effect(heal: 2),
                   rules: [.perOnReel(.tag(.celestial), Effect(block: 1, heal: 1))]))
         add(.init("moon", tags: [.celestial], rarity: .uncommon, base: Effect(fate: 3),
-                  rules: [.setOnReel(["sun", "star"], Effect(aoe: 6, fate: 10))]))
+                  // Set bonus needs 2 of moon/sun/star (moon + either); all three pay both halves.
+                  rules: [.setOnReel(["sun"], Effect(aoe: 4, fate: 6)), .setOnReel(["star"], Effect(aoe: 4, fate: 6))]))
         add(.init("star", tags: [.celestial, .luck], rarity: .uncommon, base: Effect(fate: 4),
                   rules: [.perOnReel(.tag(.celestial), Effect(fate: 2))]))
         add(.init("potion", tags: [.potion], rarity: .common, base: Effect(heal: 3),
@@ -62,12 +63,13 @@ public enum Catalog {
                   rules: [.multiplyNeighbors(.any, 1.5)]))
         add(.init("horseshoe", tags: [.luck], rarity: .common, base: Effect(gold: 1, fate: 1),
                   rules: [.perNeighbor(.tag(.luck), Effect(gold: 2))]))
-        add(.init("gold_nugget", tags: [.gold], rarity: .common, base: Effect(gold: 2)))
-        add(.init("ruby", tags: [.gem], rarity: .uncommon, base: Effect(gold: 2),
+        // Gold and gems also feed the Fate meter, so they help in battle and are not dead draws.
+        add(.init("gold_nugget", tags: [.gold], rarity: .common, base: Effect(gold: 2, fate: 1)))
+        add(.init("ruby", tags: [.gem], rarity: .uncommon, base: Effect(gold: 2, fate: 1),
                   rules: [.buffNeighbors(.tag(.fire), Effect(damage: 2)), .setOnReel(["ruby", "emerald", "sapphire"], Effect(gold: 10, fate: 5))]))
-        add(.init("emerald", tags: [.gem], rarity: .uncommon, base: Effect(gold: 2),
+        add(.init("emerald", tags: [.gem], rarity: .uncommon, base: Effect(gold: 2, fate: 1),
                   rules: [.buffNeighbors(.tag(.poison), Effect(poison: 2))]))
-        add(.init("sapphire", tags: [.gem], rarity: .uncommon, base: Effect(gold: 2),
+        add(.init("sapphire", tags: [.gem], rarity: .uncommon, base: Effect(gold: 2, fate: 1),
                   rules: [.buffNeighbors(.tag(.ice), Effect(weaken: 2))]))
         add(.init("crown", tags: [.gold, .holy], rarity: .rare, base: Effect(gold: 3),
                   rules: [.perOnReel(.tag(.gem), Effect(damage: 2, gold: 2))]))
@@ -138,9 +140,15 @@ public enum Catalog {
 
     public static let byID: [String: SymbolDef] = Dictionary(uniqueKeysWithValues: symbols.map { ($0.id, $0) })
 
+    /// Stand-in for an id that no longer exists (old save after a rename). Harmless and always present.
+    public static let fallbackSymbolID = "potion"
+
+    public static func isKnown(_ id: String) -> Bool { byID[id] != nil }
+
+    /// Never crashes: an unknown id (only possible from an old save) resolves to the fallback symbol.
     public static func symbol(_ id: String) -> SymbolDef {
-        guard let d = byID[id] else { preconditionFailure("unknown symbol \(id)") }
-        return d
+        if let d = byID[id] { return d }
+        return byID[fallbackSymbolID] ?? symbols[0]
     }
 
     /// Symbols that can show up in rewards and shops for this hero.

@@ -107,6 +107,8 @@ public struct Battle: Codable, Equatable {
     var nextInstanceID: Int
 
     public static let fateMax = 100
+    /// The Hermit's bonus applies while the permanent bag has at most this many symbols.
+    public static let hermitMaxBag = 10
 
     public init(hero: HeroID, bag: [SymbolInstance], encounter: Encounter, hp: Int, maxHP: Int, fate: Int,
                 cols: Int, rows: Int, arcana: Set<ArcanaID>, allies: [AllyInstance], omen: OmenModifiers, rng: SeededRNG) {
@@ -128,12 +130,12 @@ public struct Battle: Codable, Equatable {
 
     public func modifiers() -> ResolveModifiers {
         var m = ResolveModifiers()
-        if arcana.contains(.magician) { m.lineBonus += 1 }
+        if arcana.contains(.magician) { m.minLine = 2 }
         if arcana.contains(.empress) { m.tagMultiplier[.nature] = 1.5; m.tagMultiplier[.potion] = 1.5 }
         if arcana.contains(.emperor) { m.tagMultiplier[.shield] = 1.5 }
         if arcana.contains(.chariot) { m.tagMultiplier[.blade] = (m.tagMultiplier[.blade] ?? 1) * 1.3 }
         if arcana.contains(.strength) { m.tagFlat[.blade] = Effect(damage: 1); m.tagFlat[.blunt] = Effect(damage: 1) }
-        if arcana.contains(.hermit), bag.filter({ !$0.temporary }).count <= 12 { m.globalMultiplier *= 1.25 }
+        if arcana.contains(.hermit), bag.filter({ !$0.temporary }).count <= Self.hermitMaxBag { m.globalMultiplier *= 1.25 }
         if arcana.contains(.tower) { m.tagMultiplier[.explosive] = 2 }
         if arcana.contains(.star) { m.fateMultiplier = 1.5 }
         switch ultArmed {
@@ -274,8 +276,9 @@ public struct Battle: Codable, Equatable {
         }
         ultArmed = nil
         pendingHex = 0
-        if hp <= 0 { phase = .lost; return }
-        if aliveEnemies.isEmpty { phase = .won; return }
+        // A strike that kills the last enemy wins, even if self damage took the hero to 0 on the same spin.
+        if aliveEnemies.isEmpty { hp = max(1, hp); phase = .won; return }
+        if hp <= 0 { hp = 0; phase = .lost; return }
         enemyTurn()
         if hp <= 0 { hp = 0; phase = .lost; return }
         if aliveEnemies.isEmpty { phase = .won; return }

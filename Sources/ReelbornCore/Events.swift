@@ -71,5 +71,10 @@ public enum Events {
             EventChoice(id: "leave", cost: 0, outcomes: []),
         ]),
     ]
-    public static func event(_ id: String) -> EventDef { all.first { $0.id == id }! }
+    public static let byID: [String: EventDef] = Dictionary(all.map { ($0.id, $0) }, uniquingKeysWith: { a, _ in a })
+
+    /// Never crashes: an unknown id (old save after a rename) gives an event whose only choice is to leave.
+    public static func event(_ id: String) -> EventDef {
+        byID[id] ?? EventDef(id: id, choices: [EventChoice(id: "leave", cost: 0, outcomes: [])])
+    }
 }

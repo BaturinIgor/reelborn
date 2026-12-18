@@ -69,6 +69,8 @@ public struct RunStartBonus: Codable, Equatable {
 }
 
 public struct RunState: Codable, Equatable {
+    /// Save format version (see `SaveSchema`). Decoding fills missing fields with defaults (SaveCompat.swift).
+    public var schemaVersion = SaveSchema.current
     public var hero: HeroID
     public var seed: UInt64
     public var omenLevel: Int
@@ -99,6 +101,13 @@ public struct RunState: Codable, Equatable {
 
     public static let maxCols = 6
     public static let maxRows = 4
+    /// The bag never shrinks below this many symbols (shop removal, events, starting-symbol talents).
+    public static let minBagSize = 8
+    /// Each shop removal makes the next one this much more expensive.
+    public static let removePriceStep = 50
+
+    /// True when one more symbol can be removed from the bag.
+    public var canRemoveSymbol: Bool { bag.count > Self.minBagSize }
 
     public init(hero: HeroID, seed: UInt64, omen: Int = 0, bonus: RunStartBonus = RunStartBonus()) {
         let h = Heroes.hero(hero)
@@ -113,7 +122,7 @@ public struct RunState: Codable, Equatable {
         fate = bonus.fate
         bag = []; arcana = bonus.arcana; allies = bonus.ally.map { [AllyInstance(id: $0)] } ?? []
         var start = h.startingBag
-        for _ in 0..<min(bonus.removeStarting, 2) { if let k = start.indices.last { start.remove(at: k) } }
+        for _ in 0..<max(0, min(bonus.removeStarting, 2)) where start.count > Self.minBagSize { start.removeLast() }
         for s in start + bonus.extraSymbols { addSymbol(s) }
         if omen >= 5 { addSymbol("curse_chain") }
         for s in bag { stats.symbolsOwned.insert(s.defID) }
@@ -276,7 +285,7 @@ public struct RunState: Codable, Equatable {
         case let .heal(h): hp = min(maxHP, hp + h)
         case .remove:
             guard let id = instance, removeSymbol(id) else { return false }
-            removePrice += 25
+            removePrice += Self.removePriceStep
         }
         gold -= item.price
         shop[index].sold = true
@@ -330,9 +339,10 @@ public struct RunState: Codable, Equatable {
         case .addCurse: addSymbol(rng.chance(0.5) ? "curse_chain" : "curse_eye")
         case .removeRandom:
             let pool = bag.filter { !Catalog.symbol($0.defID).isCurse }
-            if bag.count > 5, let s = rng.pick(pool) { _ = removeSymbol(s.id) }
+            if canRemoveSymbol, let s = rng.pick(pool) { _ = removeSymbol(s.id) }
         case let .removeCurses(n):
-            for s in bag.filter({ Catalog.symbol($0.defID).isCurse }).prefix(n) { _ = removeSymbol(s.id); stats.cursesRemoved += 1 }
+            // removeSymbol counts each curse it removes (stats.cursesRemoved), so do not count here too.
+            for s in bag.filter({ Catalog.symbol($0.defID).isCurse }).prefix(n) { _ = removeSymbol(s.id) }
         case let .upgradeRandom(n):
             let ids = rng.shuffled(bag.filter { $0.level < 2 && !Catalog.symbol($0.defID).isCurse }.map(\.id)).prefix(n)
             for id in ids { if let k = bag.firstIndex(where: { $0.id == id }) { bag[k].level = 2 } }
@@ -369,7 +379,7 @@ public struct RunState: Codable, Equatable {
 
     @discardableResult
     public mutating func removeSymbol(_ id: Int) -> Bool {
-        guard bag.count > 5, let k = bag.firstIndex(where: { $0.id == id }) else { return false }
+        guard canRemoveSymbol, let k = bag.firstIndex(where: { $0.id == id }) else { return false }
         if Catalog.symbol(bag[k].defID).isCurse { stats.cursesRemoved += 1 }
         bag.remove(at: k)
         return true

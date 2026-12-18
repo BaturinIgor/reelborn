@@ -1,12 +1,16 @@
 import SpriteKit
+import ReelbornCore
 
 /// Illustrated story pages (Igor's 16:9 paintings): slow Ken Burns drift, the line on a scroll,
 /// tap for the next page, Skip in the corner. Used for the intro before the first run and the
-/// ending after the Weaver falls.
+/// ending after the Weaver falls, plus single-page cards: act titles, defeat, hero origins.
+/// A line whose text has a "\n" shows its first line as a gold title above the scroll.
 final class StoryScene: SKScene, SafeScene {
     var safe = UIEdgeInsets.zero
     private let pages: [(art: String, key: String)]
     private let done: () -> Void
+    /// Optional sub-rect (unit coordinates, origin bottom-left) of every page's painting.
+    private let crop: CGRect?
     private var index = -1
     private var u: CGFloat = 1
     private var area = CGRect.zero
@@ -22,8 +26,9 @@ final class StoryScene: SKScene, SafeScene {
         ("story_07_victory", "story.end1"), ("story_08_dawn", "story.end2")]
     static let introSeenKey = "story.introSeen"
 
-    init(pages: [(art: String, key: String)], done: @escaping () -> Void) {
+    init(pages: [(art: String, key: String)], crop: CGRect? = nil, done: @escaping () -> Void) {
         self.pages = pages.filter { Art.has($0.art) || ($0.art == "story_07_victory" && Art.has("story_06_weaver_rise")) }
+        self.crop = crop
         self.done = done
         super.init(size: .zero)
     }
@@ -64,7 +69,9 @@ final class StoryScene: SKScene, SafeScene {
         pageNode.addChild(p)
 
         // Painting fills the screen, drifting slowly in (alternate directions page to page).
-        let pic = SKSpriteNode(texture: Art.tex(art))
+        var tex = Art.tex(art)
+        if let c = crop, let t = tex { tex = SKTexture(rect: c, in: t) }
+        let pic = SKSpriteNode(texture: tex)
         if let t = pic.texture {
             let k = max(size.width / t.size().width, size.height / t.size().height) * 1.08
             pic.size = CGSize(width: t.size().width * k, height: t.size().height * k)
@@ -75,7 +82,12 @@ final class StoryScene: SKScene, SafeScene {
         pic.run(.group([.scale(to: 1.06, duration: 9), .moveBy(x: dir * size.width * 0.04, y: size.height * 0.01, duration: 9)]))
 
         // Line of text on Igor's scroll at the bottom.
-        let text = Loc.t(page.key)
+        var text = Loc.t(page.key)
+        var title: String?
+        if let nl = text.firstIndex(of: "\n") {
+            title = String(text[..<nl])
+            text = String(text[text.index(after: nl)...]).trimmingCharacters(in: .whitespacesAndNewlines)
+        }
         let w = min(area.width * 0.8, 620 * u)
         let para = Theme.paragraph(text, size: 17 * u, font: Theme.title, color: Theme.cream, stroke: 3, width: w * 0.8, maxLines: 3)
         let lines = CGFloat(max(1, para.children.count))
@@ -94,13 +106,22 @@ final class StoryScene: SKScene, SafeScene {
         para.position = CGPoint(x: area.midX, y: area.minY + scrollH / 2 + 6 * u + (lines - 1) * 11 * u)
         para.zPosition = 11
         p.addChild(para)
+        if let title {
+            let t = Theme.label(title, size: 30 * u, font: Theme.title, color: Theme.gold, stroke: 4)
+            t.position = CGPoint(x: area.midX, y: area.minY + scrollH + (pages.count > 1 ? 44 : 30) * u)
+            t.zPosition = 12
+            Theme.fit(t, width: area.width * 0.9)
+            t.alpha = 0
+            t.run(.sequence([.wait(forDuration: 0.3), .fadeIn(withDuration: 0.5)]))
+            p.addChild(t)
+        }
         // Words appear line by line.
         for (i, line) in para.children.enumerated() {
             line.alpha = 0
             line.run(.sequence([.wait(forDuration: 0.5 + Double(i) * 0.45), .fadeIn(withDuration: 0.4)]))
         }
         // Page dots.
-        for i in 0..<pages.count {
+        for i in 0..<pages.count where pages.count > 1 {
             let d = SKShapeNode(circleOfRadius: 3.5 * u)
             d.fillColor = i == index ? Theme.gold : UIColor(white: 1, alpha: 0.3)
             d.strokeColor = .clear
@@ -140,5 +161,39 @@ extension StoryScene {
         guard !UserDefaults.standard.bool(forKey: introSeenKey) else { return nil }
         UserDefaults.standard.set(true, forKey: introSeenKey)
         return StoryScene(pages: intro, done: next)
+    }
+
+    /// Title card shown when an act begins (act 1...3): `story.act<n>`, a title line + 1–2 sentences.
+    /// Painting: act 1 story_05_descent, act 2 bg_act2_battle, act 3 story_06_weaver_rise.
+    static func actCard(act: Int, then next: @escaping () -> Void) -> SKScene {
+        let n = min(max(act, 1), 3)
+        let art = n == 1 ? "story_05_descent"
+            : n == 2 ? (Art.has("bg_act2_battle") ? "bg_act2_battle" : "story_05_descent")
+            : "story_06_weaver_rise"
+        return StoryScene(pages: [(art, "story.act\(n)")], done: next)
+    }
+
+    /// Shown after a lost run: the Weaver re-spins the hero's thread (`story.defeat`), so the run starts over.
+    static func defeat(then next: @escaping () -> Void) -> SKScene {
+        StoryScene(pages: [(Art.has("story_01_loom") ? "story_01_loom" : "story_02_cut", "story.defeat")], done: next)
+    }
+
+    /// One-page origin story of a hero (`hero.<id>.origin`). Knight: story_04_oath; the other four use
+    /// their quadrant of story_09_hero_stories (witch top-left, rogue top-right, necromancer
+    /// bottom-left, alchemist bottom-right).
+    static func heroOrigin(hero: HeroID, then next: @escaping () -> Void) -> SKScene {
+        let key = "hero.\(hero.rawValue).origin"
+        let quad: CGRect?
+        switch hero {
+        case .knight: quad = nil
+        case .witch: quad = CGRect(x: 0, y: 0.5, width: 0.5, height: 0.5)
+        case .rogue: quad = CGRect(x: 0.5, y: 0.5, width: 0.5, height: 0.5)
+        case .necromancer: quad = CGRect(x: 0, y: 0, width: 0.5, height: 0.5)
+        case .alchemist: quad = CGRect(x: 0.5, y: 0, width: 0.5, height: 0.5)
+        }
+        guard let q = quad, Art.has("story_09_hero_stories") else {
+            return StoryScene(pages: [("story_04_oath", key)], done: next)
+        }
+        return StoryScene(pages: [("story_09_hero_stories", key)], crop: q, done: next)
     }
 }

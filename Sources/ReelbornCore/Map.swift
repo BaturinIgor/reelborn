@@ -18,7 +18,10 @@ public struct ActMap: Codable, Equatable {
     public static let floors = 13
     public static let width = 4
 
-    public func node(_ id: Int) -> MapNode { nodes.first { $0.id == id }! }
+    /// Never crashes: an id that is not on the map (damaged save) gives an empty fight node with no exits.
+    public func node(_ id: Int) -> MapNode {
+        nodes.first { $0.id == id } ?? MapNode(id: id, floor: 0, col: 0, kind: .fight, next: [])
+    }
     public func floor(_ f: Int) -> [MapNode] { nodes.filter { $0.floor == f } }
 
     public static func generate(act: Int, rng: inout SeededRNG) -> ActMap {
