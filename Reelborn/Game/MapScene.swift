@@ -7,6 +7,9 @@ final class MapScene: SKScene {
     var safe = UIEdgeInsets.zero
     private let stage = SKNode()
     private var nodeSprites: [Int: SKSpriteNode] = [:]
+    /// Node whose tooltip is open; a second tap on an open, reachable node goes there.
+    private var selected: Int?
+    private weak var tooltip: SKNode?
     private var u: CGFloat = 1
     private var busy = false
     private var pauseButton: ButtonNode?
@@ -35,7 +38,7 @@ final class MapScene: SKScene {
 
     func layout() {
         guard size.width > 10 else { return }
-        stage.removeAllChildren(); nodeSprites = [:]
+        stage.removeAllChildren(); nodeSprites = [:]; selected = nil
         pauseMenu?.removeFromParent(); pauseMenu = nil
         let l = max(safe.left, 12), r = max(safe.right, 12)
         area = CGRect(x: l, y: max(safe.bottom, 8), width: size.width - l - r,
@@ -131,7 +134,7 @@ final class MapScene: SKScene {
 
         // Nodes.
         for n in run.map.nodes {
-            let side = (n.kind == .boss ? 76 : 40) * u
+            let side = (n.kind == .boss ? 80 : 48) * u
             let s = Art.sprite(Self.art(n.kind), side: side)
             s.position = pos(n)
             s.zPosition = 5
@@ -203,9 +206,67 @@ final class MapScene: SKScene {
         if let pb = pauseButton, pb.contains(p) {
             pb.press(); Haptics.tap(); Sound.shared.play(.click); pb.action?(); return
         }
-        let hit = nodeSprites.filter { avail($0.key) && hypot($0.value.position.x - p.x, $0.value.position.y - p.y) < 34 * u }
+        if let tip = tooltip, let goBtn = tip.childNode(withName: "go") as? ButtonNode,
+           goBtn.contains(convert(p, to: tip)), let id = selected, let s = nodeSprites[id] {
+            goBtn.press(); go(to: id, s); return
+        }
+        let hit = nodeSprites.filter { hypot($0.value.position.x - p.x, $0.value.position.y - p.y) < 30 * u }
             .min { hypot($0.value.position.x - p.x, $0.value.position.y - p.y) < hypot($1.value.position.x - p.x, $1.value.position.y - p.y) }
-        guard let id = hit?.key, let s = hit?.value else { return }
+        guard let id = hit?.key, let s = hit?.value else { closeTooltip(); return }
+        if selected == id && avail(id) { go(to: id, s); return }
+        showTooltip(id, s)
+    }
+
+    private func closeTooltip() {
+        tooltip?.run(.sequence([.fadeOut(withDuration: 0.12), .removeFromParent()]))
+        tooltip = nil; selected = nil
+    }
+
+    /// What a place on the map gives, on a scroll next to it; a reachable one gets a «Go» button.
+    private func showTooltip(_ id: Int, _ s: SKSpriteNode) {
+        tooltip?.removeFromParent()
+        selected = id
+        Haptics.tap(); Sound.shared.play(.page, volume: 0.5)
+        let kind = run.map.node(id).kind
+        let canGo = avail(id)
+        let w = 250 * u
+        let ts = max(Theme.minText, 13 * u)
+        let lines = Theme.wrap(Loc.t("node.\(kind.rawValue).d"), font: Theme.number, size: ts, width: w * 0.8)
+        let h = 46 * u + CGFloat(lines.count) * ts * 1.25 + (canGo ? 44 * u : 8 * u)
+        let tip = SKNode()
+        tip.zPosition = 60
+        let bg = Art.has("tooltip_scroll") ? Art.sprite("tooltip_scroll", width: w) : SKSpriteNode(color: UIColor(white: 0, alpha: 0.75), size: .zero)
+        bg.size = CGSize(width: w, height: h)
+        tip.addChild(bg)
+        let title = Theme.label(Loc.t("node.\(kind.rawValue)"), size: 17 * u, font: Theme.title, color: Theme.ink, stroke: 0)
+        title.verticalAlignmentMode = .center
+        title.position = CGPoint(x: 0, y: h / 2 - 22 * u)
+        Theme.fit(title, width: w * 0.8)
+        tip.addChild(title)
+        let body = Theme.block(lines, size: ts, color: Theme.ink, stroke: 0, width: w * 0.8)
+        body.position = CGPoint(x: 0, y: h / 2 - 40 * u - ts * 0.5)
+        tip.addChild(body)
+        if canGo {
+            let goBtn = ButtonNode(art: "btn_primary", size: CGSize(width: 120 * u, height: 36 * u))
+            goBtn.setCaption(Loc.t("map.go"), size: 15 * u)
+            goBtn.name = "go"
+            goBtn.position = CGPoint(x: 0, y: -h / 2 + 24 * u)
+            tip.addChild(goBtn)
+        }
+        // Beside the node, kept on screen.
+        var x = s.position.x + (s.position.x > area.midX ? -1 : 1) * (w / 2 + s.size.width * 0.6)
+        x = min(max(x, area.minX + w / 2), area.maxX - w / 2)
+        var y = s.position.y
+        y = min(max(y, area.minY + h / 2 + 4 * u), area.maxY - h / 2 - 50 * u)
+        tip.position = CGPoint(x: x, y: y)
+        tip.alpha = 0; tip.setScale(0.9)
+        stage.addChild(tip)
+        tip.run(.group([.fadeIn(withDuration: 0.12), .scale(to: 1, duration: 0.12)]))
+        tooltip = tip
+    }
+
+    private func go(to id: Int, _ s: SKSpriteNode) {
+        tooltip?.removeFromParent(); tooltip = nil
         busy = true
         Haptics.tap(); Sound.shared.play(.click)
         s.removeAllActions()

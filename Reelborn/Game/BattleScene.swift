@@ -159,7 +159,7 @@ final class BattleScene: SKScene {
 
         // Layout follows the style anchor: the fight stands across the top, the machine sits
         // at the bottom centre, the strike dial on its right, ultimate and fate on its left.
-        let topH = 44 * u
+        let topH = 50 * u   // Igor: bigger HUD (HP, gold, pause)
         let b = battle
         let box = CGSize(width: area.width * 0.5, height: area.height * 0.5)
         let cw = ReelView.cellWidth(cols: b.reel.cols, rows: b.reel.rows, fitting: box)
@@ -246,7 +246,7 @@ final class BattleScene: SKScene {
         top.position = CGPoint(x: size.width / 2, y: barY + topH * 0.04)
         top.zPosition = -1
         hud.addChild(top)
-        buildPauseButton(y: barY - topH / 2 - 26 * u)
+        buildPauseButton(y: barY - topH / 2 - 30 * u)
         heroBar = BarNode(width: min(topH * 0.98 * 1851 / 418, area.width * 0.27), tint: nil, style: .hero)
         heroBar.position = CGPoint(x: area.minX + heroBar.calculateAccumulatedFrame().width / 2 + 2 * u, y: barY)
         hud.addChild(heroBar)
@@ -267,7 +267,7 @@ final class BattleScene: SKScene {
             goldIcon = Art.sprite("vfx_coin", side: gh * 0.62)
             goldIcon.alpha = 0.01   // the plaque already shows the coin; this one only pulses
             goldIcon.position = CGPoint(x: goldPlaque.frame.minX + goldPlaque.size.width * 0.12, y: barY)
-            goldText = Theme.label("0", size: gh * 0.42, color: Theme.gold, stroke: 3.5)
+            goldText = Theme.label("0", size: gh * 0.5, color: Theme.gold, stroke: 3.5)
             goldText.position = CGPoint(x: goldPlaque.frame.minX + goldPlaque.size.width * 0.6, y: barY)
         } else {
             goldIcon = Art.sprite("vfx_coin", side: 26 * u)
@@ -428,7 +428,7 @@ final class BattleScene: SKScene {
         if goldPlaque.parent != nil {
             let from = countedGold ?? shownGold, to = shownGold
             countedGold = to
-            let sizeG = goldPlaque.size.height * 0.42, maxW = goldPlaque.size.width * 0.6
+            let sizeG = goldPlaque.size.height * 0.5, maxW = goldPlaque.size.width * 0.6
             func show(_ v: Int) {
                 Theme.set(goldText, "\(v)", size: sizeG, color: Theme.gold, stroke: 3.5)
                 goldText.verticalAlignmentMode = .center
@@ -622,7 +622,60 @@ final class BattleScene: SKScene {
     }
 
     /// The lesson scroll: hidden while the machine plays out (the enemy's move, a spin).
+    /// Coach spotlight for the first run: the screen dims around what the lesson is about, with a gold ring on it.
+    private var spot: SKNode?
+    private var spotKey = ""
+    private func sceneFrame(_ n: SKNode?) -> CGRect? {
+        guard let n, let p = n.parent else { return nil }
+        let f = n.calculateAccumulatedFrame()
+        let a = convert(CGPoint(x: f.minX, y: f.minY), from: p), c = convert(CGPoint(x: f.maxX, y: f.maxY), from: p)
+        return CGRect(x: min(a.x, c.x), y: min(a.y, c.y), width: abs(c.x - a.x), height: abs(c.y - a.y))
+    }
+    private func lessonTarget(_ l: Lesson) -> CGRect? {
+        switch l {
+        case .strike: return sceneFrame(strikeButton)
+        case .fate: return sceneFrame(ultButton)
+        case .intent:
+            guard let e = battle.enemies.first(where: { $0.isAlive && $0.intent.kind != .attack && $0.intent.kind != .attackBlock }),
+                  let v = enemyViews[e.id], let f = sceneFrame(v) else { return nil }
+            return CGRect(x: f.minX, y: f.maxY - f.height * 0.35, width: f.width, height: f.height * 0.4)
+        case .lines, .hold, .nudge:
+            let w = reel.window
+            let a = convert(CGPoint(x: w.minX, y: w.minY), from: reel), c = convert(CGPoint(x: w.maxX, y: w.maxY), from: reel)
+            return CGRect(x: a.x, y: a.y, width: c.x - a.x, height: c.y - a.y)
+        }
+    }
+    private func setSpotlight(_ l: Lesson?) {
+        let key = l.map { $0.rawValue } ?? ""
+        guard key != spotKey else { return }
+        spotKey = key
+        spot?.run(.sequence([.fadeOut(withDuration: 0.2), .removeFromParent()])); spot = nil
+        guard let l, Director.shared.shot == nil, let r0 = lessonTarget(l) else { return }
+        let r = r0.insetBy(dx: -10 * u, dy: -10 * u)
+        let n = SKNode(); n.zPosition = 42
+        let c = UIColor(white: 0, alpha: 0.5)
+        let W = size.width, H = size.height
+        for rect in [CGRect(x: 0, y: r.maxY, width: W, height: H - r.maxY), CGRect(x: 0, y: 0, width: W, height: r.minY),
+                     CGRect(x: 0, y: r.minY, width: r.minX, height: r.height), CGRect(x: r.maxX, y: r.minY, width: W - r.maxX, height: r.height)]
+        where rect.width > 0 && rect.height > 0 {
+            let d = SKSpriteNode(color: c, size: rect.size)
+            d.position = CGPoint(x: rect.midX, y: rect.midY)
+            n.addChild(d)
+        }
+        let ring = Art.sprite(Art.has("tile_highlight") ? "tile_highlight" : "vfx_rays", side: 10)
+        ring.size = CGSize(width: r.width + 14 * u, height: r.height + 14 * u)
+        ring.position = CGPoint(x: r.midX, y: r.midY)
+        ring.blendMode = .add; ring.color = Theme.gold; ring.colorBlendFactor = 0.7; ring.alpha = 0.5
+        ring.run(.repeatForever(.sequence([.fadeAlpha(to: 1, duration: 0.5), .fadeAlpha(to: 0.4, duration: 0.5)])))
+        n.addChild(ring)
+        n.alpha = 0
+        hud.addChild(n)
+        n.run(.fadeIn(withDuration: 0.25))
+        spot = n
+    }
+
     private func showLesson(_ l: Lesson?) {
+        setSpotlight(entrance ? nil : l)
         // Nothing over the boss's name banner and line: lessons wait until the entrance is over.
         guard let l, !entrance else { hintBox.isHidden = true; return }
         hintBox.isHidden = false
@@ -1464,12 +1517,12 @@ final class BattleScene: SKScene {
     // MARK: Pause
 
     private func buildPauseButton(y: CGFloat) {
-        let side = 40 * u
+        let side = 48 * u
         let b = ButtonNode(art: Art.has("btn_round") ? "btn_round" : "btn_secondary", size: CGSize(width: side, height: side))
         let bars = SKNode()
         for dx in [-5.0, 5.0] {
-            let r = SKSpriteNode(color: Theme.cream, size: CGSize(width: 4 * u, height: 15 * u))
-            r.position = CGPoint(x: CGFloat(dx) * u, y: 0); bars.addChild(r)
+            let r = SKSpriteNode(color: Theme.cream, size: CGSize(width: 5 * u, height: 18 * u))
+            r.position = CGPoint(x: CGFloat(dx) * 1.2 * u, y: 0); bars.addChild(r)
         }
         bars.zPosition = 1
         b.addChild(bars)

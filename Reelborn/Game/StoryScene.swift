@@ -18,6 +18,10 @@ final class StoryScene: SKScene, SafeScene {
     private let hud = SKNode()
     private var busy = false
     private var finished = false
+    /// First tap shows the whole page at once, the next one turns it.
+    private var revealed = true
+    private weak var current: SKNode?
+    private weak var tapHint: SKNode?
 
     static let intro: [(art: String, key: String)] = [
         ("story_01_loom", "story.1"), ("story_02_cut", "story.2"), ("story_03_machine", "story.3"),
@@ -48,9 +52,9 @@ final class StoryScene: SKScene, SafeScene {
                       height: size.height - max(safe.bottom, 8) - max(safe.top, 8))
         u = min(area.height / 390, area.width / 760)
         hud.removeAllChildren()
-        let skip = ButtonNode(art: "btn_secondary", size: CGSize(width: 110 * u, height: 34 * u))
-        skip.setCaption(Loc.t("story.skip"), size: 14 * u)
-        skip.position = CGPoint(x: area.maxX - 60 * u, y: area.maxY - 22 * u)
+        let skip = ButtonNode(art: "btn_secondary", size: CGSize(width: 150 * u, height: 40 * u))
+        skip.setCaption(Loc.t(pages.count > 1 ? "story.skipall" : "story.skip"), size: 14 * u)
+        skip.position = CGPoint(x: area.maxX - 78 * u, y: area.maxY - 24 * u)
         skip.zPosition = 50
         skip.action = { [weak self] in self?.finish() }
         hud.addChild(skip)
@@ -61,12 +65,14 @@ final class StoryScene: SKScene, SafeScene {
         index += 1
         guard index < pages.count else { finish(); return }
         busy = true
+        revealed = false
         let page = pages[index]
         let art = Art.has(page.art) ? page.art : "story_06_weaver_rise"
         let old = pageNode.children
         let p = SKNode()
         p.alpha = 0
         pageNode.addChild(p)
+        current = p
 
         // Painting fills the screen, drifting slowly in (alternate directions page to page).
         var tex = Art.tex(art)
@@ -112,14 +118,27 @@ final class StoryScene: SKScene, SafeScene {
             t.zPosition = 12
             Theme.fit(t, width: area.width * 0.9)
             t.alpha = 0
+            t.name = "reveal"
             t.run(.sequence([.wait(forDuration: 0.3), .fadeIn(withDuration: 0.5)]))
             p.addChild(t)
         }
         // Words appear line by line.
         for (i, line) in para.children.enumerated() {
             line.alpha = 0
+            line.name = "reveal"
             line.run(.sequence([.wait(forDuration: 0.5 + Double(i) * 0.45), .fadeIn(withDuration: 0.4)]))
         }
+        let revealTime = 0.9 + Double(para.children.count) * 0.45
+        // «Tap to continue ▸» once the words are in, with the page number.
+        let hintText = pages.count > 1 ? "\(Loc.t("story.tap"))   \(index + 1)/\(pages.count)" : Loc.t("story.tap")
+        let hint = Theme.label(hintText, size: max(Theme.minText, 13 * u), font: Theme.title, color: Theme.gold, stroke: 3)
+        hint.horizontalAlignmentMode = .right
+        hint.position = CGPoint(x: area.maxX - 8 * u, y: area.minY + scrollH + 8 * u)
+        hint.zPosition = 13
+        hint.alpha = 0
+        p.addChild(hint)
+        tapHint = hint
+        run(.sequence([.wait(forDuration: revealTime), .run { [weak self] in self?.reveal() }]), withKey: "reveal")
         // Page dots.
         for i in 0..<pages.count where pages.count > 1 {
             let d = SKShapeNode(circleOfRadius: 3.5 * u)
@@ -130,14 +149,30 @@ final class StoryScene: SKScene, SafeScene {
             p.addChild(d)
         }
 
-        p.run(.fadeIn(withDuration: 0.6))
+        p.run(.fadeIn(withDuration: 0.6), withKey: "fade")
         for o in old { o.run(.sequence([.fadeOut(withDuration: 0.6), .removeFromParent()])) }
         Sound.shared.play(.page, volume: 0.6)
-        run(.sequence([.wait(forDuration: 0.8), .run { [weak self] in self?.busy = false }]))
-        // Screenshots / idle: turn the page by itself after a while.
+        run(.sequence([.wait(forDuration: 0.35), .run { [weak self] in self?.busy = false }]))
+        // Only the screenshot run turns pages by itself; a player reads at their own pace.
         removeAction(forKey: "auto")
-        run(.sequence([.wait(forDuration: Director.shared.shot != nil ? 2.4 : 9)
-                       , .run { [weak self] in self?.next() }]), withKey: "auto")
+        if Director.shared.shot != nil {
+            run(.sequence([.wait(forDuration: 2.4), .run { [weak self] in self?.next() }]), withKey: "auto")
+        }
+    }
+
+    /// Shows the whole page now (title and every line) and the «tap to continue» hint.
+    private func reveal() {
+        guard !revealed, let p = current else { return }
+        revealed = true
+        removeAction(forKey: "reveal")
+        p.removeAction(forKey: "fade"); p.alpha = 1
+        for n in p.children where n.name == "reveal" { n.removeAllActions(); n.alpha = 1 }
+        if let h = tapHint {
+            h.alpha = 1
+            h.run(.repeatForever(.sequence([.fadeAlpha(to: 0.45, duration: 0.7), .fadeAlpha(to: 1, duration: 0.7)])))
+        }
+        busy = true
+        run(.sequence([.wait(forDuration: 0.35), .run { [weak self] in self?.busy = false }]))
     }
 
     private func finish() {
@@ -151,7 +186,8 @@ final class StoryScene: SKScene, SafeScene {
         guard let t = touches.first else { return }
         let p = t.location(in: self)
         for case let b as ButtonNode in hud.children where b.contains(p) { b.press(); b.action?(); return }
-        if !busy { next() }
+        guard !busy else { return }
+        if revealed { next() } else { reveal() }
     }
 }
 

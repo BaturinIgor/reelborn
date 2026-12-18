@@ -95,7 +95,7 @@ for id in ["goblin", "elite_ogre", "boss_bone_oracle"] {
     var turns = 0, won = 0
     for i in 0..<runs {
         let run = RunState(hero: .knight, seed: UInt64(i + 1))
-        var b = Battle(hero: .knight, bag: run.bag, encounter: Encounter(enemies: [id], tier: .normal, act: 1, easy: false),
+        var b = Battle(hero: .knight, bag: run.bag, encounter: Encounter(enemies: [id], tier: id.hasPrefix("boss") ? .boss : (id.hasPrefix("elite") ? .elite : .normal), act: 1, easy: false),
                        hp: run.hp, maxHP: run.maxHP, fate: 0, cols: 5, rows: 3, arcana: [], allies: [], omen: OmenModifiers(), rng: SeededRNG(seed: UInt64(i + 99)))
         var rng = SeededRNG(seed: UInt64(i))
         Bot().playBattle(&b, rng: &rng)

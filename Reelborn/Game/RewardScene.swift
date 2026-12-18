@@ -155,6 +155,18 @@ final class RewardScene: SKScene {
             c.zPosition = 10
             stage.addChild(c)
             cards.append((c, id))
+            // "?" opens the full symbol card: every rule at a readable size.
+            let side = max(30 * u, cardW * 0.2)
+            let q = SKSpriteNode(texture: Art.tex("btn_round"), size: CGSize(width: side, height: side))
+            q.name = "info"
+            q.position = CGPoint(x: cardW / 2 - side * 0.35, y: c.size.height / 2 - side * 0.35)
+            q.zPosition = 8
+            let ql = Theme.label("?", size: side * 0.55, font: Theme.title, color: Theme.cream, stroke: 3)
+            ql.verticalAlignmentMode = .center
+            ql.zPosition = 1
+            q.addChild(ql)
+            q.run(.repeatForever(.sequence([.scale(to: 1.08, duration: 0.7), .scale(to: 1, duration: 0.7)])))
+            c.addChild(q)
         }
 
         let skip = ButtonNode(art: "btn_secondary", size: CGSize(width: 150 * u, height: skipH))
@@ -419,6 +431,16 @@ final class RewardScene: SKScene {
         if let skip, skip.contains(p) { skip.press(); skip.action?(); return }
         if let hit = arcanaNodes.first(where: { $0.0.calculateAccumulatedFrame().insetBy(dx: -8 * u, dy: -8 * u).contains(p) }) {
             pickArcana(hit.1); return
+        }
+        if childNode(withName: "symbolInfo") != nil { return }
+        for (c, id) in cards {
+            guard let q = c.childNode(withName: "info") else { continue }
+            let qp = convert(q.position, from: c)
+            let r = max(22 * u, q.size.width * 0.75)
+            if hypot(p.x - qp.x, p.y - qp.y) <= r {
+                SymbolInfoCard.show(id, in: self, u: u)
+                return
+            }
         }
         if let id = cards.first(where: { $0.0.contains(p) })?.1 { choose(id) }
     }

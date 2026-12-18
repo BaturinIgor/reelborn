@@ -47,9 +47,12 @@ public enum Balance {
     /// Index = act - 1. Later acts already have bigger base numbers, so their scale is lower.
     public static var enemyHP = [4.5, 3.35, 4.1]
     /// Bosses use a lower share of the act multiplier so a boss fight lasts ~10–12 turns, not 17.
-    public static var bossShare = 0.75
+    /// Index = act - 1. Act 1's boss was only 1.24x an elite (Igor: "too easy"), so it keeps the full share.
+    public static var bossShareAct = [1.0, 0.75, 0.75]
     /// Shorter boss fights hit a little harder so the boss still threatens the run.
-    public static var bossDamage = 1.03
+    public static var bossDamageAct = [1.15, 1.03, 1.03]
+    public static func bossShare(_ act: Int) -> Double { bossShareAct[max(0, min(2, act - 1))] }
+    public static func bossDamage(_ act: Int) -> Double { bossDamageAct[max(0, min(2, act - 1))] }
     public static var enemyDamage = [1.04, 0.95, 1.12]
     public static func hp(_ act: Int) -> Double { enemyHP[max(0, min(2, act - 1))] }
     public static func damage(_ act: Int) -> Double { enemyDamage[max(0, min(2, act - 1))] }
@@ -382,7 +385,7 @@ public struct Battle: Codable, Equatable {
 
     mutating func addEnemy(_ id: String) {
         let d = Bestiary.enemy(id)
-        let tierMult: Double = d.tier == .boss ? omen.bossHP * Balance.bossShare : d.tier == .elite ? omen.eliteHP : 1
+        let tierMult: Double = d.tier == .boss ? omen.bossHP * Balance.bossShare(d.act) : d.tier == .elite ? omen.eliteHP : 1
         let hp = Int((Double(rng.int(in: d.hp)) * Balance.hp(d.act) * omen.enemyHP * tierMult).rounded())
         nextEnemyID += 1
         let intent = Self.intent(d, step: 0, phase2: false)
@@ -433,7 +436,7 @@ public struct Battle: Codable, Equatable {
     mutating func damagePlayer(_ raw: Int, from enemy: Int) {
         let src = enemies.first { $0.id == enemy }?.def
         let act = src?.act ?? 1
-        let bossK = src?.tier == .boss ? Balance.bossDamage : 1
+        let bossK = src?.tier == .boss ? Balance.bossDamage(act) : 1
         let amount = max(0, Int((Double(raw) * Balance.damage(act) * omen.enemyDamage * bossK).rounded()))
         let blocked = min(block, amount)
         block -= blocked

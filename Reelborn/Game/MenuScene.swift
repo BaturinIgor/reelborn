@@ -203,16 +203,19 @@ class MenuScene: SKScene, SafeScene {
 /// Full-screen overlay: the bag as a grid of tiles; tap one to choose it.
 final class BagPicker: SKNode {
     private var tiles: [(SKSpriteNode, Int)] = []
+    private var infoTiles: [(SKSpriteNode, String, Int)] = []
     private let cancel: ButtonNode
     private let done: (Int?) -> Void
 
     private let viewOnly: Bool
+    private let u: CGFloat
 
-    /// `viewOnly`: just shows the bag (and the run's arcana); any tap or Back closes it.
+    /// `viewOnly`: shows the bag stacked by symbol (tap = symbol card) and the run's arcana; only Back closes it.
     init(bag: [SymbolInstance], filter: (SymbolInstance) -> Bool, prompt: String, size: CGSize, area: CGRect, u: CGFloat,
          viewOnly: Bool = false, arcana: [ArcanaID] = [], done: @escaping (Int?) -> Void) {
         self.done = done
         self.viewOnly = viewOnly
+        self.u = u
         cancel = ButtonNode(art: "btn_secondary", size: CGSize(width: 140 * u, height: 38 * u))
         super.init()
         let dim = SKSpriteNode(color: UIColor(white: 0, alpha: 0.78), size: size)
@@ -221,8 +224,23 @@ final class BagPicker: SKNode {
         let t = Theme.label(prompt, size: 20 * u, font: Theme.title, color: Theme.gold)
         t.position = CGPoint(x: area.midX, y: area.maxY - 22 * u)
         addChild(t)
-        let items = bag.filter { !$0.temporary }.sorted { ($0.defID, $0.id) < ($1.defID, $1.id) }
-        let gridTop = area.maxY - 48 * u, gridBottom = area.minY + (arcana.isEmpty ? 50 : 112) * u
+        var items = bag.filter { !$0.temporary }.sorted { ($0.defID, $0.id) < ($1.defID, $1.id) }
+        // View mode: identical symbols stack into one tile with ×N, a name under it; a tap opens its card.
+        var counts: [Int: Int] = [:]
+        if viewOnly {
+            var seen: [String: Int] = [:]
+            var stacked: [SymbolInstance] = []
+            for s in items {
+                let k = "\(s.defID)#\(s.level)"
+                if let first = seen[k] { counts[first, default: 1] += 1 } else { seen[k] = s.id; counts[s.id] = 1; stacked.append(s) }
+            }
+            items = stacked.sorted { (counts[$0.id] ?? 1, $1.defID) > (counts[$1.id] ?? 1, $0.defID) }
+            let hint = Theme.label(Loc.t("bag.hint"), size: max(Theme.minText, 12 * u), color: Theme.dim, stroke: 2)
+            hint.position = CGPoint(x: area.midX, y: area.maxY - 42 * u)
+            Theme.fit(hint, width: area.width * 0.9)
+            addChild(hint)
+        }
+        let gridTop = area.maxY - (viewOnly ? 58 : 48) * u, gridBottom = area.minY + (arcana.isEmpty ? 50 : 112) * u
         // The run's arcana, as small cards above Back.
         let cardH = 52 * u, cardW = cardH * 0.62
         let rowArc = CGFloat(arcana.count) * (cardW + 6 * u) - 6 * u
@@ -232,20 +250,22 @@ final class BagPicker: SKNode {
             addChild(c)
         }
         let n = max(1, items.count)
-        var side: CGFloat = 64 * u
+        var side: CGFloat = (viewOnly ? 76 : 64) * u
+        let labelH: CGFloat = viewOnly ? 16 * u : 0
+        let gapX: CGFloat = (viewOnly ? 14 : 6) * u
         var cols = 1
         while true {
-            cols = max(1, Int((area.width + 6 * u) / (side + 6 * u)))
+            cols = max(1, Int((area.width + gapX) / (side + gapX)))
             let rows = Int(ceil(Double(n) / Double(cols)))
-            if CGFloat(rows) * (side + 6 * u) <= gridTop - gridBottom || side < 30 * u { break }
+            if CGFloat(rows) * (side + labelH + 6 * u) <= gridTop - gridBottom || side < 30 * u { break }
             side -= 2 * u
         }
-        let rowW = CGFloat(min(cols, n)) * (side + 6 * u) - 6 * u
+        let rowW = CGFloat(min(cols, n)) * (side + gapX) - gapX
         for (i, s) in items.enumerated() {
             let ok = filter(s)
             let tile = SKSpriteNode(texture: Art.tex("machine_slot"), size: CGSize(width: side, height: side))
-            tile.position = CGPoint(x: area.midX - rowW / 2 + side / 2 + CGFloat(i % cols) * (side + 6 * u),
-                                    y: gridTop - side / 2 - CGFloat(i / cols) * (side + 6 * u))
+            tile.position = CGPoint(x: area.midX - rowW / 2 + side / 2 + CGFloat(i % cols) * (side + gapX),
+                                    y: gridTop - side / 2 - CGFloat(i / cols) * (side + labelH + 6 * u))
             let art = Art.sprite(Catalog.symbol(s.defID).art, side: side * 0.82)
             art.zPosition = 1
             tile.addChild(art)
@@ -254,9 +274,28 @@ final class BagPicker: SKNode {
                 star.position = CGPoint(x: side * 0.32, y: side * 0.32); star.zPosition = 2
                 tile.addChild(star)
             }
+            if viewOnly {
+                let c = counts[s.id] ?? 1
+                if c > 1 {
+                    let badge = Art.sprite("count_badge", side: side * 0.42)
+                    badge.position = CGPoint(x: -side * 0.32, y: side * 0.32); badge.zPosition = 3
+                    let bl = Theme.label("×\(c)", size: max(Theme.minText, side * 0.2), font: Theme.number, color: Theme.cream, stroke: 2)
+                    bl.verticalAlignmentMode = .center; bl.zPosition = 1
+                    badge.addChild(bl)
+                    tile.addChild(badge)
+                }
+                let d = Catalog.symbol(s.defID)
+                let nm = Theme.label(Describe.name(s.defID), size: max(Theme.minText, 12 * u), font: Theme.title,
+                                     color: Describe.rarityColor(d.rarity), stroke: 2)
+                nm.verticalAlignmentMode = .center
+                nm.position = CGPoint(x: 0, y: -side / 2 - labelH / 2 - 1 * u); nm.zPosition = 2
+                Theme.fit(nm, width: side + gapX - 2 * u)
+                tile.addChild(nm)
+                infoTiles.append((tile, s.defID, counts[s.id] ?? 1))
+            }
             tile.alpha = (ok || viewOnly) ? 1 : 0.3
             addChild(tile)
-            if ok { tiles.append((tile, s.id)) }
+            if ok && !viewOnly { tiles.append((tile, s.id)) }
         }
         Theme.set(cancel.caption, Loc.t(viewOnly ? "btn.back" : "btn.cancel"), size: 15 * u, font: Theme.title)
         cancel.caption.verticalAlignmentMode = .center
@@ -266,7 +305,15 @@ final class BagPicker: SKNode {
     required init?(coder: NSCoder) { fatalError() }
 
     func tap(_ p: CGPoint) {
-        if viewOnly || cancel.contains(p) { cancel.press(); done(nil); return }
+        if let sc = scene, sc.childNode(withName: "symbolInfo") != nil { return }
+        if cancel.contains(p) { cancel.press(); done(nil); return }
+        if viewOnly {
+            if let hit = infoTiles.first(where: { $0.0.frame.insetBy(dx: -4, dy: -10).contains(p) }), let sc = scene {
+                Haptics.tap()
+                SymbolInfoCard.show(hit.1, count: hit.2 > 1 ? hit.2 : nil, in: sc, u: u)
+            }
+            return
+        }
         if let id = tiles.first(where: { $0.0.contains(p) })?.1 { Haptics.tap(); done(id) }
     }
 
