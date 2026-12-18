@@ -2,8 +2,8 @@ import SpriteKit
 import UIKit
 
 enum Theme {
-    static let title = "YesevaOne-Regular"
-    static let number = "Nunito-Black"
+    static let title = "CormorantSC-Bold"
+    static let number = "AlegreyaSC-Black"
 
     static let gold = UIColor(red: 0.98, green: 0.82, blue: 0.45, alpha: 1)
     static let cream = UIColor(red: 1.0, green: 0.95, blue: 0.85, alpha: 1)

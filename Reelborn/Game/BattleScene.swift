@@ -64,7 +64,8 @@ final class BattleScene: SKScene {
         var names = ["machine_border", "machine_slot", "hold_lock", "spin_button_ready", "spin_button_idle", "btn_primary",
                      "btn_disabled", "hpbar_frame", "hpbar_fill", "vfx_coin", "vfx_spark", "vfx_ember", "vfx_rays",
                      "tile_highlight", "ult_meter_frame", "ult_meter_fill", "banner_victory", "banner_defeat"]
-        for v in ["vfx_slash", "vfx_fire_explosion", "vfx_lightning", "vfx_heal", "vfx_enemy_death", "vfx_ult_knight"] {
+        for v in ["vfx_slash", "vfx_fire_explosion", "vfx_lightning", "vfx_heal", "vfx_enemy_death", "vfx_ult_knight", "vfx_shield", "vfx_combo_line",
+                  "vfx_mega_combo", "vfx_hit_spark", "vfx_bomb_explosion", "vfx_curse", "vfx_luck", "vfx_evolve"] {
             for i in 1...5 { names.append("\(v)_\(i)") }
         }
         names += battle.bag.map { Catalog.symbol($0.defID).art }
@@ -472,7 +473,8 @@ final class BattleScene: SKScene {
         for (cell, e) in r.perCell where e.damage + e.aoe > 0 {
             let tags = Catalog.symbol(reel.at(cell).defID).tags
             let v = e.damage + e.aoe
-            if tags.contains(.fire) || tags.contains(.explosive) { score["vfx_fire_explosion", default: 0] += v }
+            if tags.contains(.explosive) { score["vfx_bomb_explosion", default: 0] += v }
+            else if tags.contains(.fire) { score["vfx_fire_explosion", default: 0] += v }
             else if tags.contains(.lightning) { score["vfx_lightning", default: 0] += v }
             else { score["vfx_slash", default: 0] += v }
         }
@@ -497,6 +499,12 @@ final class BattleScene: SKScene {
                     }]))
                 }
                 let mid = combo.cells.map { self.reel.center($0) }.reduce(CGPoint.zero, +) / CGFloat(combo.cells.count)
+                if let a = combo.cells.first, let b = combo.cells.last, combo.cells.count > 1 {
+                    let pa = self.reel.center(a), pb = self.reel.center(b)
+                    let d = hypot(pb.x - pa.x, pb.y - pa.y)
+                    FX.flipbook("vfx_combo_line", in: self.reel, at: mid, width: d + self.reel.cw * 1.2, z: 46, frameTime: 0.06,
+                                rotation: atan2(pb.y - pa.y, pb.x - pa.x))
+                }
                 let mult = combo.multiplier.truncatingRemainder(dividingBy: 1) == 0 ? "\(Int(combo.multiplier))" : String(format: "%.1f", combo.multiplier)
                 FX.number("x\(mult)", in: self.reel, at: mid, size: (30 + CGFloat(combo.cells.count) * 5) * self.u, color: Theme.gold, z: 50, rise: 30)
                 FX.shake(self.stage, strength: (2 + CGFloat(i) * 1.5) * self.u, duration: 0.2)
@@ -509,6 +517,7 @@ final class BattleScene: SKScene {
                 guard let self else { return }
                 let p = CGPoint(x: self.reel.position.x, y: self.reel.position.y)
                 if mega {
+                    FX.flipbook("vfx_mega_combo", in: self.stage, at: p, width: self.reel.frameSize.width * 1.1, z: 62, frameTime: 0.07)
                     FX.bloom("vfx_rays", in: self.stage, at: p, side: self.reel.frameSize.width * 1.5, z: 9, duration: 1.0, spin: 0.8)
                     FX.burst(in: self.stage, at: p, count: 26, radius: self.reel.frameSize.width * 0.6, size: 30 * self.u, z: 60)
                 }
@@ -577,7 +586,7 @@ final class BattleScene: SKScene {
                         self.shownBlock += block; self.hero.guardUp()
                         Sound.shared.play(.card, volume: 0.7)
                         FX.number("+\(block)", in: self.stage, at: self.heroHead, size: 24 * self.u, color: Theme.block)
-                        FX.bloom("status_block", in: self.stage, at: self.heroChest, side: self.hero.height * 0.8, z: 26, duration: 0.5, peak: 0.6)
+                        FX.flipbook("vfx_shield", in: self.stage, at: self.heroChest, width: self.hero.height * 1.5, z: 26, frameTime: 0.07)
                     }
                     if heal > 0 {
                         self.shownHP += heal
@@ -599,7 +608,10 @@ final class BattleScene: SKScene {
                             Haptics.tick(); Sound.shared.play(.coin, volume: 0.6)
                         }
                     }
-                    if fate > 0 { self.shownFate = min(Battle.fateMax, self.shownFate + fate) }
+                    if fate > 0 {
+                        self.shownFate = min(Battle.fateMax, self.shownFate + fate)
+                        FX.flipbook("vfx_luck", in: self.hud, at: self.fateFrame.position, width: self.fateFrame.size.height * 0.9, z: 30, frameTime: 0.06)
+                    }
                     self.refreshHUD(animated: true)
                 })
                 steps.append(.wait(forDuration: block + heal + gold > 0 ? 0.3 : 0.05))
@@ -612,6 +624,7 @@ final class BattleScene: SKScene {
                         let p = v.hitPoint
                         if aoe { FX.flipbook("vfx_fire_explosion", in: self.stage, at: p, width: v.height * 1.7, z: 60) }
                         else { FX.flipbook(vfx, in: self.stage, at: p, width: v.height * (vfx == "vfx_lightning" ? 1.9 : 1.6), z: 60) }
+                        FX.flipbook("vfx_hit_spark", in: self.stage, at: p + CGPoint(x: -v.height * 0.12, y: 0), width: v.height * 0.9, z: 61, frameTime: 0.045)
                         v.takeHit(amount)
                         let size = min(64, 22 + CGFloat(amount) * 0.9) * self.u
                         FX.number("\(amount)", in: self.stage, at: v.headPoint, size: size, color: Theme.damage, z: 85)
@@ -712,7 +725,7 @@ final class BattleScene: SKScene {
             case .enemyBlock(let id, let amount):
                 steps.append(.run { [weak self] in
                     guard let self, let v = self.enemyViews[id] else { return }
-                    FX.bloom("status_block", in: self.stage, at: v.hitPoint, side: v.height * 0.7, z: 40, duration: 0.5, peak: 0.7)
+                    FX.flipbook("vfx_shield", in: self.stage, at: v.hitPoint, width: v.height * 1.3, z: 40, frameTime: 0.07)
                     FX.number("+\(amount)", in: self.stage, at: v.headPoint, size: 20 * self.u, color: Theme.block)
                 })
                 steps.append(.wait(forDuration: 0.35))
@@ -734,12 +747,14 @@ final class BattleScene: SKScene {
             case .cursesAdded(let n):
                 steps.append(.run { [weak self] in
                     guard let self else { return }
+                    FX.flipbook("vfx_curse", in: self.stage, at: self.heroChest, width: self.hero.height * 1.4, z: 27)
                     FX.shout(Loc.t("curses", n), in: self.hud, at: self.reel.position, size: 28 * self.u, color: Theme.fate, hold: 0.4, maxWidth: self.reel.frameSize.width)
                 })
                 steps.append(.wait(forDuration: 0.45))
             case .hexed:
                 steps.append(.run { [weak self] in
                     guard let self else { return }
+                    FX.flipbook("vfx_curse", in: self.stage, at: self.reel.position, width: self.reel.frameSize.width * 0.5, z: 70)
                     FX.bloom("icon_hex", in: self.stage, at: self.reel.position, side: self.reel.ch * 2, z: 60, duration: 0.7, peak: 0.9)
                     FX.shout(Loc.t("hexed"), in: self.hud, at: self.reel.position, size: 30 * self.u, color: Theme.fate, hold: 0.35, maxWidth: self.reel.frameSize.width)
                 })
