@@ -19,6 +19,8 @@ enum Prefs {
         get { d.object(forKey: "pref.shake") as? Bool ?? !UIAccessibility.isReduceMotionEnabled }
         set { d.set(newValue, forKey: "pref.shake") }
     }
+    /// Fast battles: the battle scene runs its animations faster (off by default).
+    static var fast: Bool { get { d.object(forKey: "pref.fast") as? Bool ?? false } set { d.set(newValue, forKey: "pref.fast") } }
     static var flash: Bool {
         get { d.object(forKey: "pref.flash") as? Bool ?? !UIAccessibility.isReduceMotionEnabled }
         set { d.set(newValue, forKey: "pref.flash") }

@@ -80,6 +80,7 @@ final class BattleScene: SKScene {
     // MARK: Setup
 
     override func didMove(to view: SKView) {
+        speed = Prefs.fast ? 1.7 : 1
         backgroundColor = .black
         addChild(stage)
         stage.addChild(hud)

@@ -120,6 +120,7 @@ final class SettingsScene: MenuScene {
             (Art.has("icon_music") ? "icon_music" : "icon_settings", Loc.t("settings.music"), snd.musicOn, { snd.musicOn.toggle() }),
             ("icon_settings", Loc.t("set.haptics"), Prefs.haptics, { Prefs.haptics.toggle() }),
             ("icon_settings", Loc.t("set.shake"), Prefs.shake, { Prefs.shake.toggle(); Prefs.flash = Prefs.shake }),
+            (Art.has("icon_respin") ? "icon_respin" : "icon_settings", Loc.t("set.fast"), Prefs.fast, { Prefs.fast.toggle() }),
         ]
         let w = min(w0, (area.width - 3 * 16 * u) / CGFloat(items.count))
         for (i, it) in items.enumerated() {
