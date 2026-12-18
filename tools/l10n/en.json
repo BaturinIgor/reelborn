@@ -323,6 +323,7 @@
  "select.title": "Choose your hero",
  "set": "SET BONUS!",
  "set.bigtext": "Large text",
+ "set.feedback": "Write to us",
  "set.flash": "Flashes",
  "set.haptics": "Vibration",
  "set.shake": "Screen shake",

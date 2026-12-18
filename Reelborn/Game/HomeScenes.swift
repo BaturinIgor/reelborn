@@ -104,6 +104,12 @@ final class SettingsScene: MenuScene {
         story.action = { Director.shared.present(StoryScene.replayIntro { Director.shared.present(SettingsScene()) }) }
         story.zPosition = 5
         stage.addChild(story); buttons.append(story)
+        let mail = ButtonNode(art: "btn_secondary", size: CGSize(width: 190 * u, height: 46 * u))
+        mail.setCaption(Loc.t("set.feedback"), size: 15 * u)
+        mail.position = CGPoint(x: area.minX + 110 * u, y: area.minY + 34 * u)
+        mail.zPosition = 5
+        mail.action = { Feedback.open() }
+        stage.addChild(mail); buttons.append(mail)
         leaveButton { [back] in back() }
     }
 
@@ -255,5 +261,19 @@ final class RunEndScene: MenuScene {
         b.position = CGPoint(x: area.maxX - 100 * u, y: area.minY + 20 * u)
         b.action = { Director.shared.present(HomeScene()) }
         stage.addChild(b); buttons.append(b)
+    }
+}
+
+/// "Write to us": opens Mail with the game version, device and language already filled in.
+enum Feedback {
+    static let address = "dawnwell.app+reelborn@gmail.com"
+    static func open() {
+        let info = Bundle.main.infoDictionary
+        let ver = "\(info?["CFBundleShortVersionString"] as? String ?? "?") (\(info?["CFBundleVersion"] as? String ?? "?"))"
+        let body = "\n\n—\nReelborn \(ver) · iOS \(UIDevice.current.systemVersion) · \(Loc.lang)"
+        var c = URLComponents()
+        c.scheme = "mailto"; c.path = address
+        c.queryItems = [URLQueryItem(name: "subject", value: "Reelborn \(ver)"), URLQueryItem(name: "body", value: body)]
+        if let url = c.url { UIApplication.shared.open(url) }
     }
 }
