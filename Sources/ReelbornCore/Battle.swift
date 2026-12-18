@@ -140,6 +140,16 @@ public struct Battle: Codable, Equatable {
         if arcana.contains(.hermit), bag.filter({ !$0.temporary }).count <= Self.hermitMaxBag { m.globalMultiplier *= 1.25 }
         if arcana.contains(.tower) { m.tagMultiplier[.explosive] = 2 }
         if arcana.contains(.star) { m.fateMultiplier = 1.5 }
+        func mul(_ t: Tag, _ k: Double) { m.tagMultiplier[t] = (m.tagMultiplier[t] ?? 1) * k }
+        if arcana.contains(.hierophant) { mul(.holy, 1.5); mul(.celestial, 1.5) }
+        if arcana.contains(.hangedMan) { mul(.ice, 1.5); mul(.lightning, 1.5) }
+        if arcana.contains(.judgement) { mul(.arrow, 1.5); mul(.rune, 1.5) }
+        if arcana.contains(.lovers) { mul(.gem, 1.5); mul(.gold, 1.5) }
+        if arcana.contains(.death) { mul(.bone, 1.5) }
+        if arcana.contains(.sun) { mul(.fire, 1.5); m.fateMultiplier *= 1.25 }
+        if arcana.contains(.temperance) { m.tagFlat[.potion] = Effect(heal: 2) }
+        if arcana.contains(.devil) { m.globalMultiplier *= 1.4 }
+        if arcana.contains(.world) { m.globalMultiplier *= 1.1 }
         switch ultArmed {
         case .coven?: m.tagMultiplier[.fire] = (m.tagMultiplier[.fire] ?? 1) * 3; m.tagMultiplier[.poison] = (m.tagMultiplier[.poison] ?? 1) * 3
         case .harvest?: m.tagMultiplier[.bone] = (m.tagMultiplier[.bone] ?? 1) * 3
@@ -166,6 +176,7 @@ public struct Battle: Codable, Equatable {
         if hero == .rogue { l += 2 }
         if arcana.contains(.wheel) { l += 2 }
         if arcana.contains(.star) { l += 1 }
+        if arcana.contains(.moon) { l += 3 }
         return min(10, l)
     }
     public static func luckChance(_ luck: Int) -> Double { min(0.6, Double(max(0, luck)) * 0.06) }
@@ -316,7 +327,7 @@ public struct Battle: Codable, Equatable {
             enemies[k].hp -= b; damageDealt += b
             enemies[k].burn = b / 2
             events.append(.burnTick(enemy: enemies[k].id, amount: b))
-            if !enemies[k].isAlive { events.append(.enemyDied(enemies[k].id)) }
+            if !enemies[k].isAlive { events.append(.enemyDied(enemies[k].id)); deathHeal() }
         }
         ultArmed = nil
         pendingHex = 0
@@ -331,12 +342,16 @@ public struct Battle: Codable, Equatable {
 
     // MARK: Internals
 
+    /// Death arcana: every kill heals 4.
+    mutating func deathHeal() { if arcana.contains(.death) { hp = min(maxHP, hp + 4) } }
+
     mutating func startTurn() {
         turn += 1
         block = (turn == 1 && arcana.contains(.emperor)) ? 10 : 0
         held = []
-        respinsLeft = 1 + (arcana.contains(.fool) ? 1 : 0)
-        nudgesLeft = 1 + (arcana.contains(.wheel) ? 1 : 0)
+        respinsLeft = 1 + (arcana.contains(.fool) ? 1 : 0) + (arcana.contains(.world) ? 1 : 0)
+        nudgesLeft = 1 + (arcana.contains(.wheel) ? 1 : 0) + (arcana.contains(.world) ? 1 : 0)
+        if arcana.contains(.devil), turn > 1 { hp = max(1, hp - 2) }
         reel.spinAll(bag: bag, rng: &rng)
         applyHex()
         applyLuck()
@@ -392,6 +407,7 @@ public struct Battle: Codable, Equatable {
         events.append(.hit(enemy: enemies[k].id, amount: dealt, blocked: blocked, aoe: aoe))
         if !enemies[k].isAlive {
             events.append(.enemyDied(enemies[k].id))
+            deathHeal()
             if overkill >= 10 { events.append(.overkill(overkill)) }
         }
     }

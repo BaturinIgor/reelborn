@@ -44,13 +44,34 @@ public enum Heroes {
 /// Passive relics (major arcana cards). The run holds any number; each is unique.
 public enum ArcanaID: String, Codable, CaseIterable {
     case fool, magician, priestess, empress, emperor, chariot, strength, hermit, wheel, justice, tower, star
+    // Unlocked for the run pool by earning the matching milestone (achievement).
+    case hierophant, lovers, hangedMan = "hanged_man", death, temperance, devil, moon, sun, judgement, world
 
     public var rarity: Rarity {
         switch self {
-        case .fool, .chariot, .strength, .priestess: return .common
-        case .emperor, .empress, .wheel, .justice: return .uncommon
-        case .magician, .hermit, .tower, .star: return .rare
+        case .fool, .chariot, .strength, .priestess, .hierophant, .hangedMan, .temperance, .judgement: return .common
+        case .emperor, .empress, .wheel, .justice, .lovers, .death, .moon, .sun: return .uncommon
+        case .magician, .hermit, .tower, .star, .devil, .world: return .rare
         }
+    }
+    /// The milestone that adds this card to the run pool; nil = always in the pool.
+    public var milestone: Milestone? {
+        switch self {
+        case .hierophant: return .hierophant
+        case .lovers: return .lovers
+        case .hangedMan: return .hangedMan
+        case .death: return .death
+        case .temperance: return .temperance
+        case .devil: return .devil
+        case .moon: return .moon
+        case .sun: return .sun
+        case .judgement: return .judgement
+        case .world: return .world
+        default: return nil
+        }
+    }
+    public static func unlocked(by milestones: Set<Milestone>) -> [ArcanaID] {
+        allCases.filter { a in a.milestone.map { milestones.contains($0) } ?? false }
     }
     public var art: String { "arcana_\(rawValue)" }
 }

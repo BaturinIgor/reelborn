@@ -65,6 +65,8 @@ public struct RunStartBonus: Codable, Equatable {
     public var shopDiscount = 0.0
     public var restHealBonus = 0
     public var removeStarting = 0
+    /// Achievement arcana the player has earned; they join the run's arcana pool.
+    public var unlockedArcana: [ArcanaID] = []
     public init() {}
 }
 
@@ -430,7 +432,7 @@ public struct RunState: Codable, Equatable {
     }
 
     mutating func randomArcana(minRarity: Rarity) -> ArcanaID? {
-        let pool = ArcanaID.allCases.filter { !arcana.contains($0) && $0.rarity >= minRarity }
+        let pool = ArcanaID.allCases.filter { !arcana.contains($0) && $0.rarity >= minRarity && ($0.milestone == nil || bonus.unlockedArcana.contains($0)) }
         return rng.pick(pool) { [6.0, 4, 2, 1][$0.rarity.rawValue] }
     }
 

@@ -19,6 +19,17 @@ final class CoreTests: XCTestCase {
         return r
     }
 
+    func testAchievementArcanaNeedTheirMilestone() {
+        var locked = RunState(hero: .knight, seed: 7)
+        for _ in 0..<300 { if let a = locked.randomArcana(minRarity: .common) { XCTAssertNil(a.milestone) } }
+        var p = Profile(); p.milestones = [.death, .world]
+        var open = RunState(hero: .knight, seed: 7, bonus: p.runBonus(for: .knight))
+        var seen = Set<ArcanaID>()
+        for _ in 0..<600 { if let a = open.randomArcana(minRarity: .common) { seen.insert(a) } }
+        XCTAssertTrue(seen.contains(.death) && seen.contains(.world))
+        XCTAssertFalse(seen.contains(.moon))
+    }
+
     func testCatalogIsConsistent() {
         XCTAssertEqual(Set(Catalog.symbols.map(\.id)).count, Catalog.symbols.count, "duplicate symbol ids")
         for d in Catalog.symbols {

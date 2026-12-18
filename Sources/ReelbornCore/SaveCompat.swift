@@ -130,7 +130,7 @@ extension RunStats {
 
 /// Keys match the property names, so they read what the synthesized `encode(to:)` writes.
 private enum RunStartBonusKey: String, CodingKey {
-    case maxHP, gold, fate, extraSymbols, arcana, ally, shopDiscount, restHealBonus, removeStarting
+    case maxHP, gold, fate, extraSymbols, arcana, ally, shopDiscount, restHealBonus, removeStarting, unlockedArcana
 }
 
 extension RunStartBonus {
@@ -146,6 +146,7 @@ extension RunStartBonus {
         shopDiscount = c.value(.shopDiscount, or: 0)
         restHealBonus = c.value(.restHealBonus, or: 0)
         removeStarting = c.value(.removeStarting, or: 0)
+        unlockedArcana = c.lossyEnums(ArcanaID.self, .unlockedArcana) ?? []
     }
 }
 

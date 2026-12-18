@@ -103,6 +103,7 @@ public struct Profile: Codable, Equatable {
             b.shopDiscount += t.bonus.shopDiscount; b.restHealBonus += t.bonus.restHealBonus
             b.removeStarting += t.bonus.removeStarting
         }
+        b.unlockedArcana = ArcanaID.unlocked(by: milestones)
         return b
     }
 
