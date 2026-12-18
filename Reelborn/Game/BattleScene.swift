@@ -368,6 +368,16 @@ final class BattleScene: SKScene {
                 v.zPosition = 20 + CGFloat(i)
                 stage.addChild(v)
                 enemyViews[e.id] = v
+                v.onMilestone = { [weak self, weak v] m in
+                    guard let self, let v else { return }
+                    // A boss breaking: crack flash, a short freeze, a sting, and the share left in big type.
+                    FX.bloom("vfx_hit_spark_2", in: self.stage, at: v.hitPoint, side: v.height * 1.4, z: v.zPosition + 1, duration: 0.5, peak: 0.9)
+                    FX.shake(self.stage, strength: 6 * self.u, duration: 0.3)
+                    Haptics.hit(0.8); Sound.shared.play(.phase, volume: 0.7, pitch: m == 25 ? 1.2 : 1)
+                    self.hitStop(0.08)
+                    FX.shout("\(m)%", in: self, at: CGPoint(x: v.position.x, y: v.position.y + v.height * 0.5),
+                             size: 34 * self.u, color: m == 25 ? Theme.damage : Theme.gold, hold: 0.4, maxWidth: 160 * self.u)
+                }
                 if animated { v.alpha = 0; v.run(.fadeIn(withDuration: 0.3)) }
                 return v
             }()
@@ -786,6 +796,8 @@ final class BattleScene: SKScene {
 
     /// Hit-stop on engine time: the stage freezes, the scene's own clock lets it go.
     private func hitStop(_ seconds: TimeInterval) {
+        // Reduce Motion: no freeze frames.
+        guard !UIAccessibility.isReduceMotionEnabled else { return }
         stage.isPaused = true
         removeAction(forKey: "hitstop")
         run(.sequence([.wait(forDuration: seconds), .run { [weak self] in self?.stage.isPaused = false }]), withKey: "hitstop")
@@ -799,7 +811,10 @@ final class BattleScene: SKScene {
     private func tapStrike() {
         guard canAct else { return }
         // The dial turns under the thumb, with its own heavy clunk.
-        strikeButton.run(.sequence([.rotate(byAngle: -.pi / 2, duration: 0.18), .rotate(toAngle: 0, duration: 0)]))
+        let turnIn = SKAction.rotate(byAngle: -.pi / 2, duration: 0.18); turnIn.timingMode = .easeIn
+        let settle = SKAction.rotate(toAngle: -.pi / 2 - 0.12, duration: 0.08); settle.timingMode = .easeOut
+        let back = SKAction.rotate(toAngle: 0, duration: 0.22); back.timingMode = .easeInEaseOut
+        strikeButton.run(.sequence([turnIn, settle, .wait(forDuration: 0.05), back]))
         Sound.shared.play(.heavy, volume: 0.9)
         // A lesson that was on screen for this move counts as seen.
         if let l = lesson { lessonDone(l) }
@@ -858,6 +873,23 @@ final class BattleScene: SKScene {
         turnTotal = 0
         // Streak: consecutive turns with at least one line. Shown from the 2nd turn on.
         streak = result.combos.isEmpty ? 0 : streak + 1
+        // A dry Strike is never silent: an ember of Fate flies from the machine into the tube.
+        if result.combos.isEmpty {
+            run(.wait(forDuration: 0.35)) { [weak self] in
+                guard let self else { return }
+                let from = self.convert(self.reel.position, from: self.reel.parent ?? self)
+                let to = self.convert(.zero, from: self.fateMask)
+                let ember = Art.sprite(Art.has("vfx_spark") ? "vfx_spark" : "fx_glow", side: 34 * self.u)
+                ember.blendMode = .add; ember.color = Theme.fate; ember.colorBlendFactor = 0.6
+                ember.position = from; ember.zPosition = 95
+                self.addChild(ember)
+                ember.run(.sequence([.group([.move(to: CGPoint(x: to.x, y: to.y + 40 * self.u), duration: 0.45), .scale(to: 0.6, duration: 0.45)]),
+                                     .fadeOut(withDuration: 0.15), .removeFromParent()]))
+                FX.shout(Loc.t("dry.fate", Battle.dryFate), in: self, at: CGPoint(x: from.x, y: from.y + self.reel.frameSize.height * 0.55),
+                         size: 20 * self.u, color: Theme.fate, hold: 0.3, maxWidth: self.area.width * 0.4)
+                Sound.shared.play(.tick, volume: 0.7)
+            }
+        }
         if streak >= 2 {
             let n = streak
             run(.wait(forDuration: 0.25)) { [weak self] in
@@ -1393,6 +1425,14 @@ final class BattleScene: SKScene {
             FX.bloom("vfx_rays", in: hud, at: center, side: area.width * 0.9, z: 10, duration: 2.2, spin: 1.2, peak: 0.85)
             FX.burst(in: hud, at: center, count: 40, radius: area.width * 0.45, size: 34 * u, z: 12)
             Haptics.hit(1); Sound.shared.play(.victory); Sound.shared.play(.win, volume: 0.6)
+            // A fallen boss earns the full fanfare and a second wave of light a beat later.
+            if enemyViews.values.contains(where: { $0.def.tier == .boss }) {
+                run(.wait(forDuration: 0.6)) { [weak self] in
+                    guard let self else { return }
+                    Sound.shared.play(.fanfare); Haptics.hit(0.8)
+                    FX.burst(in: self.hud, at: center, count: 50, radius: self.area.width * 0.55, size: 28 * self.u, z: 12, color: Theme.gold)
+                }
+            }
         } else {
             hero.pose("hurt", fade: 0.2)
             hero.run(.fadeAlpha(to: 0.5, duration: 0.6))

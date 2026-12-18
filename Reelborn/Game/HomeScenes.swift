@@ -352,6 +352,15 @@ final class RunEndScene: MenuScene {
                                  .run { Sound.shared.play(.tick, volume: 0.6, pitch: Sound.step(i)) },
                                  .scale(to: 1.25, duration: 0.06), .scale(to: 1, duration: 0.08)]))
             }
+            if i == rows.count - 1, summary.score > 0, Store.profile.runs > 1, summary.score >= Store.profile.bestScore {
+                let nb = Theme.label(Loc.t("end.newbest"), size: 15 * u, font: Theme.title, color: Theme.damage, stroke: 3)
+                nb.horizontalAlignmentMode = .left
+                nb.position = CGPoint(x: b.position.x + 70 * u, y: y); nb.zRotation = 0.12
+                nb.alpha = 0; nb.setScale(2)
+                nb.run(.sequence([.wait(forDuration: start + 0.45), .group([.fadeIn(withDuration: 0.1), .scale(to: 1, duration: 0.15)]),
+                                  .run { Sound.shared.play(.heavy); Haptics.hit(0.6) }]))
+                stage.addChild(nb)
+            }
             y -= 19 * u
         }
         let dust = Theme.label(Loc.t("end.stardust", earned.stardust), size: 22 * u, color: Theme.fate)
@@ -384,7 +393,27 @@ final class RunEndScene: MenuScene {
             card.zPosition = 6
             stage.addChild(card)
         }
-        let extra: [String] = earned.milestones.map { Loc.t("end.milestone", Loc.t("ms.\($0.rawValue)")) }
+        // A milestone that unlocks a tarot card flips that card in on the right, with its name on the plate.
+        let unlockCards = earned.milestones.compactMap { m in ArcanaID.allCases.first { $0.milestone == m } }
+        for (i, a) in unlockCards.prefix(3).enumerated() {
+            let cardH = min(150 * u, area.height * 0.42)
+            let c = Art.arcanaCard(a, height: cardH)
+            c.position = CGPoint(x: area.maxX - cardH * 0.4 - CGFloat(i) * cardH * 0.5, y: area.midY + 10 * u - CGFloat(i) * 8 * u)
+            c.zPosition = 6 + CGFloat(i)
+            c.zRotation = CGFloat(i) * 0.08
+            c.xScale = 0.02; c.alpha = 0
+            let at = dustAt + 0.6 + 0.35 * Double(i)
+            c.run(.sequence([.wait(forDuration: at), .fadeIn(withDuration: 0.05),
+                             .scaleX(to: 1.1, duration: 0.18), .scaleX(to: 1, duration: 0.08),
+                             .run { Sound.shared.play(.sparkle); Haptics.hit(0.5) }]))
+            stage.addChild(c)
+            run(.wait(forDuration: at + 0.2)) { [weak self] in
+                guard let self else { return }
+                FX.burst(in: self.stage, at: c.position, count: 10, radius: cardH * 0.5, size: 9 * self.u, color: Theme.gold)
+            }
+        }
+        let shownArcana = Set(unlockCards.prefix(3).compactMap { $0.milestone })
+        let extra: [String] = earned.milestones.filter { !shownArcana.contains($0) }.map { Loc.t("end.milestone", Loc.t("ms.\($0.rawValue)")) }
         if !extra.isEmpty {
             let e = Theme.label(extra.prefix(3).joined(separator: "  ·  "), size: 13 * u, font: Theme.title, color: Theme.gold, stroke: 3)
             e.position = CGPoint(x: area.midX, y: dust.position.y - 22 * u)

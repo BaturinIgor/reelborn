@@ -244,8 +244,19 @@ final class EnemyView: SKNode {
         bar.set(shownHP, max: s.maxHP, animated: animated)
     }
 
+    /// Called with 75, 50 or 25 when a boss's shown HP first drops past that share.
+    var onMilestone: ((Int) -> Void)?
+    private var milestonesHit: Set<Int> = []
+
     func takeHit(_ amount: Int) {
+        let was = shownHP
         shownHP -= amount
+        if def.tier == .boss, bar.maxValue > 0 {
+            for m in [75, 50, 25] where !milestonesHit.contains(m) {
+                let line = bar.maxValue * m / 100
+                if was > line && shownHP <= line && shownHP > 0 { milestonesHit.insert(m); onMilestone?(m) }
+            }
+        }
         bar.set(shownHP, max: bar.maxValue, animated: true)
         FX.flash(body)
         body.removeAction(forKey: "knock")

@@ -78,6 +78,8 @@ public struct OmenModifiers: Codable, Equatable {
 }
 
 public struct Battle: Codable, Equatable {
+    /// Fate for a Strike that made no line (consolation, so dry turns still move toward the ultimate).
+    public static let dryFate = 3
     public var hero: HeroID
     public var reel: Reel
     /// Run bag plus temporary curses for this battle.
@@ -287,6 +289,8 @@ public struct Battle: Codable, Equatable {
         let healed = min(maxHP - hp, total.heal)
         hp += max(0, healed)
         goldGained += total.gold
+        // A turn with no line still feeds the machine a little: dry spins bring the ultimate closer.
+        if result.combos.isEmpty { total.fate += Self.dryFate }
         fate = min(Self.fateMax, fate + total.fate)
         events.append(.playerGain(block: total.block, heal: max(0, healed), gold: total.gold, fate: total.fate))
 
