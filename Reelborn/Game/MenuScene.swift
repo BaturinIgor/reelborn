@@ -198,9 +198,13 @@ final class BagPicker: SKNode {
     private let cancel: ButtonNode
     private let done: (Int?) -> Void
 
+    private let viewOnly: Bool
+
+    /// `viewOnly`: just shows the bag (and the run's arcana); any tap or Back closes it.
     init(bag: [SymbolInstance], filter: (SymbolInstance) -> Bool, prompt: String, size: CGSize, area: CGRect, u: CGFloat,
-         done: @escaping (Int?) -> Void) {
+         viewOnly: Bool = false, arcana: [ArcanaID] = [], done: @escaping (Int?) -> Void) {
         self.done = done
+        self.viewOnly = viewOnly
         cancel = ButtonNode(art: "btn_secondary", size: CGSize(width: 140 * u, height: 38 * u))
         super.init()
         let dim = SKSpriteNode(color: UIColor(white: 0, alpha: 0.78), size: size)
@@ -210,7 +214,15 @@ final class BagPicker: SKNode {
         t.position = CGPoint(x: area.midX, y: area.maxY - 22 * u)
         addChild(t)
         let items = bag.filter { !$0.temporary }.sorted { ($0.defID, $0.id) < ($1.defID, $1.id) }
-        let gridTop = area.maxY - 48 * u, gridBottom = area.minY + 50 * u
+        let gridTop = area.maxY - 48 * u, gridBottom = area.minY + (arcana.isEmpty ? 50 : 112) * u
+        // The run's arcana, as small cards above Back.
+        let cardH = 52 * u, cardW = cardH * 0.62
+        let rowArc = CGFloat(arcana.count) * (cardW + 6 * u) - 6 * u
+        for (i, a) in arcana.enumerated() {
+            let c = Art.sprite(a.art, height: cardH)
+            c.position = CGPoint(x: area.midX - rowArc / 2 + cardW / 2 + CGFloat(i) * (cardW + 6 * u), y: area.minY + 50 * u + cardH / 2)
+            addChild(c)
+        }
         let n = max(1, items.count)
         var side: CGFloat = 64 * u
         var cols = 1
@@ -234,11 +246,11 @@ final class BagPicker: SKNode {
                 star.position = CGPoint(x: side * 0.32, y: side * 0.32); star.zPosition = 2
                 tile.addChild(star)
             }
-            tile.alpha = ok ? 1 : 0.3
+            tile.alpha = (ok || viewOnly) ? 1 : 0.3
             addChild(tile)
             if ok { tiles.append((tile, s.id)) }
         }
-        Theme.set(cancel.caption, Loc.t("btn.cancel"), size: 15 * u, font: Theme.title)
+        Theme.set(cancel.caption, Loc.t(viewOnly ? "btn.back" : "btn.cancel"), size: 15 * u, font: Theme.title)
         cancel.caption.verticalAlignmentMode = .center
         cancel.position = CGPoint(x: area.midX, y: area.minY + 22 * u)
         addChild(cancel)
@@ -246,7 +258,7 @@ final class BagPicker: SKNode {
     required init?(coder: NSCoder) { fatalError() }
 
     func tap(_ p: CGPoint) {
-        if cancel.contains(p) { cancel.press(); done(nil); return }
+        if viewOnly || cancel.contains(p) { cancel.press(); done(nil); return }
         if let id = tiles.first(where: { $0.0.contains(p) })?.1 { Haptics.tap(); done(id) }
     }
 

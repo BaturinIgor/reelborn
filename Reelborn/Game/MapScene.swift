@@ -11,6 +11,8 @@ final class MapScene: SKScene {
     private var busy = false
     private var pauseButton: ButtonNode?
     private var pauseMenu: PauseMenu?
+    private var bagButton: ButtonNode?
+    private var bagView: BagPicker?
     private var area = CGRect.zero
 
     private var run: RunState { Director.shared.run }
@@ -73,6 +75,14 @@ final class MapScene: SKScene {
         pb.action = { [weak self] in self?.openPause() }
         stage.addChild(pb)
         pauseButton = pb
+        // Your bag and arcana, any time between fights.
+        let bb = ButtonNode(art: Art.has("btn_round") ? "btn_round" : "btn_secondary", size: CGSize(width: ps, height: ps))
+        let bi = Art.sprite("icon_codex", side: ps * 0.6); bi.zPosition = 1; bb.addChild(bi)
+        bb.position = CGPoint(x: pb.position.x + ps + 8 * u, y: pb.position.y)
+        bb.zPosition = 20
+        bb.action = { [weak self] in self?.openBag() }
+        stage.addChild(bb)
+        bagButton = bb
         let gold = Theme.label("\(run.gold)", size: 17 * u, color: Theme.gold)
         gold.horizontalAlignmentMode = .right; gold.verticalAlignmentMode = .center
         gold.position = CGPoint(x: area.maxX - 4 * u, y: title.position.y)
@@ -153,6 +163,18 @@ final class MapScene: SKScene {
         }
     }
 
+    private func openBag() {
+        guard bagView == nil, pauseMenu == nil, !busy else { return }
+        let n = run.bag.filter { !$0.temporary }.count
+        let v = BagPicker(bag: run.bag, filter: { _ in false }, prompt: Loc.t("map.bag", n), size: size, area: area, u: u,
+                          viewOnly: true, arcana: run.arcana) { [weak self] _ in
+            self?.bagView?.removeFromParent(); self?.bagView = nil
+        }
+        v.zPosition = 300
+        addChild(v)
+        bagView = v
+    }
+
     private func openPause() {
         guard pauseMenu == nil, !busy else { return }
         let m = PauseMenu(size: size, area: area, u: u, resume: { [weak self] in
@@ -173,7 +195,11 @@ final class MapScene: SKScene {
     override func touchesEnded(_ touches: Set<UITouch>, with event: UIEvent?) {
         guard let p = touches.first?.location(in: self) else { return }
         if let m = pauseMenu { m.tap(p); return }
+        if let v = bagView { v.tap(v.convert(p, from: self)); return }
         guard !busy else { return }
+        if let bb = bagButton, bb.contains(p) {
+            bb.press(); Haptics.tap(); Sound.shared.play(.page); bb.action?(); return
+        }
         if let pb = pauseButton, pb.contains(p) {
             pb.press(); Haptics.tap(); Sound.shared.play(.click); pb.action?(); return
         }
