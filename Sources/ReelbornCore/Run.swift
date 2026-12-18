@@ -385,6 +385,10 @@ public struct RunState: Codable, Equatable {
     }
     public var canReforgeAny: Bool { bag.contains { canReforge($0.id) } }
 
+    /// Which of the Sphinx's three riddles this run hears (0–2), and the answer each one wants.
+    public var sphinxRiddle: Int { Int(seed % 3) }
+    public static let sphinxAnswers = ["answer_own", "answer_gold", "answer_none"]
+
     /// A choice is offered only if it can be paid for and would do something (no ally with a full party).
     public func canChoose(event id: String, choice: Int) -> Bool {
         guard let c = Events.event(id).choices[safe: choice], gold >= c.cost else { return false }
@@ -395,6 +399,15 @@ public struct RunState: Codable, Equatable {
     public mutating func choose(event id: String, choice: Int) {
         guard screen == .event(id), canChoose(event: id, choice: choice), let c = Events.event(id).choices[safe: choice] else { return }
         gold -= c.cost
+        if id == "sphinx", c.id.hasPrefix("answer_") {
+            // Three riddles, one per run (by seed): only the answer that fits this run's riddle wins.
+            let right = Self.sphinxAnswers[sphinxRiddle]
+            if c.id == right { apply(.arcanaRandom); apply(.fate(20)) }
+            else if c.id == "answer_none" { apply(.addCurse) } else { apply(.hp(-10)) }
+            if hp <= 0 { hp = 0; screen = .defeat; return }
+            leaveNode()
+            return
+        }
         for o in c.outcomes { apply(o) }
         // A lost gamble can be fatal (only gambles can kill; plain HP costs leave at least 1).
         if hp <= 0 { hp = 0; screen = .defeat; return }

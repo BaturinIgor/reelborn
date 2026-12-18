@@ -85,7 +85,7 @@ final class EventScene: SKScene {
         title.position = CGPoint(x: x0, y: area.maxY - 28 * u)
         Theme.fit(title, width: colW)
         stage.addChild(title)
-        let story = Theme.label(Loc.t("event.\(eventID).text"), size: 14 * u, font: Theme.title, color: Theme.cream, stroke: 2.5)
+        let story = Theme.label(Loc.t(eventID == "sphinx" && run.sphinxRiddle > 0 ? "event.sphinx.text\(run.sphinxRiddle)" : "event.\(eventID).text"), size: 14 * u, font: Theme.title, color: Theme.cream, stroke: 2.5)
         story.horizontalAlignmentMode = .left; story.verticalAlignmentMode = .top
         story.numberOfLines = 0; story.preferredMaxLayoutWidth = colW
         story.position = CGPoint(x: x0, y: title.position.y - 22 * u)

@@ -67,9 +67,9 @@ public struct OmenModifiers: Codable, Equatable {
     public var bossHP: Double = 1
     public init() {}
     public init(level: Int) {
-        enemyHP = 1 + 0.02 * Double(level)
-        enemyDamage = 1 + 0.02 * Double(level)
-        if level >= 2 { eliteHP = 1.10 }
+        enemyHP = 1 + 0.015 * Double(level)
+        enemyDamage = 1 + 0.015 * Double(level)
+        if level >= 3 { eliteHP = 1.10 }
         if level >= 6 { bossHP = 1.10 }
         if level >= 8 { enemyDamage += 0.10 }
         if level >= 12 { eliteHP += 0.10 }
