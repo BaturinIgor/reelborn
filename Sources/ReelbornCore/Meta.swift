@@ -190,5 +190,32 @@ public struct DailyRun: Codable, Equatable {
         var r = SeededRNG(seed: seed)
         hero = HeroID.allCases[r.int(HeroID.allCases.count)]
         omen = 2 + r.int(5)
+        rule = DailyRule.allCases[r.int(DailyRule.allCases.count)]
+    }
+    public var rule: DailyRule = .goldenDay
+
+    /// The day's start bonus: the hero's constellation plus the rule of the day.
+    public func bonus(from profile: Profile) -> RunStartBonus {
+        var b = profile.runBonus(for: hero)
+        rule.apply(to: &b)
+        return b
+    }
+}
+
+/// The rule of the day: every daily run is played with one twist, the same for every player.
+public enum DailyRule: String, Codable, CaseIterable {
+    case goldenDay, glassCannon, luckyDay, arsenal, starfall, cursedRiches, pilgrim
+
+    public func apply(to b: inout RunStartBonus) {
+        func card(_ a: ArcanaID) { if !b.arcana.contains(a) { b.arcana.append(a) } }
+        switch self {
+        case .goldenDay: b.gold += 150
+        case .glassCannon: card(.devil); b.maxHP -= 10
+        case .luckyDay: card(.moon); card(.wheel)
+        case .arsenal: b.extraSymbols += ["dagger", "dagger", "dagger"]
+        case .starfall: card(.star); b.fate += 50
+        case .cursedRiches: b.extraSymbols += ["curse_chain", "curse_eye"]; b.gold += 220
+        case .pilgrim: card(.hierophant); card(.temperance); b.maxHP += 15
+        }
     }
 }

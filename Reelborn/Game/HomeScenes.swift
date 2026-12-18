@@ -73,6 +73,20 @@ final class HomeScene: MenuScene {
                 l.position = CGPoint(x: b.position.x + bw / 2 + 10 * u, y: y)
                 l.zPosition = 6
                 stage.addChild(l)
+            } else if i == dailyIndex {
+                // The rule of the day, so the daily reads as a fresh twist and not just another run.
+                let rule = Director.today.rule
+                let x0 = b.position.x + bw / 2 + 10 * u, w = max(60 * u, area.maxX - x0 - 8 * u)
+                let name = Theme.label(Loc.t("rule.\(rule.rawValue)"), size: 15 * u, font: Theme.title, color: Theme.gold, stroke: 3)
+                name.horizontalAlignmentMode = .left
+                name.position = CGPoint(x: x0, y: y + 8 * u); name.zPosition = 6
+                Theme.fit(name, width: w)
+                let desc = Theme.label(Loc.t("ruled.\(rule.rawValue)"), size: 12 * u, color: Theme.cream, stroke: 2.5)
+                desc.horizontalAlignmentMode = .left
+                desc.position = CGPoint(x: x0, y: y - 9 * u); desc.zPosition = 6
+                Theme.fit(desc, width: w)
+                stage.addChild(name); stage.addChild(desc)
+                name.run(.repeatForever(.sequence([.fadeAlpha(to: 0.7, duration: 1.1), .fadeAlpha(to: 1, duration: 1.1)])))
             }
             y -= step
         }
