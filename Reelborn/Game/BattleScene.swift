@@ -21,6 +21,9 @@ final class BattleScene: SKScene {
     private var goldText = OutlinedLabel()
     private var goldIcon = SKSpriteNode()
     private var turnText = OutlinedLabel()
+    private var strikeCaption = OutlinedLabel()
+    private var floorY: CGFloat = 0
+    private var stageH: CGFloat = 0
     private var preview = SKNode()
     private var strikeButton: ButtonNode!
     private var respinButton: ButtonNode!
@@ -92,36 +95,38 @@ final class BattleScene: SKScene {
         bg.zPosition = -100
         stage.addChild(bg)
 
+        // Layout follows the style anchor: the fight stands across the top, the machine sits
+        // at the bottom centre, the strike dial on its right, ultimate and fate on its left.
         let topH = 44 * u
-        let controlsH = 64 * u
         let b = battle
-        let box = CGSize(width: area.width * 0.52, height: area.height - topH - controlsH - 6 * u)
+        let box = CGSize(width: area.width * 0.5, height: area.height * 0.5)
         let cw = ReelView.cellWidth(cols: b.reel.cols, rows: b.reel.rows, fitting: box)
         reel = ReelView(cols: b.reel.cols, rows: b.reel.rows, cellWidth: cw)
         let fs = reel.frameSize
-        let sideW = area.width - fs.width
-        let heroW = sideW * 0.42
-        reel.position = CGPoint(x: area.minX + heroW + fs.width / 2, y: area.maxY - topH - fs.height / 2)
+        reel.position = CGPoint(x: area.midX, y: area.minY + fs.height / 2 + 2 * u)
         reel.zPosition = 10
         stage.addChild(reel)
         reel.show(b.reel)
         reel.setHeld(b.held, animated: false)
         reel.setSilenced(b.preview.silenced)
+        let reelTop = reel.position.y + fs.height / 2
+        floorY = reelTop + 4 * u
+        stageH = area.maxY - topH - floorY
 
-        // Hero.
-        let floorY = area.minY + controlsH * 0.55
-        let heroH = min(area.height * 0.56, heroW * 1.25)
+        // Hero: left part of the stage.
+        let heroH = min(stageH * 0.92, area.width * 0.2)
         hero = HeroView(hero: b.heroDef, height: heroH)
-        hero.position = CGPoint(x: area.minX + 26 * u + (heroW - 26 * u) / 2, y: floorY)
+        hero.position = CGPoint(x: area.minX + area.width * 0.24, y: floorY)
         hero.zPosition = 20
         stage.addChild(hero)
 
         // Enemies.
         layoutEnemies(animated: false)
 
-        // Fate meter (left edge) and ultimate button.
-        fateFrame = Art.sprite("ult_meter_frame", height: min(area.height * 0.5, 190 * u))
-        fateFrame.position = CGPoint(x: area.minX + fateFrame.size.width / 2, y: area.maxY - topH - fateFrame.size.height / 2 - 4 * u)
+        // Left of the machine: fate meter and ultimate button.
+        let leftW = reel.position.x - fs.width / 2 - area.minX
+        fateFrame = Art.sprite("ult_meter_frame", height: min(fs.height * 0.92, 170 * u))
+        fateFrame.position = CGPoint(x: area.minX + fateFrame.size.width / 2 + 4 * u, y: area.minY + fateFrame.size.height / 2 + 4 * u)
         fateFrame.zPosition = 31
         hud.addChild(fateFrame)
         let fillH = fateFrame.size.height * 1192 / 1207
@@ -136,13 +141,14 @@ final class BattleScene: SKScene {
         crop.zPosition = 30
         hud.addChild(crop)
 
-        let ultSide = min(controlsH * 1.25, 78 * u)
-        ultGlow = Art.sprite("vfx_rays", side: ultSide * 2.6)
+        let ultRoomX = fateFrame.position.x + fateFrame.size.width / 2
+        let ultSide = max(48 * u, min(leftW - (ultRoomX - area.minX) - 10 * u, 92 * u, fs.height * 0.55))
+        ultGlow = Art.sprite("vfx_rays", side: ultSide * 2.4)
         ultGlow.blendMode = .add
         ultGlow.alpha = 0
         ultGlow.zPosition = 39
         ultButton = ButtonNode(art: Art.has("ult_button_\(b.heroDef.art)") ? "ult_button_\(b.heroDef.art)" : "ult_button_knight", size: CGSize(width: ultSide, height: ultSide))
-        ultButton.position = CGPoint(x: area.minX + ultSide / 2 + 2 * u, y: area.minY + ultSide / 2)
+        ultButton.position = CGPoint(x: (ultRoomX + reel.position.x - fs.width / 2) / 2, y: area.minY + ultSide / 2 + 10 * u)
         ultButton.zPosition = 40
         ultGlow.position = ultButton.position
         ultButton.action = { [weak self] in self?.tapUltimate() }
@@ -176,29 +182,35 @@ final class BattleScene: SKScene {
         preview.position = CGPoint(x: reel.position.x, y: area.maxY - topH / 2)
         hud.addChild(preview)
 
-        // Controls under the machine.
-        let cy = area.minY + controlsH / 2 - 2 * u
-        let spinSide = controlsH * 1.15
-        respinButton = ButtonNode(art: "spin_button_ready", disabledArt: "spin_button_idle", size: CGSize(width: spinSide, height: spinSide))
-        respinButton.position = CGPoint(x: reel.position.x - fs.width / 2 + spinSide * 0.55, y: cy)
+        // Right of the machine: the big strike dial, respin above it.
+        let rightMinX = reel.position.x + fs.width / 2
+        let rightW = area.maxX - rightMinX
+        let dialSide = max(60 * u, min(rightW - 16 * u, fs.height * 0.62, 120 * u))
+        let rx = rightMinX + rightW / 2
+        strikeButton = ButtonNode(art: "spin_button_ready", disabledArt: "spin_button_idle", size: CGSize(width: dialSide, height: dialSide))
+        strikeButton.position = CGPoint(x: rx, y: area.minY + dialSide / 2 + 20 * u)
+        strikeButton.zPosition = 40
+        strikeButton.action = { [weak self] in self?.tapStrike() }
+        hud.addChild(strikeButton)
+        strikeCaption = Theme.label(Loc.t("strike"), size: 17 * u, font: Theme.title, color: Theme.gold, stroke: 3.5)
+        strikeCaption.position = CGPoint(x: rx, y: area.minY + 10 * u)
+        Theme.fit(strikeCaption, width: rightW - 8 * u)
+        strikeCaption.zPosition = 41
+        hud.addChild(strikeCaption)
+
+        let respinW = min(rightW - 18 * u, 140 * u)
+        respinButton = ButtonNode(art: "btn_secondary", size: CGSize(width: respinW, height: 34 * u))
+        respinButton.position = CGPoint(x: rx, y: strikeButton.position.y + dialSide / 2 + 26 * u)
         respinButton.zPosition = 40
         respinButton.action = { [weak self] in self?.tapRespin() }
         hud.addChild(respinButton)
-        respinCount = Theme.label("", size: 16 * u, color: Theme.cream, stroke: 3)
-        respinCount.position = CGPoint(x: respinButton.position.x + spinSide * 0.42, y: cy - spinSide * 0.32)
+        respinCount = Theme.label("", size: 14 * u, font: Theme.title, color: Theme.cream, stroke: 3)
+        respinCount.position = respinButton.position
         respinCount.zPosition = 41
         hud.addChild(respinCount)
 
-        let strikeW = min(190 * u, fs.width * 0.42)
-        strikeButton = ButtonNode(art: "btn_primary", disabledArt: "btn_disabled", size: CGSize(width: strikeW, height: strikeW * 294 / 780))
-        strikeButton.position = CGPoint(x: reel.position.x + fs.width / 2 - strikeW / 2, y: cy)
-        strikeButton.zPosition = 40
-        strikeButton.setCaption(Loc.t("strike"), size: 22 * u)
-        strikeButton.action = { [weak self] in self?.tapStrike() }
-        hud.addChild(strikeButton)
-
         nudgeCount = Theme.label("", size: 13 * u, font: Theme.title, color: Theme.cream, stroke: 3)
-        nudgeCount.position = CGPoint(x: (respinButton.position.x + strikeButton.position.x - strikeW / 2 + spinSide * 0.5) / 2, y: cy + 9 * u)
+        nudgeCount.position = CGPoint(x: rx, y: respinButton.position.y + 30 * u)
         hud.addChild(nudgeCount)
         hint = Theme.label("", size: 11 * u, font: Theme.title, color: Theme.dim, stroke: 2.5)
         hint.position = CGPoint(x: reel.position.x, y: reel.position.y - reel.frameSize.height / 2 + 4 * u)
@@ -212,15 +224,13 @@ final class BattleScene: SKScene {
 
     private func layoutEnemies(animated: Bool) {
         let b = battle
-        let fs = reel.frameSize
-        let zoneMinX = reel.position.x + fs.width / 2 + 6 * u
-        let zone = CGRect(x: zoneMinX, y: area.minY, width: area.maxX - zoneMinX, height: area.height)
+        let zoneMinX = area.minX + area.width * 0.42
+        let zone = CGRect(x: zoneMinX, y: floorY, width: area.maxX - zoneMinX - 6 * u, height: stageH)
         let alive = b.enemies.filter { $0.isAlive || enemyViews[$0.id] != nil }
         let n = max(1, alive.count)
-        let floorY = area.minY + 64 * u * 0.55
         for (i, e) in alive.enumerated() {
             let tierK: CGFloat = e.def.tier == .boss ? 1.3 : e.def.tier == .elite ? 1.12 : 1
-            let h = min(area.height * 0.46, zone.width / CGFloat(n) * 1.25) * tierK * (n == 1 ? 1.15 : 1)
+            let h = min(stageH * 0.8, zone.width / CGFloat(n) * 1.1) * tierK * (n == 1 ? 1.1 : 1)
             let view = enemyViews[e.id] ?? {
                 let v = EnemyView(state: e, height: h, unit: u)
                 v.zPosition = 20 + CGFloat(i)
@@ -231,7 +241,7 @@ final class BattleScene: SKScene {
             }()
             let slot = zone.width / CGFloat(n)
             let x = zone.minX + slot * (CGFloat(i) + 0.5)
-            let y = floorY + (i % 2 == 1 ? 14 * u : 0)
+            let y = floorY + (i % 2 == 1 ? 6 * u : 0)
             if animated { view.run(.move(to: CGPoint(x: x, y: y), duration: 0.25)) } else { view.position = CGPoint(x: x, y: y) }
             view.zPosition = 20 + (i % 2 == 1 ? 0 : 2) + CGFloat(i) * 0.1
         }
@@ -259,8 +269,11 @@ final class BattleScene: SKScene {
         let b = battle
         let canAct = !busy && !ended && b.phase == .player
         strikeButton.isEnabled = canAct
+        strikeCaption.alpha = canAct ? 1 : 0.55
         respinButton.isEnabled = canAct && b.respinsLeft > 0
-        Theme.set(respinCount, b.respinsLeft > 0 ? "x\(b.respinsLeft)" : "", size: 16 * u, color: Theme.cream, stroke: 3)
+        Theme.set(respinCount, "\(Loc.t("respin")) x\(b.respinsLeft)", size: 14 * u, font: Theme.title, color: Theme.cream, stroke: 3)
+        Theme.fit(respinCount, width: respinButton.size.width * 0.84)
+        respinCount.alpha = b.respinsLeft > 0 ? 1 : 0.5
         Theme.set(nudgeCount, b.nudgesLeft > 0 ? "\(Loc.t("nudge")) x\(b.nudgesLeft)" : "", size: 13 * u, font: Theme.title, color: Theme.cream, stroke: 3)
         let tutorial = Director.shared.run.stats.battlesWon == 0 && b.turn <= 2
         Theme.set(hint, tutorial ? Loc.t("tip_controls") : "", size: 13 * u, font: Theme.title, color: Theme.cream, stroke: 3.5)
