@@ -92,7 +92,7 @@ class MenuScene: SKScene, SafeScene {
         let lineCount = CGFloat(max(1, d.children.count))
         let used = (d.children.first as? SKLabelNode)?.fontSize ?? dSize
         let lineH = used * 1.22
-        let bottom = -h / 2 + 14 * u
+        let bottom = -h / 2 + 19 * u
         d.position = CGPoint(x: 0, y: bottom + (lineCount - 1) * lineH + used * 0.55); d.zPosition = 2
         b.addChild(d)
         let t = Theme.label(title, size: 18 * u, font: Theme.title, color: Theme.gold)
