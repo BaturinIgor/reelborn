@@ -27,7 +27,7 @@ public enum Heroes {
     /// Every starting bag holds at least this many of one family, so a first-battle line is plausible.
     public static let minStartingFamily = 4
     public static let all: [HeroDef] = [
-        HeroDef(id: .knight, maxHP: 63, startingBag: ["sword", "sword", "sword", "sword", "shield", "shield", "shield", "potion", "war_banner"],
+        HeroDef(id: .knight, maxHP: 59, startingBag: ["sword", "sword", "sword", "sword", "shield", "shield", "shield", "potion", "war_banner"],
                 startingGold: 60, ultimate: .oath, art: "knight"),
         HeroDef(id: .witch, maxHP: 62, startingBag: ["fireball", "fireball", "fireball", "fireball", "poison", "poison", "candle", "mushroom", "moon"],
                 startingGold: 60, ultimate: .coven, art: "witch"),
