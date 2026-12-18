@@ -75,7 +75,7 @@ final class SettingsScene: MenuScene {
 
     override func build() {
         let snd = Sound.shared
-        let w = min(200 * u, area.width * 0.26), h = min(170 * u, area.height * 0.42)
+        let w0 = min(200 * u, area.width * 0.26), h = min(170 * u, area.height * 0.42)
         let y = area.midY + h * 0.18
         let items: [(String, String, Bool, () -> Void)] = [
             (Art.has("icon_sound") ? "icon_sound" : "icon_settings", Loc.t("settings.sound"), snd.soundOn, { snd.soundOn.toggle() }),
@@ -83,7 +83,7 @@ final class SettingsScene: MenuScene {
             ("icon_settings", Loc.t("set.haptics"), Prefs.haptics, { Prefs.haptics.toggle() }),
             ("icon_settings", Loc.t("set.shake"), Prefs.shake, { Prefs.shake.toggle(); Prefs.flash = Prefs.shake }),
         ]
-        let w = min(w, (area.width - 3 * 16 * u) / CGFloat(items.count))
+        let w = min(w0, (area.width - 3 * 16 * u) / CGFloat(items.count))
         for (i, it) in items.enumerated() {
             let x = area.midX + (CGFloat(i) - CGFloat(items.count - 1) / 2) * (w + 16 * u)
             let card = optionCard(icon: it.0, title: it.1, detail: Loc.t(it.2 ? "settings.on" : "settings.off"),
