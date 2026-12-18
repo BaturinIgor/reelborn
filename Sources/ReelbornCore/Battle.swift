@@ -45,9 +45,9 @@ public enum BattleEvent: Codable, Equatable {
 /// Global tuning knobs, set from `reelsim` runs (target: normal fights 3–5 turns, bosses 8–12).
 public enum Balance {
     /// Index = act - 1. Later acts already have bigger base numbers, so their scale is lower.
-    public static var enemyHP = [4.5, 3.2, 4.1]
+    public static var enemyHP = [4.5, 3.35, 4.1]
     /// Bosses use a lower share of the act multiplier so a boss fight lasts ~10–12 turns, not 17.
-    public static var bossShare = 0.8
+    public static var bossShare = 0.88
     public static var enemyDamage = [1.04, 0.95, 1.12]
     public static func hp(_ act: Int) -> Double { enemyHP[max(0, min(2, act - 1))] }
     public static func damage(_ act: Int) -> Double { enemyDamage[max(0, min(2, act - 1))] }
