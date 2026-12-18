@@ -164,7 +164,7 @@ final class ReelView: SKNode {
             g.size = CGSize(width: side, height: side)
             g.blendMode = .add
             g.color = tint; g.colorBlendFactor = 0.9
-            g.alpha = def.isCurse ? 0.35 : 0.3
+            g.alpha = def.isCurse ? 0.55 : 0.5
             g.zPosition = -1
             s.addChild(g)
         }

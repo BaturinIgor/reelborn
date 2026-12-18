@@ -94,7 +94,8 @@ class MenuScene: SKScene, SafeScene {
         let gap = 5 * u
         let t = Theme.label(title, size: 18 * u, font: Theme.title, color: Theme.gold)
         t.zPosition = 2
-        Theme.fit(t, width: w * 0.84)
+        // The frame's corner ornaments eat the sides of the title band.
+        Theme.fit(t, width: w * 0.68)
         t.position = CGPoint(x: 0, y: top - t.frame.height / 2)
         b.addChild(t)
         let titleBottom = top - t.frame.height
