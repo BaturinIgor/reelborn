@@ -668,6 +668,17 @@ final class BattleScene: SKScene {
         ring.blendMode = .add; ring.color = Theme.gold; ring.colorBlendFactor = 0.7; ring.alpha = 0.5
         ring.run(.repeatForever(.sequence([.fadeAlpha(to: 1, duration: 0.5), .fadeAlpha(to: 0.4, duration: 0.5)])))
         n.addChild(ring)
+        // The gold gauntlet points at what to press, bobbing gently.
+        if Art.has("ui_pointer") {
+            let hand = Art.sprite("ui_pointer", side: 64 * u)
+            let tipY = r.maxY + 8 * u
+            hand.position = CGPoint(x: r.midX + 6 * u, y: tipY + hand.size.height / 2)
+            hand.zPosition = 2
+            let bob = SKAction.sequence([.moveBy(x: 0, y: -10 * u, duration: 0.45), .moveBy(x: 0, y: 10 * u, duration: 0.45)])
+            bob.timingMode = .easeInEaseOut
+            hand.run(.repeatForever(bob))
+            n.addChild(hand)
+        }
         n.alpha = 0
         hud.addChild(n)
         n.run(.fadeIn(withDuration: 0.25))
@@ -870,18 +881,21 @@ final class BattleScene: SKScene {
         busy = true
         shownFate = 0
         refreshHUD(animated: true)
-        let center = CGPoint(x: size.width / 2, y: size.height / 2)
         hero.pose("ultimate", fade: 0.05)
-        FX.bloom("vfx_rays", in: stage, at: hero.position + CGPoint(x: 0, y: hero.height * 0.5), side: hero.height * 2.4, z: 15, duration: 1.1, spin: 1.2)
-        let t = FX.flipbook("vfx_ult_\(battle.heroDef.art)", in: stage, at: CGPoint(x: hero.position.x + hero.height * 0.2, y: hero.position.y + hero.height * 0.55),
+        // Igor: "used the ultimate, got no dopamine". Now a full-screen cut-in: the world dims, the hero's ultimate
+        // art slides in huge over sun rays and a mega impact, the ultimate's name and what it does slam in,
+        // three heavy haptic beats, then the machine stays charged with gold until the Strike.
+        let cine = ultCutIn()
+        FX.bloom("vfx_rays", in: stage, at: hero.position + CGPoint(x: 0, y: hero.height * 0.5), side: hero.height * 2.4, z: 15, duration: 1.1 + cine, spin: 1.2)
+        let t = cine + FX.flipbook("vfx_ult_\(battle.heroDef.art)", in: stage, at: CGPoint(x: hero.position.x + hero.height * 0.2, y: hero.position.y + hero.height * 0.55),
                             width: hero.height * 1.5, z: 25, frameTime: 0.07)
-        FX.shout(Loc.t("ult_ready"), in: hud, at: center, size: 54 * u, color: Theme.fate, hold: 0.45, maxWidth: area.width * 0.8)
-        FX.shake(stage, strength: 6 * u)
-        Haptics.hit(0.8); Sound.shared.duck(for: 2.0); Sound.shared.play(.hitHeavy); Sound.shared.play(.ult)
+        FX.shake(stage, strength: 10 * u, duration: 0.5)
+        Sound.shared.duck(for: 2.6); Sound.shared.play(.hitHeavy); Sound.shared.play(.ult)
         let changed = (0..<before.cols).filter { c in (0..<before.rows).contains { before.at(Cell(c, $0)) != battle.reel.at(Cell(c, $0)) } }
         run(.sequence([.wait(forDuration: max(0.6, t)), .run { [weak self] in
             guard let self else { return }
             self.hero.pose("master", fade: 0.2)
+            self.chargeMachine()
             self.reel.spin(columns: changed, to: self.battle.reel, fillers: self.fillers(), fast: true, tease: self.worthTease(self.battle.preview)) {
                 self.busy = false
                 self.reel.setSilenced(self.battle.preview.silenced)
@@ -891,6 +905,85 @@ final class BattleScene: SKScene {
     }
 
     private func fillers() -> [String] { battle.bag.map(\.defID) }
+
+    /// The ultimate's cut-in over the whole screen. Returns how long it holds the stage.
+    private func ultCutIn() -> TimeInterval {
+        guard Director.shared.shot == nil || true else { return 0 }
+        let art = battle.heroDef.art, id = battle.heroDef.id.rawValue
+        let layer = SKNode(); layer.zPosition = 400
+        addChild(layer)
+        let mid = CGPoint(x: size.width / 2, y: size.height / 2)
+        let dim = SKSpriteNode(color: .black, size: CGSize(width: size.width * 1.2, height: size.height * 1.2))
+        dim.position = mid; dim.alpha = 0
+        layer.addChild(dim)
+        dim.run(.fadeAlpha(to: 0.78, duration: 0.12))
+        // A slanted gold band across the screen, like a tarot card being slammed down.
+        let band = SKSpriteNode(color: Theme.fate, size: CGSize(width: size.width * 1.6, height: area.height * 0.46))
+        band.position = mid; band.zRotation = 0.12; band.alpha = 0; band.blendMode = .add
+        layer.addChild(band)
+        band.run(.sequence([.fadeAlpha(to: 0.28, duration: 0.1), .wait(forDuration: 1.0), .fadeOut(withDuration: 0.25)]))
+        let rays = Art.sprite("vfx_rays", side: area.height * 1.5)
+        rays.position = CGPoint(x: area.minX + area.width * 0.3, y: mid.y); rays.blendMode = .add; rays.alpha = 0
+        rays.run(.group([.fadeAlpha(to: 0.85, duration: 0.15), .rotate(byAngle: 0.8, duration: 1.4)]))
+        layer.addChild(rays)
+        if Art.has("vfx_mega_impact_1") {
+            _ = FX.flipbook("vfx_mega_impact", in: layer, at: rays.position, width: area.height * 1.25, z: 2, frameTime: 0.09)
+        }
+        // The hero, huge, sliding in from the left and drifting.
+        if let tex = Art.first(["\(art)_ultimate", "hero_\(art)_ultimate", "\(art)_master", "hero_\(art)_master"]) {
+            let h = area.height * 0.92
+            let pic = SKSpriteNode(texture: tex, size: CGSize(width: h * tex.size().width / max(1, tex.size().height), height: h))
+            let x = area.minX + area.width * 0.3
+            pic.position = CGPoint(x: x - area.width * 0.35, y: mid.y - 6 * u); pic.zPosition = 3; pic.alpha = 0
+            let inn = SKAction.group([.moveTo(x: x, duration: 0.16), .fadeIn(withDuration: 0.1)]); inn.timingMode = .easeOut
+            pic.run(.sequence([inn, .moveBy(x: 24 * u, y: 0, duration: 1.0),
+                               .group([.moveBy(x: area.width * 0.5, y: 0, duration: 0.22), .fadeOut(withDuration: 0.22)])]))
+            layer.addChild(pic)
+        }
+        // Name and effect slam in on the right.
+        let tx = area.minX + area.width * 0.72
+        let name = Theme.label(Loc.t("ult.\(id)"), size: 54 * u, font: Theme.title, color: Theme.gold, stroke: 6)
+        name.position = CGPoint(x: tx, y: mid.y + 14 * u); name.zPosition = 5
+        Theme.fit(name, width: area.width * 0.5)
+        name.setScale(2.2); name.alpha = 0
+        let slam = SKAction.group([.scale(to: 1, duration: 0.14), .fadeIn(withDuration: 0.08)]); slam.timingMode = .easeIn
+        name.run(.sequence([.wait(forDuration: 0.12), slam, .scale(to: 1.06, duration: 0.6), .wait(forDuration: 0.3), .fadeOut(withDuration: 0.2)]))
+        layer.addChild(name)
+        let fx = Theme.label(Loc.t("ultfx.\(id)"), size: 22 * u, font: Theme.title, color: Theme.cream, stroke: 4)
+        fx.position = CGPoint(x: tx, y: mid.y - 34 * u); fx.zPosition = 5; fx.alpha = 0
+        Theme.fit(fx, width: area.width * 0.5)
+        fx.run(.sequence([.wait(forDuration: 0.32), .fadeIn(withDuration: 0.12), .wait(forDuration: 0.75), .fadeOut(withDuration: 0.2)]))
+        layer.addChild(fx)
+        FX.burst(in: layer, at: name.position, count: 18, radius: 160 * u, size: 26 * u, z: 4)
+        // Three heavy beats.
+        Haptics.hit(1)
+        run(.sequence([.wait(forDuration: 0.14), .run { Haptics.hit(0.85); Sound.shared.play(.hitHeavy2, volume: 0.9, pitch: 0.7) },
+                       .wait(forDuration: 0.2), .run { Haptics.hit(0.7); Sound.shared.play(.fanfare, volume: 0.55) }]))
+        let hold: TimeInterval = 1.45
+        dim.run(.sequence([.wait(forDuration: hold - 0.25), .fadeOut(withDuration: 0.25)]))
+        layer.run(.sequence([.wait(forDuration: hold + 0.1), .removeFromParent()]))
+        return hold
+    }
+
+    /// While the ultimate is armed the machine glows gold and the Strike dial pulses, until it is struck.
+    private var ultAura: SKNode?
+    private func chargeMachine() {
+        ultAura?.removeFromParent()
+        let n = SKNode(); n.zPosition = reel.zPosition - 1
+        let glow = Art.sprite("vfx_rays", side: max(reel.frameSize.width, reel.frameSize.height) * 1.5)
+        glow.blendMode = .add; glow.color = Theme.fate; glow.colorBlendFactor = 0.5; glow.alpha = 0.35
+        glow.run(.repeatForever(.group([.rotate(byAngle: .pi, duration: 6),
+                                        .sequence([.fadeAlpha(to: 0.6, duration: 0.6), .fadeAlpha(to: 0.3, duration: 0.6)])])))
+        n.addChild(glow)
+        n.position = reel.position
+        reel.parent?.addChild(n)
+        ultAura = n
+        strikeButton.run(.repeatForever(.sequence([.scale(to: 1.1, duration: 0.4), .scale(to: 1, duration: 0.4)])), withKey: "charged")
+    }
+    private func dischargeMachine() {
+        ultAura?.run(.sequence([.fadeOut(withDuration: 0.3), .removeFromParent()])); ultAura = nil
+        strikeButton.removeAction(forKey: "charged"); strikeButton.setScale(1)
+    }
 
     /// After a respin lands a combo, light it up right away so the player feels it before striking.
     private func celebratePreview() {
@@ -956,6 +1049,17 @@ final class BattleScene: SKScene {
         refreshControls()
         let before = battle
         let result = before.preview
+        if before.ultArmed != nil {
+            dischargeMachine()
+            run(.wait(forDuration: 0.55)) { [weak self] in
+                guard let self, let e = self.battle.enemies.first(where: { $0.isAlive }) ?? before.enemies.first,
+                      let v = self.enemyViews[e.id] else { return }
+                let p = CGPoint(x: v.position.x, y: v.position.y + v.calculateAccumulatedFrame().height * 0.4)
+                _ = FX.flipbook("vfx_mega_impact", in: self.stage, at: p, width: self.area.height * 0.9, z: 70, frameTime: 0.06)
+                FX.shake(self.stage, strength: 14 * self.u, duration: 0.45)
+                Haptics.hit(1); Sound.shared.play(.hitHeavy2, pitch: 0.75)
+            }
+        }
         battle.commit()
         let after = battle
         play(result: result, before: before, after: after)
@@ -995,6 +1099,16 @@ final class BattleScene: SKScene {
         let l = Theme.label("0", size: maxSize, font: Theme.number, color: Theme.cream, stroke: 6)
         l.position = at; l.zPosition = 120; l.setScale(0.5)
         hud.addChild(l)
+        // A carved plaque behind the number so it reads over any background.
+        var plaque: SKSpriteNode?
+        if Art.has("plaque_tally") {
+            let pl = Art.sprite("plaque_tally", width: max(maxSize * 3.6, 150 * u))
+            pl.position = CGPoint(x: at.x, y: at.y + maxSize * 0.05)
+            pl.zPosition = 119.5; pl.setScale(0.6); pl.alpha = 0
+            pl.run(.group([.fadeIn(withDuration: 0.12), .scale(to: 1, duration: 0.18)]))
+            hud.addChild(pl)
+            plaque = pl
+        }
         let steps = max(6, min(24, Int(d / 0.045)))
         var acts: [SKAction] = []
         for i in 1...steps {
@@ -1029,11 +1143,22 @@ final class BattleScene: SKScene {
                         FX.shout(Loc.t("record.hit", total), in: self.hud, at: CGPoint(x: self.area.midX, y: self.area.maxY - 80 * self.u),
                                  size: 30 * self.u, color: Theme.gold, z: 122, hold: 0.7, maxWidth: self.area.width * 0.6, banner: "combo_banner")
                         Sound.shared.play(.fanfare, volume: 0.55)
+                        if Art.has("badge_record") {
+                            let medal = Art.sprite("badge_record", side: 120 * self.u)
+                            medal.position = CGPoint(x: self.area.midX, y: self.area.maxY - 150 * self.u)
+                            medal.zPosition = 123; medal.setScale(2.2); medal.alpha = 0
+                            let inn = SKAction.group([.fadeIn(withDuration: 0.12), .scale(to: 1, duration: 0.22)]); inn.timingMode = .easeOut
+                            medal.run(.sequence([inn, .rotate(byAngle: 0.08, duration: 0.1), .rotate(byAngle: -0.08, duration: 0.1),
+                                                 .wait(forDuration: 1.0), .group([.fadeOut(withDuration: 0.3), .scale(to: 0.8, duration: 0.3)]), .removeFromParent()]))
+                            self.hud.addChild(medal)
+                            FX.burst(in: self.hud, at: medal.position, count: 14, radius: 90 * self.u, size: 22 * self.u, z: 122)
+                        }
                     }
                 }
             }
         })
         acts.append(.wait(forDuration: 0.9))
+        acts.append(.run { plaque?.run(.sequence([.fadeOut(withDuration: 0.3), .removeFromParent()])) })
         acts.append(.group([.fadeOut(withDuration: 0.3), .moveBy(x: 0, y: 20 * u, duration: 0.3)]))
         acts.append(.removeFromParent())
         l.run(.sequence(acts))
@@ -1623,7 +1748,21 @@ final class BattleScene: SKScene {
             Haptics.hit(1); Sound.shared.play(.hitHeavy2, volume: 0.9, pitch: 0.6)
             let isBoss = enemyViews.values.contains(where: { $0.def.tier == .boss })
             run(.wait(forDuration: 0.15)) { Sound.shared.play(.fanfare, volume: isBoss ? 1 : 0.75) }
-            // A fallen boss earns a second wave of light a beat later.
+            // The boss's golden thread of fate snaps (story beat), then a second wave of light.
+            if isBoss, let boss = enemyViews.values.first(where: { $0.def.tier == .boss }), let par = boss.parent,
+               Art.has("vfx_thread_snap_1") {
+                let frames = (1...3).compactMap { Art.has("vfx_thread_snap_\($0)") ? Art.tex("vfx_thread_snap_\($0)") : nil }
+                let snap = SKSpriteNode(texture: frames.first)
+                let side = min(area.height * 0.95, area.width * 0.6)
+                snap.size = CGSize(width: side, height: side)
+                snap.position = boss.position; snap.zPosition = 101
+                snap.blendMode = .add; snap.alpha = 0
+                par.addChild(snap)
+                snap.run(.sequence([.wait(forDuration: 0.25), .fadeIn(withDuration: 0.08),
+                                    .animate(with: frames, timePerFrame: 0.16, resize: false, restore: false),
+                                    .group([.fadeOut(withDuration: 0.7), .scale(to: 1.15, duration: 0.7)]), .removeFromParent()]))
+                run(.wait(forDuration: 0.5)) { Sound.shared.play(.hitHeavy2, volume: 0.7, pitch: 1.4); Haptics.hit(0.9) }
+            }
             if isBoss {
                 run(.wait(forDuration: 0.6)) { [weak self] in
                     guard let self else { return }

@@ -1,11 +1,19 @@
 import SpriteKit
 import ReelbornCore
 
-/// The act map: 13 floors left to right, up to 4 lanes. Dotted paths join nodes;
-/// the nodes you can enter next pulse, the star marks where you stand.
+/// The act map: 13 floors left to right on the act's wide painted map, swiped sideways. Paths never cross;
+/// the walked path glows, the next steps pulse, the star marks where you stand.
 final class MapScene: SKScene {
     var safe = UIEdgeInsets.zero
     private let stage = SKNode()
+    /// Scrolls left and right under the fixed top bar.
+    private let world = SKNode()
+    private var worldW: CGFloat = 0
+    private var maxScroll: CGFloat = 0
+    /// Acts whose «boss first, then back to the start» fly-over already played.
+    private static var introShownStore = Set<Int>()
+    private var introShown: Set<Int> { get { Self.introShownStore } set { Self.introShownStore = newValue } }
+    private var dragStartX: CGFloat = 0, worldX0: CGFloat = 0, dragged = false, lastX: CGFloat = 0, velocity: CGFloat = 0, lastT: TimeInterval = 0
     private var nodeSprites: [Int: SKSpriteNode] = [:]
     /// Node whose tooltip is open; a second tap on an open, reachable node goes there.
     private var selected: Int?
@@ -45,17 +53,23 @@ final class MapScene: SKScene {
                           height: size.height - max(safe.bottom, 8) - max(safe.top, 8))
         u = min(area.height / 390, area.width / 760)
 
-        let bg = SKSpriteNode(texture: Art.first(["bg_map", "bg_menu"]))
-        if let t = bg.texture {
+        // The act's own wide map scrolls under a fixed top bar; the old full-screen map stays as a backdrop.
+        let back = SKSpriteNode(texture: Art.first(["bg_map", "bg_menu"]))
+        if let t = back.texture {
             let k = max(size.width / t.size().width, size.height / t.size().height)
-            bg.size = CGSize(width: t.size().width * k, height: t.size().height * k)
+            back.size = CGSize(width: t.size().width * k, height: t.size().height * k)
         }
-        bg.position = CGPoint(x: size.width / 2, y: size.height / 2)
-        bg.zPosition = -100
-        stage.addChild(bg)
-        let shade = SKSpriteNode(color: UIColor(white: 0, alpha: 0.28), size: size)
-        shade.position = bg.position; shade.zPosition = -99
-        stage.addChild(shade)
+        back.position = CGPoint(x: size.width / 2, y: size.height / 2)
+        back.zPosition = -300
+        stage.addChild(back)
+        world.removeAllChildren(); world.removeAllActions()
+        if world.parent == nil { stage.addChild(world) }
+        world.zPosition = -60
+        // A dark band keeps the top bar readable over the scrolling map.
+        let band = SKSpriteNode(color: UIColor(white: 0, alpha: 0.42), size: CGSize(width: size.width, height: size.height - area.maxY + 52 * min(area.height / 390, area.width / 760)))
+        band.anchorPoint = CGPoint(x: 0.5, y: 1)
+        band.position = CGPoint(x: size.width / 2, y: size.height); band.zPosition = -1
+        stage.addChild(band)
 
         // Top bar: act title centre, HP left, gold right.
         let topH = 40 * u
@@ -94,53 +108,80 @@ final class MapScene: SKScene {
         coin.position = CGPoint(x: gold.position.x - gold.frame.width - 16 * u, y: title.position.y)
         stage.addChild(coin)
 
-        // Map grid.
-        let box = CGRect(x: area.minX + 20 * u, y: area.minY + 14 * u, width: area.width - 40 * u, height: area.height - topH - 24 * u)
-        // One extra column for the boss so it never sits on top of the last campfire.
-        let floors = CGFloat(ActMap.floors + 1), lanes = CGFloat(ActMap.width)
+        // Map: floors at an even step left to right, lanes evenly spaced, no jitter. Wider than the screen: swipe.
+        let top = area.maxY - topH - 6 * u, bottom = area.minY + 26 * u
+        let step = 112 * u, margin = 70 * u
+        let floors = ActMap.floors
+        worldW = margin * 2 + step * CGFloat(floors) + 40 * u
+        let laneH = (top - bottom) / CGFloat(ActMap.width)
         func pos(_ n: MapNode) -> CGPoint {
-            if n.kind == .boss { return CGPoint(x: box.maxX - box.width / floors / 2, y: box.midY) }
-            var g = SeededRNG(seed: UInt64(n.id * 7919 + run.act * 104729))
-            let jx = (CGFloat(g.next() % 100) / 100 - 0.5) * box.width / floors * 0.35
-            let jy = (CGFloat(g.next() % 100) / 100 - 0.5) * box.height / lanes * 0.35
-            return CGPoint(x: box.minX + (CGFloat(n.floor) + 0.5) * box.width / floors + jx,
-                           y: box.minY + (CGFloat(n.col) + 0.5) * box.height / lanes + jy)
+            if n.kind == .boss { return CGPoint(x: margin + step * CGFloat(floors) + 30 * u, y: (top + bottom) / 2) }
+            return CGPoint(x: margin + step * CGFloat(n.floor), y: bottom + (CGFloat(n.col) + 0.5) * laneH)
         }
+        // The act's painted map fills the whole scroll width.
+        let wide = SKSpriteNode(texture: Art.first(["map_act\(run.act)_wide", "map_act1_wide", "bg_map"]))
+        if let t = wide.texture {
+            let k = max(worldW / t.size().width, size.height / t.size().height)
+            wide.size = CGSize(width: t.size().width * k, height: t.size().height * k)
+        }
+        wide.position = CGPoint(x: worldW / 2, y: size.height / 2)
+        wide.zPosition = -100
+        world.addChild(wide)
+        let shade = SKSpriteNode(color: UIColor(white: 0, alpha: 0.32), size: CGSize(width: worldW + 4, height: size.height))
+        shade.position = wide.position; shade.zPosition = -99
+        world.addChild(shade)
+
         let here = run.position
         let avail = Set(run.availableNodes.map(\.id))
         let cur = run.currentFloor
+        let trail = run.trail
+        // Everything still reachable from where you stand: shown bright; dead branches fade.
+        var reach = Set<Int>(avail)
+        var frontier = Array(avail)
+        while let id = frontier.popLast() {
+            for n in run.map.node(id).next where !reach.contains(n) { reach.insert(n); frontier.append(n) }
+        }
+        var walked = Set<String>()
+        for (a, b) in zip(trail, trail.dropFirst()) { walked.insert("\(a)-\(b)") }
 
-        // Paths as rows of dots.
-        let dot = Art.tex("map_dot_small")
+        // Paths: soft S-curves, one shape per look (three draw calls in all).
+        let dim = CGMutablePath(), open = CGMutablePath(), lit = CGMutablePath()
         for n in run.map.nodes {
             let a = pos(n)
             for id in n.next {
-                let m = run.map.node(id), b = pos(m)
-                let live = n.id == here
-                let past = n.floor < cur && m.floor <= cur
-                let len = hypot(b.x - a.x, b.y - a.y)
-                let gap = 9 * u, steps = max(1, Int(len / gap))
-                for i in 1..<steps {
-                    let t = CGFloat(i) / CGFloat(steps)
-                    let d = SKSpriteNode(texture: dot, size: CGSize(width: 5 * u, height: 5 * u))
-                    d.position = CGPoint(x: a.x + (b.x - a.x) * t, y: a.y + (b.y - a.y) * t)
-                    d.alpha = live ? 1 : (past ? 0.25 : 0.5)
-                    if live { d.setScale(1.3) }
-                    d.zPosition = 1
-                    stage.addChild(d)
-                }
+                let b = pos(run.map.node(id))
+                let path: CGMutablePath
+                if walked.contains("\(n.id)-\(id)") { path = lit }
+                else if (n.id == here || (here == nil && n.floor == 0) || reach.contains(n.id)) && reach.contains(id) { path = open }
+                else { path = dim }
+                let mx = (a.x + b.x) / 2
+                path.move(to: a)
+                path.addCurve(to: b, control1: CGPoint(x: mx, y: a.y), control2: CGPoint(x: mx, y: b.y))
             }
         }
+        func stroke(_ p: CGPath, _ c: UIColor, _ w: CGFloat, _ z: CGFloat) {
+            let sh = SKShapeNode(path: p)
+            sh.strokeColor = c; sh.lineWidth = w; sh.lineCap = .round
+            sh.isAntialiased = true; sh.zPosition = z
+            world.addChild(sh)
+        }
+        stroke(dim, UIColor(white: 0.75, alpha: 0.22), 2 * u, 1)
+        stroke(open, UIColor(red: 0.55, green: 0.42, blue: 0.2, alpha: 0.55), 6 * u, 1.5)
+        stroke(open, Theme.gold.withAlphaComponent(0.85), 2.4 * u, 1.6)
+        stroke(lit, UIColor(red: 1, green: 0.8, blue: 0.35, alpha: 0.35), 9 * u, 1.7)
+        stroke(lit, UIColor(red: 1, green: 0.93, blue: 0.7, alpha: 1), 3.2 * u, 1.8)
 
         // Nodes.
+        let visited = Set(trail)
         for n in run.map.nodes {
-            let side = (n.kind == .boss ? 80 : 48) * u
+            let side = (n.kind == .boss ? 96 : 52) * u
             let s = Art.sprite(Self.art(n.kind), side: side)
             s.position = pos(n)
             s.zPosition = 5
             s.name = "node"
             s.userData = ["id": n.id]
-            if n.floor < cur || (n.floor == cur && n.id != here) { s.alpha = 0.4 }
+            if visited.contains(n.id) { s.alpha = n.id == here ? 1 : 0.7 }
+            else if n.kind != .boss && !reach.contains(n.id) && !(here == nil && n.floor == 0) { s.alpha = 0.38 }
             if avail.contains(n.id) {
                 let glow = Art.sprite("vfx_spark", side: side * 1.9)
                 glow.blendMode = .add; glow.alpha = 0.55; glow.zPosition = -1
@@ -148,23 +189,44 @@ final class MapScene: SKScene {
                 glow.run(.repeatForever(.sequence([.fadeAlpha(to: 0.85, duration: 0.6), .fadeAlpha(to: 0.4, duration: 0.6)])))
                 s.run(.repeatForever(.sequence([.scale(to: 1.12, duration: 0.6), .scale(to: 1.0, duration: 0.6)])))
             }
-            stage.addChild(s)
+            if n.kind == .boss {
+                let ring = Art.sprite(Art.has("tile_highlight") ? "tile_highlight" : "vfx_spark", side: side * 1.35)
+                ring.zPosition = -1; ring.alpha = 0.7
+                ring.run(.repeatForever(.rotate(byAngle: .pi * 2, duration: 18)))
+                s.addChild(ring)
+            }
+            world.addChild(s)
             nodeSprites[n.id] = s
         }
         if let h = here, let s = nodeSprites[h] {
             let star = Art.sprite("map_star", side: 30 * u)
-            star.position = CGPoint(x: s.position.x, y: s.position.y + 30 * u)
+            star.position = CGPoint(x: s.position.x, y: s.position.y + 34 * u)
             star.zPosition = 8
             star.run(.repeatForever(.sequence([.moveBy(x: 0, y: 4 * u, duration: 0.7), .moveBy(x: 0, y: -4 * u, duration: 0.7)])))
-            stage.addChild(star)
+            world.addChild(star)
         }
         if here == nil {
-            let tip = Theme.label(Loc.t("map_tip"), size: 14 * u, font: Theme.title, color: Theme.cream, stroke: 3)
-            tip.position = CGPoint(x: box.minX + box.width / floors * 1.4, y: area.minY + 14 * u)
-            tip.horizontalAlignmentMode = .left
+            let tip = Theme.label(Loc.t("map_tip"), size: 15 * u, font: Theme.title, color: Theme.cream, stroke: 3)
+            tip.position = CGPoint(x: area.midX, y: area.minY + 8 * u)
             stage.addChild(tip)
         }
+
+        // Camera: on a fresh act it shows the boss first, then glides back to the start;
+        // later it sits on the step you are about to take.
+        maxScroll = max(0, worldW - size.width)
+        let focusX = (here.map { pos(run.map.node($0)).x } ?? margin) + step * 0.9
+        let target = clampX(size.width * 0.42 - focusX)
+        if here == nil && Director.shared.shot == nil && !introShown.contains(run.act) {
+            introShown.insert(run.act)
+            world.position.x = clampX(-maxScroll)
+            world.run(.sequence([.wait(forDuration: 0.6), {
+                let m = SKAction.moveTo(x: target, duration: 1.6); m.timingMode = .easeInEaseOut; return m }()]))
+        } else {
+            world.position.x = target
+        }
     }
+
+    private func clampX(_ x: CGFloat) -> CGFloat { min(0, max(-maxScroll, x)) }
 
     private func openBag() {
         guard bagView == nil, pauseMenu == nil, !busy else { return }
@@ -195,10 +257,43 @@ final class MapScene: SKScene {
         pauseMenu = m
     }
 
+    override func touchesBegan(_ touches: Set<UITouch>, with event: UIEvent?) {
+        guard let t = touches.first, pauseMenu == nil, bagView == nil else { return }
+        let p = t.location(in: self)
+        dragStartX = p.x; lastX = p.x; lastT = t.timestamp; velocity = 0
+        worldX0 = world.position.x; dragged = false
+        world.removeAllActions()
+    }
+
+    override func touchesMoved(_ touches: Set<UITouch>, with event: UIEvent?) {
+        guard let t = touches.first, pauseMenu == nil, bagView == nil, !busy else { return }
+        let p = t.location(in: self)
+        if !dragged && abs(p.x - dragStartX) > 8 * u { dragged = true; closeTooltip() }
+        guard dragged else { return }
+        var x = worldX0 + p.x - dragStartX
+        if x > 0 { x *= 0.35 } else if x < -maxScroll { x = -maxScroll + (x + maxScroll) * 0.35 }
+        world.position.x = x
+        let dt = max(t.timestamp - lastT, 0.001)
+        velocity = velocity * 0.4 + (p.x - lastX) / CGFloat(dt) * 0.6
+        lastX = p.x; lastT = t.timestamp
+    }
+
+    override func touchesCancelled(_ touches: Set<UITouch>, with event: UIEvent?) {
+        if dragged { dragged = false; let m = SKAction.moveTo(x: clampX(world.position.x), duration: 0.3); m.timingMode = .easeOut; world.run(m) }
+    }
+
     override func touchesEnded(_ touches: Set<UITouch>, with event: UIEvent?) {
         guard let p = touches.first?.location(in: self) else { return }
         if let m = pauseMenu { m.tap(p); return }
         if let v = bagView { v.tap(v.convert(p, from: self)); return }
+        if dragged {
+            dragged = false
+            // A flick keeps gliding, then settles inside the map.
+            let target = clampX(world.position.x + velocity * 0.28)
+            let m = SKAction.moveTo(x: target, duration: 0.45); m.timingMode = .easeOut
+            world.run(m)
+            return
+        }
         guard !busy else { return }
         if let bb = bagButton, bb.contains(p) {
             bb.press(); Haptics.tap(); Sound.shared.play(.page); bb.action?(); return
@@ -210,8 +305,9 @@ final class MapScene: SKScene {
            goBtn.contains(convert(p, to: tip)), let id = selected, let s = nodeSprites[id] {
             goBtn.press(); go(to: id, s); return
         }
-        let hit = nodeSprites.filter { hypot($0.value.position.x - p.x, $0.value.position.y - p.y) < 30 * u }
-            .min { hypot($0.value.position.x - p.x, $0.value.position.y - p.y) < hypot($1.value.position.x - p.x, $1.value.position.y - p.y) }
+        let w = convert(p, to: world)
+        let hit = nodeSprites.filter { hypot($0.value.position.x - w.x, $0.value.position.y - w.y) < 34 * u }
+            .min { hypot($0.value.position.x - w.x, $0.value.position.y - w.y) < hypot($1.value.position.x - w.x, $1.value.position.y - w.y) }
         guard let id = hit?.key, let s = hit?.value else { closeTooltip(); return }
         if selected == id && avail(id) { go(to: id, s); return }
         showTooltip(id, s)
@@ -254,9 +350,10 @@ final class MapScene: SKScene {
             tip.addChild(goBtn)
         }
         // Beside the node, kept on screen.
-        var x = s.position.x + (s.position.x > area.midX ? -1 : 1) * (w / 2 + s.size.width * 0.6)
+        let sp = convert(s.position, from: world)
+        var x = sp.x + (sp.x > area.midX ? -1 : 1) * (w / 2 + s.size.width * 0.6)
         x = min(max(x, area.minX + w / 2), area.maxX - w / 2)
-        var y = s.position.y
+        var y = sp.y
         y = min(max(y, area.minY + h / 2 + 4 * u), area.maxY - h / 2 - 50 * u)
         tip.position = CGPoint(x: x, y: y)
         tip.alpha = 0; tip.setScale(0.9)

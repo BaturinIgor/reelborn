@@ -370,7 +370,7 @@ extension Battle {
 
 /// Keys match the property names, so they read what the synthesized `encode(to:)` writes.
 private enum RunStateKey: String, CodingKey {
-    case schemaVersion, hero, seed, omenLevel, hp, maxHP, gold, fate, bag, arcana, allies, cols, rows, act, map, position, screen, battle, reward, shop, removePrice, forgeUsed, expansions, bonus, stats, rng, nextID, seenEvents
+    case schemaVersion, hero, seed, omenLevel, hp, maxHP, gold, fate, bag, arcana, allies, cols, rows, act, map, position, screen, battle, reward, shop, removePrice, forgeUsed, expansions, bonus, stats, rng, nextID, seenEvents, trail
 }
 
 extension RunState {
@@ -402,6 +402,7 @@ extension RunState {
         map = m
         position = try? c.decodeIfPresent(Int.self, forKey: .position)
         if let p = position, !ids.contains(p) { position = nil }
+        trail = ((try? c.decodeIfPresent([Int].self, forKey: .trail)) ?? nil)?.filter(ids.contains) ?? (position.map { [$0] } ?? [])
         screen = c.value(.screen, or: .map)
         battle = try? c.decodeIfPresent(Battle.self, forKey: .battle)
         reward = try? c.decodeIfPresent(RewardOffer.self, forKey: .reward)

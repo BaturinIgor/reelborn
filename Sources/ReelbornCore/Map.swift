@@ -38,21 +38,32 @@ public struct ActMap: Codable, Equatable {
             }
         }
         let boss = MapNode(id: id, floor: floors, col: 1, kind: .boss, next: [])
-        // Edges: each node links to next-floor nodes within one column; everyone gets in and out.
+        // Edges never cross: a staircase merge of two sorted floors gives every node a way in and out,
+        // then a few extra forks are added only where they keep the drawing planar.
         for f in 0..<(floors - 1) {
-            let here = nodes.indices.filter { nodes[$0].floor == f }
-            let there = nodes.indices.filter { nodes[$0].floor == f + 1 }
-            for h in here {
-                var links = there.filter { abs(nodes[$0].col - nodes[h].col) <= 1 }.map { nodes[$0].id }
-                if links.isEmpty, let near = there.min(by: { abs(nodes[$0].col - nodes[h].col) < abs(nodes[$1].col - nodes[h].col) }) {
-                    links = [nodes[near].id]
+            let here = nodes.indices.filter { nodes[$0].floor == f }.sorted { nodes[$0].col < nodes[$1].col }
+            let there = nodes.indices.filter { nodes[$0].floor == f + 1 }.sorted { nodes[$0].col < nodes[$1].col }
+            var edges: [(Int, Int)] = []
+            var i = 0, j = 0
+            edges.append((0, 0))
+            while i < here.count - 1 || j < there.count - 1 {
+                if i == here.count - 1 { j += 1 }
+                else if j == there.count - 1 { i += 1 }
+                else {
+                    let di = abs(nodes[here[i + 1]].col - nodes[there[j]].col)
+                    let dj = abs(nodes[here[i]].col - nodes[there[j + 1]].col)
+                    if di < dj { i += 1 } else if dj < di { j += 1 } else { i += 1; j += 1 }
                 }
-                nodes[h].next = links
+                edges.append((i, j))
             }
-            for t in there where !here.contains(where: { nodes[$0].next.contains(nodes[t].id) }) {
-                guard let near = here.min(by: { abs(nodes[$0].col - nodes[t].col) < abs(nodes[$1].col - nodes[t].col) }) else { continue }
-                nodes[near].next.append(nodes[t].id)
+            // Extra forks: (i, j+1) is planar when no edge (i', j') with i' > i, j' <= j exists — i.e. i is the last
+            // node linking to j. Add one at about a third of the chances so there are real choices.
+            for (a, b) in edges where b + 1 < there.count && rng.int(in: 0...2) == 0 {
+                let crosses = edges.contains { $0.0 > a && $0.1 <= b }
+                let dup = edges.contains { $0.0 == a && $0.1 == b + 1 }
+                if !crosses && !dup && abs(nodes[here[a]].col - nodes[there[b + 1]].col) <= 1 { edges.append((a, b + 1)) }
             }
+            for (a, b) in edges { nodes[here[a]].next.append(nodes[there[b]].id) }
         }
         for k in nodes.indices where nodes[k].floor == floors - 1 { nodes[k].next = [boss.id] }
         nodes.append(boss)

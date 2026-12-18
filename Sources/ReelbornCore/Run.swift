@@ -90,6 +90,8 @@ public struct RunState: Codable, Equatable {
     public var act = 1
     public var map: ActMap
     public var position: Int?
+    /// Nodes entered this act, in order (the lit path on the map).
+    public var trail: [Int] = []
     public var screen: Screen = .map
     public var battle: Battle?
     public var reward: RewardOffer?
@@ -175,6 +177,7 @@ public struct RunState: Codable, Equatable {
     public mutating func enter(_ nodeID: Int) {
         guard availableNodes.contains(where: { $0.id == nodeID }) else { return }
         position = nodeID
+        trail.append(nodeID)
         stats.nodesVisited += 1
         let node = map.node(nodeID)
         switch node.kind {
@@ -453,6 +456,7 @@ public struct RunState: Codable, Equatable {
         var r = rng.fork()
         map = ActMap.generate(act: act, rng: &r)
         position = nil
+        trail = []
         hp = min(maxHP, hp + (maxHP - hp) * 6 / 10)
         screen = .map
     }

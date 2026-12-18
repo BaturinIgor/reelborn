@@ -23,7 +23,11 @@ PER_NAME = {"machine_gear_big": 420, "machine_gear_small": 300, "spin_button_idl
             "hold_lock": 200, "nudge_up": 160, "nudge_down": 160, "vfx_coin": 128, "vfx_coin_side": 128,
             "ult_button_knight": 300, "tile_highlight": 384, "vfx_spark": 256, "vfx_ember": 256,
             "chest_open": 420, "chest_closed": 420, "ult_meter_frame": 600, "ult_meter_fill": 600,
-            "count_badge": 160, "intent_bubble": 200, "hpbar_enemy_frame": 600, "hpbar_fill_red": 600, "hpbar_fill_shield": 600}
+            "count_badge": 160, "intent_bubble": 200, "hpbar_enemy_frame": 600, "hpbar_fill_red": 600, "hpbar_fill_shield": 600,
+            "vfx_thread_snap_1": 1024, "vfx_thread_snap_2": 1024, "vfx_thread_snap_3": 1024,
+            "vfx_mega_impact_1": 768, "vfx_mega_impact_2": 768, "vfx_mega_impact_3": 768, "vfx_mega_impact_4": 768,
+            "ui_pointer": 240, "badge_record": 360,
+            "map_act1_wide": 2400, "map_act2_wide": 2400, "map_act3_wide": 2400}
 UI_SMALL = ("icon_", "node_", "intent_", "status_", "map_", "talent_")
 
 def despill(im):

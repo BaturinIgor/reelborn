@@ -131,7 +131,51 @@ final class CodexScene: MenuScene {
     enum Tab: Int { case symbols, enemies, arcana }
     private var tab = Tab.symbols
     private var detail: String?
+    private weak var scroller: SKNode?
+    private var scrollY: CGFloat = 0, scrollMax: CGFloat = 0
+    private var gridRect = CGRect.zero
+    private var dragStart: CGPoint?, dragY0: CGFloat = 0, dragged = false
     override var backgroundArt: [String] { ["bg_codex", "bg_menu"] }
+
+    override func touchesBegan(_ touches: Set<UITouch>, with event: UIEvent?) {
+        guard let p = touches.first?.location(in: self) else { return }
+        dragged = false
+        dragStart = gridRect.contains(p) ? p : nil
+        dragY0 = scrollY
+        scroller?.removeAction(forKey: "fling")
+    }
+    override func touchesMoved(_ touches: Set<UITouch>, with event: UIEvent?) {
+        guard let s0 = dragStart, let p = touches.first?.location(in: self) else { return }
+        if abs(p.y - s0.y) > 8 { dragged = true }
+        guard dragged else { return }
+        // Rubber band past the ends.
+        var y = dragY0 + (p.y - s0.y)
+        if y < 0 { y *= 0.35 } else if y > scrollMax { y = scrollMax + (y - scrollMax) * 0.35 }
+        scrollY = y
+        scroller?.position.y = y
+    }
+    override func touchesEnded(_ touches: Set<UITouch>, with event: UIEvent?) {
+        if dragged {
+            dragStart = nil; dragged = false
+            let target = min(max(0, scrollY), scrollMax)
+            if target != scrollY {
+                scrollY = target
+                let a = SKAction.moveTo(y: target, duration: 0.25); a.timingMode = .easeOut
+                scroller?.run(a, withKey: "fling")
+            }
+            return
+        }
+        dragStart = nil
+        // Tiles scrolled out of the window are clipped, so they must not catch taps either.
+        if let p = touches.first?.location(in: self), !gridRect.contains(p) {
+            let all = buttons
+            buttons = all.filter { $0.parent !== scroller }
+            super.touchesEnded(touches, with: event)
+            buttons = all
+            return
+        }
+        super.touchesEnded(touches, with: event)
+    }
     override var titleKey: String { "codex.title" }
 
     override func build() {
@@ -142,7 +186,7 @@ final class CodexScene: MenuScene {
             Theme.set(b.caption, Loc.t(key), size: 13 * u, font: Theme.title)
             b.caption.verticalAlignmentMode = .center
             b.position = CGPoint(x: area.midX + CGFloat(i - 1) * 130 * u, y: area.maxY - 52 * u)
-            b.action = { [weak self] in self?.tab = t; self?.detail = nil; self?.layout() }
+            b.action = { [weak self] in self?.tab = t; self?.detail = nil; self?.scrollY = 0; self?.layout() }
             stage.addChild(b); buttons.append(b)
         }
         var entries: [(id: String, art: String, seen: Bool)] = []
@@ -161,29 +205,48 @@ final class CodexScene: MenuScene {
 
         let detailW = area.width * 0.3
         let grid = CGRect(x: area.minX, y: area.minY + 46 * u, width: area.width - detailW - 10 * u, height: area.height - 120 * u)
-        var side: CGFloat = 70 * u, cols = 1
-        while side > 24 * u {
-            cols = max(1, Int(grid.width / side))
-            if CGFloat(Int(ceil(Double(entries.count) / Double(cols)))) * side <= grid.height { break }
-            side -= 2 * u
-        }
-        // Balance the rows (no single orphan in the last one) and centre the block in the grid area.
-        let rows = max(1, Int(ceil(Double(entries.count) / Double(cols))))
-        cols = max(1, Int(ceil(Double(entries.count) / Double(rows))))
-        let blockW = CGFloat(min(cols, max(1, entries.count))) * side
-        let blockH = CGFloat(rows) * side
+        // Igor: big, even tiles in a vertical scroll instead of many tiny ones squeezed on one screen.
+        let gap = 12 * u
+        let tileW: CGFloat = tab == .arcana ? 84 * u : 96 * u
+        let tileH: CGFloat = tab == .arcana ? tileW / 0.62 : tileW
+        let cols = max(1, Int((grid.width + gap) / (tileW + gap)))
+        let rows = Int(ceil(Double(entries.count) / Double(cols)))
+        let blockW = CGFloat(cols) * (tileW + gap) - gap
+        let contentH = CGFloat(rows) * (tileH + gap) - gap + 8 * u
+        let crop = SKCropNode()
+        let mask = SKSpriteNode(color: .white, size: grid.size)
+        mask.position = CGPoint(x: grid.midX, y: grid.midY)
+        crop.maskNode = mask
+        crop.zPosition = 5
+        stage.addChild(crop)
+        let content = SKNode()
+        crop.addChild(content)
+        scroller = content
+        scrollMax = max(0, contentH - grid.height)
+        scrollY = min(max(0, scrollY), scrollMax)
+        content.position = CGPoint(x: 0, y: scrollY)
+        gridRect = grid
         let x0 = grid.midX - blockW / 2
-        let y0 = grid.maxY - max(0, (grid.height - blockH) / 2)
+        let y0 = grid.maxY - 4 * u
+        let selected = detail ?? entries.first(where: \.seen)?.id
         for (i, e) in entries.enumerated() {
-            let b = ButtonNode(art: "machine_slot", size: CGSize(width: side - 4 * u, height: side - 4 * u))
-            b.position = CGPoint(x: x0 + side / 2 + CGFloat(i % cols) * side, y: y0 - side / 2 - CGFloat(i / cols) * side)
+            let b = ButtonNode(art: tab == .enemies ? "machine_slot" : "", size: CGSize(width: tileW, height: tileH))
+            b.position = CGPoint(x: x0 + tileW / 2 + CGFloat(i % cols) * (tileW + gap), y: y0 - tileH / 2 - CGFloat(i / cols) * (tileH + gap))
             let a = SKSpriteNode(texture: Art.first([e.art, "intent_unknown"]))
-            if let t = a.texture { let k = (side * 0.8) / max(t.size().width, t.size().height); a.size = CGSize(width: t.size().width * k, height: t.size().height * k) }
+            let fill: CGFloat = tab == .enemies ? 0.84 : 1
+            if let t = a.texture { let k = min(tileW * fill / t.size().width, tileH * fill / t.size().height); a.size = CGSize(width: t.size().width * k, height: t.size().height * k) }
             a.zPosition = 1
             if !e.seen { Self.silhouette(a) }
             b.addChild(a)
+            if e.id == selected {
+                let ring = Art.sprite(Art.has("tile_highlight") ? "tile_highlight" : "vfx_rays", side: 10)
+                ring.size = CGSize(width: tileW * 1.14, height: tileH * 1.1)
+                ring.blendMode = .add; ring.color = Theme.gold; ring.colorBlendFactor = 0.6; ring.zPosition = 2
+                ring.run(.repeatForever(.sequence([.fadeAlpha(to: 1, duration: 0.6), .fadeAlpha(to: 0.5, duration: 0.6)])))
+                b.addChild(ring)
+            }
             b.action = { [weak self] in self?.detail = e.id; self?.layout() }
-            stage.addChild(b); buttons.append(b)
+            content.addChild(b); buttons.append(b)
         }
         // Detail panel.
         if let d = detail ?? entries.first(where: \.seen)?.id, let e = entries.first(where: { $0.id == d }) {
@@ -196,7 +259,9 @@ final class CodexScene: MenuScene {
             let name: String
             var lines: [String] = []
             switch tab {
-            case .symbols: name = Describe.name(e.id); if e.seen { lines = Describe.lines(Catalog.symbol(e.id)) }
+            case .symbols:
+                name = Describe.name(e.id)
+                if e.seen { let d = Catalog.symbol(e.id); lines = [Loc.t("rarity.\(d.rarity.rawValue)")] + Describe.lines(d) }
             case .enemies:
                 name = Loc.t("enemy.\(e.id)")
                 let lore = "lore.\(e.id)"
@@ -211,8 +276,8 @@ final class CodexScene: MenuScene {
             Theme.fit(n, width: detailW)
             stage.addChild(n)
             var y = n.position.y - 22 * u
-            for l in lines.prefix(4) {
-                let t = Theme.paragraph(l, size: 12 * u, width: detailW, maxLines: 4)
+            for l in lines.prefix(6) {
+                let t = Theme.paragraph(l, size: 13 * u, width: detailW, maxLines: 4)
                 t.position = CGPoint(x: x, y: y); stage.addChild(t)
                 y -= CGFloat(max(1, t.children.count)) * 15 * u + 6 * u
             }
