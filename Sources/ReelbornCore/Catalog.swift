@@ -117,7 +117,7 @@ public enum Catalog {
         add(.init("bone_wand", tags: [.bone, .rune], rarity: .rare, base: Effect(aoe: 3),
                   rules: [.buffNeighbors(.tag(.bone), Effect(damage: 2))], hero: .necromancer))
         add(.init("mortar", tags: [.tool, .potion], rarity: .common, base: Effect(heal: 1),
-                  rules: [.buffNeighbors(.tag(.potion), Effect(damage: 2, heal: 2))], hero: .alchemist))
+                  rules: [.buffNeighbors(.tag(.potion), Effect(damage: 1, heal: 2))], hero: .alchemist))
         add(.init("fire_flask", tags: [.potion, .fire, .explosive], rarity: .uncommon, base: Effect(aoe: 3, burn: 2), hero: .alchemist))
         add(.init("philter", tags: [.potion, .gem], rarity: .uncommon, base: Effect(gold: 3),
                   rules: [.perNeighbor(.tag(.gem), Effect(gold: 2))], hero: .alchemist))
