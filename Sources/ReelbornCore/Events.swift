@@ -87,9 +87,11 @@ public enum Events {
             EventChoice(id: "leave", cost: 0, outcomes: []),
         ]),
         EventDef(id: "sphinx", choices: [
-            EventChoice(id: "answer", cost: 0, outcomes: [.gamble(chance: 0.5, win: [.arcanaRandom], lose: [.hp(-10)])]),
+            // A real riddle, not a coin flip: the story's answer ("your own") wins; the odds stay hidden in the UI.
+            EventChoice(id: "answer_own", cost: 0, outcomes: [.arcanaRandom, .fate(20)]),
+            EventChoice(id: "answer_gold", cost: 0, outcomes: [.hp(-10)]),
+            EventChoice(id: "answer_none", cost: 0, outcomes: [.addCurse]),
             EventChoice(id: "pay", cost: 40, outcomes: [.addRandom(.rare)]),
-            EventChoice(id: "leave", cost: 0, outcomes: []),
         ]),
         EventDef(id: "forge_spirit", choices: [
             EventChoice(id: "temper", cost: 25, outcomes: [.upgradeRandom(3)]),

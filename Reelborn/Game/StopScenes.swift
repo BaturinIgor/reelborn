@@ -61,13 +61,13 @@ final class ForgeScene: MenuScene {
         }
         let c = run.cols, r = run.rows
         optionCard(icon: "icon_add_column", title: Loc.t("forge.column"),
-                   detail: run.canExpandColumns ? Loc.t("forge.column.d", c, c + 1) : Loc.t("forge.max"),
+                   detail: run.canExpandColumns ? Loc.t("forge.column.d", c, c + 1) + " " + Loc.t("forge.cost", RunState.growCost) : Loc.t("forge.max"),
                    frame: f[1], enabled: run.canExpandColumns) { [weak self] in
             Director.shared.run.forge(addColumn: true)
             self?.finish(at: CGPoint(x: f[1].midX, y: f[1].midY), text: "\(c + 1) × \(r)")
         }
         optionCard(icon: "icon_add_row", title: Loc.t("forge.row"),
-                   detail: run.canExpandRows ? Loc.t("forge.row.d", r, r + 1) : Loc.t("forge.max"),
+                   detail: run.canExpandRows ? Loc.t("forge.row.d", r, r + 1) + " " + Loc.t("forge.cost", RunState.growCost) : Loc.t("forge.max"),
                    frame: f[2], enabled: run.canExpandRows) { [weak self] in
             Director.shared.run.forge(addRow: true)
             self?.finish(at: CGPoint(x: f[2].midX, y: f[2].midY), text: "\(c) × \(r + 1)")

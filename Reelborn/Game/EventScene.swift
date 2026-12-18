@@ -98,6 +98,8 @@ final class EventScene: SKScene {
         let textW = colW * 0.78, textX = colW * 0.04   // clear of the plaque's gem on the left
         func oddsLines(_ c: EventChoice) -> [String] {
             guard !c.outcomes.isEmpty else { return [] }
+            // A riddle's answers keep their outcome hidden: knowing the story is the edge.
+            if c.id.hasPrefix("answer_") { return [Loc.t("event.riddle")] }
             let full = Describe.outcomes(c.outcomes)
             if Theme.label(full, size: subS).frame.width <= textW { return [full] }
             for sep in [" · ", " ・", "・"] where full.contains(sep) {

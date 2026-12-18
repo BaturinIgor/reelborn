@@ -351,14 +351,16 @@ public struct RunState: Codable, Equatable {
     /// HP the campfire's "rest" option restores.
     public var restHealAmount: Int { maxHP * ((omenLevel >= 3 ? 25 : 30) + bonus.restHealBonus) / 100 }
 
-    public var canExpandColumns: Bool { cols < Self.maxCols }
-    public var canExpandRows: Bool { rows < Self.maxRows }
+    /// Growing the machine is a real trade: it costs max HP (Reforge stays the safe pick).
+    public static let growCost = 6
+    public var canExpandColumns: Bool { cols < Self.maxCols && maxHP > Self.growCost + 10 }
+    public var canExpandRows: Bool { rows < Self.maxRows && maxHP > Self.growCost + 10 }
 
     /// Forge: upgrade one symbol, or grow the machine (+1 column or +1 row).
     public mutating func forge(upgrade instance: Int? = nil, addColumn: Bool = false, addRow: Bool = false) {
         guard screen == .forge, !forgeUsed else { return }
-        if addColumn, canExpandColumns { cols += 1; expansions += 1 }
-        else if addRow, canExpandRows { rows += 1; expansions += 1 }
+        if addColumn, canExpandColumns { cols += 1; expansions += 1; maxHP -= Self.growCost; hp = min(hp, maxHP) }
+        else if addRow, canExpandRows { rows += 1; expansions += 1; maxHP -= Self.growCost; hp = min(hp, maxHP) }
         else if let id = instance, let k = bag.firstIndex(where: { $0.id == id }) { bag[k].level = 2 }
         else { return }
         forgeUsed = true
