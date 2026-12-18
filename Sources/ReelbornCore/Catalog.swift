@@ -38,7 +38,7 @@ public enum Catalog {
 
         // MARK: Elements
         add(.init("fireball", tags: [.fire], rarity: .common, base: Effect(damage: 2, burn: 2),
-                  evolve: EvolveRule(partner: .tag(.poison), times: 3, into: "hellfire")))
+                  evolve: EvolveRule(partner: .tag(.poison), times: 4, into: "hellfire")))
         add(.init("lightning", tags: [.lightning], rarity: .common, base: Effect(aoe: 2)))
         add(.init("ice_shard", tags: [.ice], rarity: .common, base: Effect(damage: 1, weaken: 2)))
         add(.init("poison", tags: [.poison], rarity: .common, base: Effect(poison: 3)))
@@ -88,7 +88,7 @@ public enum Catalog {
         add(.init("skull", tags: [.bone], rarity: .common, base: Effect(damage: 4, selfDamage: 1)))
         add(.init("bone", tags: [.bone], rarity: .common, base: Effect(damage: 2),
                   rules: [.perOnReel(.tag(.bone), Effect(damage: 1))],
-                  evolve: EvolveRule(partner: .id("skull"), times: 3, into: "reaper_scythe")))
+                  evolve: EvolveRule(partner: .id("skull"), times: 4, into: "reaper_scythe")))
         add(.init("mushroom", tags: [.nature, .poison], rarity: .common, base: Effect(heal: 1, poison: 1)))
         add(.init("spider_web", tags: [.nature], rarity: .uncommon, base: Effect(weaken: 3),
                   rules: [.perNeighbor(.tag(.poison), Effect(poison: 2))]))
@@ -140,12 +140,12 @@ public enum Catalog {
                   base: Effect(heal: 7, gold: 3), evolvedOnly: true))
         // Evolutions for witch, rogue and necromancer. Art "sym_<id>" is owed (prompts 311–313);
         // until it arrives the base symbol's art stands in (drop the art: argument then).
-        add(.init("hellfire", family: "fireball", tags: [.fire, .poison], rarity: .rare,
-                  base: Effect(damage: 4, poison: 3, burn: 4), art: "sym_fireball", evolvedOnly: true))
+        add(.init("hellfire", family: "fireball", tags: [.fire], rarity: .rare,
+                  base: Effect(damage: 3, poison: 2, burn: 3), art: "sym_fireball", evolvedOnly: true))
         add(.init("fortune_blade", family: "dagger", tags: [.blade, .luck], rarity: .rare,
                   base: Effect(damage: 5, gold: 2), rules: [.perNeighbor(.id("dagger"), Effect(damage: 2))], art: "sym_dagger", evolvedOnly: true))
         add(.init("reaper_scythe", family: "bone", tags: [.bone, .blade], rarity: .rare,
-                  base: Effect(damage: 3, aoe: 3, fate: 2), rules: [.perOnReel(.tag(.bone), Effect(damage: 1))], art: "sym_bone", evolvedOnly: true))
+                  base: Effect(damage: 3, aoe: 2), rules: [.perOnReel(.tag(.bone), Effect(damage: 1))], art: "sym_bone", evolvedOnly: true))
         return s
     }()
 
