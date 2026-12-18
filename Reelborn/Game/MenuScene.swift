@@ -124,6 +124,13 @@ class MenuScene: SKScene, SafeScene {
         ic.position = CGPoint(x: 0, y: (iconTop + iconBottom) / 2); ic.zPosition = 1
         b.addChild(ic)
         b.isEnabled = enabled
+        if !enabled {
+            // A card you can't take reads as greyed out all over, not just its plaque.
+            for c in b.children where c !== b.caption {
+                c.alpha = 0.45
+                if let sp = c as? SKSpriteNode { sp.color = .black; sp.colorBlendFactor = 0.5 }
+            }
+        }
         b.action = action
         stage.addChild(b)
         buttons.append(b)

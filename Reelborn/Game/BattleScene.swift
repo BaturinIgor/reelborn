@@ -821,10 +821,48 @@ final class BattleScene: SKScene {
         return score.max { $0.value < $1.value }?.key ?? "vfx_slash"
     }
 
+    private var turnTotal = 0
+    private var streak = 0
+    private var totalLabel: SKLabelNode?
+
+    /// The turn's running damage total: counts up under the enemies and swells as it grows.
+    private func bumpTotal(_ amount: Int) {
+        turnTotal += amount
+        guard turnTotal > amount else { return }   // only from the second hit on
+        let l: SKLabelNode
+        if let t = totalLabel { l = t } else {
+            l = Theme.label("", size: 22 * u, font: Theme.title, color: Theme.gold, stroke: 4)
+            l.zPosition = 95
+            let xs = enemyViews.values.map { $0.position.x }
+            l.position = CGPoint(x: xs.isEmpty ? area.midX + area.width * 0.25 : (xs.min()! + xs.max()!) / 2, y: area.maxY - 112 * u)
+            addChild(l); totalLabel = l
+        }
+        l.removeAction(forKey: "fade"); l.alpha = 1
+        Theme.set(l, Loc.t("turn.total", turnTotal), size: 22 * u, font: Theme.title, color: Theme.gold)
+        let s = min(1.6, 1 + CGFloat(turnTotal) / 400)
+        l.run(.sequence([.scale(to: s * 1.2, duration: 0.06), .scale(to: s, duration: 0.1)]))
+        Sound.shared.play(.coin, volume: 0.25, pitch: Float(min(1.6, 1 + Double(turnTotal) / 500)))
+        l.run(.sequence([.wait(forDuration: 1.6), .fadeOut(withDuration: 0.4), .run { [weak self] in
+            self?.totalLabel?.removeFromParent(); self?.totalLabel = nil }]), withKey: "fade")
+    }
+
     private func play(result: SpinResult, before: Battle, after: Battle) {
         var steps: [SKAction] = []
         let reelNow = before.reel
         let mega = result.combos.count >= 3 || result.combos.contains { $0.multiplier >= 5 }
+        turnTotal = 0
+        // Streak: consecutive turns with at least one line. Shown from the 2nd turn on.
+        streak = result.combos.isEmpty ? 0 : streak + 1
+        if streak >= 2 {
+            let n = streak
+            run(.wait(forDuration: 0.25)) { [weak self] in
+                guard let self else { return }
+                FX.shout(Loc.t("streak", n), in: self, at: CGPoint(x: self.area.midX, y: self.area.maxY - 74 * self.u),
+                         size: min(30, 18 + CGFloat(n) * 2) * self.u, color: n >= 4 ? Theme.gold : Theme.cream, hold: 0.35,
+                         maxWidth: self.area.width * 0.4)
+                if n >= 4 { Sound.shared.play(.fateFull, volume: 0.5) }
+            }
+        }
 
         // 1. Combos light up one after another.
         for (i, combo) in result.combos.enumerated() {
@@ -966,6 +1004,7 @@ final class BattleScene: SKScene {
                         else { FX.flipbook(vfx, in: self.stage, at: p, width: v.height * (vfx == "vfx_lightning" ? 1.9 : 1.6), z: 60) }
                         FX.flipbook("vfx_hit_spark", in: self.stage, at: p + CGPoint(x: -v.height * 0.12, y: 0), width: v.height * 0.9, z: 61, frameTime: 0.045)
                         v.takeHit(amount)
+                        self.bumpTotal(amount)
                         let size = min(64, 22 + CGFloat(amount) * 0.9) * self.u
                         // The number pops beside the body, on the hero's side, and rises clear of the HP bar.
                         let numAt = CGPoint(x: p.x - v.height * 0.42, y: p.y)
