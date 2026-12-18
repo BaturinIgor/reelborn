@@ -229,9 +229,9 @@ final class CodexScene: MenuScene {
     /// An unseen entry: a dark silhouette with a pale rim (the same art, tinted), so the shape reads on the dark slot.
     private static func silhouette(_ s: SKSpriteNode) {
         let rim = SKSpriteNode(texture: s.texture, size: CGSize(width: s.size.width * 1.07, height: s.size.height * 1.07))
-        rim.color = Theme.fate; rim.colorBlendFactor = 1; rim.alpha = 0.45
+        rim.color = Theme.fate; rim.colorBlendFactor = 1; rim.alpha = 0.75; rim.blendMode = .add
         rim.zPosition = -0.5
         s.addChild(rim)
-        s.color = UIColor(red: 0.05, green: 0.04, blue: 0.09, alpha: 1); s.colorBlendFactor = 1; s.alpha = 1
+        s.color = UIColor(red: 0.24, green: 0.21, blue: 0.36, alpha: 1); s.colorBlendFactor = 1; s.alpha = 1
     }
 }

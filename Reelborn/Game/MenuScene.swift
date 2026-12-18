@@ -47,7 +47,7 @@ class MenuScene: SKScene, SafeScene {
         }
         bg.position = CGPoint(x: size.width / 2, y: size.height / 2); bg.zPosition = -100
         stage.addChild(bg)
-        let shade = SKSpriteNode(color: UIColor(white: 0, alpha: 0.45), size: size)
+        let shade = SKSpriteNode(color: UIColor(white: 0, alpha: 0.3), size: size)
         shade.position = bg.position; shade.zPosition = -99
         stage.addChild(shade)
 

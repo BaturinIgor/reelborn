@@ -185,7 +185,15 @@ extension StoryScene {
     /// their quadrant of story_09_hero_stories (witch top-left, rogue top-right, necromancer
     /// bottom-left, alchemist bottom-right).
     static func heroOrigin(hero: HeroID, then next: @escaping () -> Void) -> SKScene {
-        let key = "hero.\(hero.rawValue).origin"
+        heroPage(hero: hero, key: "hero.\(hero.rawValue).origin", then: next)
+    }
+
+    /// The winning hero's own last page after the ending (`story.epi.<id>`), on that hero's painting.
+    static func heroEpilogue(hero: HeroID, then next: @escaping () -> Void) -> SKScene {
+        heroPage(hero: hero, key: "story.epi.\(hero.rawValue)", then: next)
+    }
+
+    private static func heroPage(hero: HeroID, key: String, then next: @escaping () -> Void) -> SKScene {
         let quad: CGRect?
         switch hero {
         case .knight: quad = nil

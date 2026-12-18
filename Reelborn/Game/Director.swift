@@ -128,7 +128,12 @@ final class Director {
         Store.saveRun(nil)
         let end = RunEndScene(summary: summary, earned: earned)
         // Beating the Weaver (act 3 boss) earns the ending pages first.
-        if won && run.act >= 3 && shot == nil { present(StoryScene(pages: StoryScene.ending) { [weak self] in self?.present(end) }) }
+        if won && run.act >= 3 && shot == nil {
+            let hero = run.hero
+            present(StoryScene(pages: StoryScene.ending) { [weak self] in
+                self?.present(StoryScene.heroEpilogue(hero: hero) { [weak self] in self?.present(end) })
+            })
+        }
         else if !won && shot == nil { present(StoryScene.defeat { [weak self] in self?.present(end) }) }
         else { present(end) }
     }

@@ -233,7 +233,7 @@ final class HeroSelectScene: MenuScene {
             let pic = SKSpriteNode(texture: Art.first(["\(def.art)_master", "hero_\(def.art)_master"]))
             if let t = pic.texture { let k = min(fr.width * 0.86 / t.size().width, fr.height * 0.66 / t.size().height); pic.size = CGSize(width: t.size().width * k, height: t.size().height * k) }
             pic.position = CGPoint(x: 0, y: fr.height * 0.1); pic.zPosition = 1
-            if !unlocked { pic.color = .black; pic.colorBlendFactor = 0.92 }
+            if !unlocked { pic.color = UIColor(red: 0.16, green: 0.13, blue: 0.24, alpha: 1); pic.colorBlendFactor = 0.85 }
             b.addChild(pic)
             let name = Theme.label(Loc.t("hero.\(id.rawValue)"), size: 15 * u, font: Theme.title, color: id == hero ? Theme.gold : Theme.cream)
             name.position = CGPoint(x: 0, y: -fr.height * 0.33); name.zPosition = 2
