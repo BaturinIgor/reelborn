@@ -1079,7 +1079,8 @@ final class BattleScene: SKScene {
                             let dy = 28 * self.u - CGFloat(self.blockedStack) * 20 * self.u
                             self.blockedStack += 1
                             self.run(.wait(forDuration: 0.9)) { [weak self] in self?.blockedStack = max(0, (self?.blockedStack ?? 1) - 1) }
-                            FX.number(Loc.t("blocked", blocked), in: self.stage, at: self.heroHead + CGPoint(x: 0, y: dy), size: 15 * self.u, color: Theme.block, delay: 0.08)
+                            FX.number(Loc.t("blocked", blocked), in: self.stage, at: self.heroHead + CGPoint(x: 0, y: dy), size: 15 * self.u, color: Theme.block, delay: 0.08,
+                                      maxY: self.stage.convert(CGPoint(x: 0, y: self.area.maxY - 50 * self.u), from: self).y)
                         }
                         self.refreshHUD(animated: true)
                     }

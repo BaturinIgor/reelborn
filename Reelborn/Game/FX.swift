@@ -71,7 +71,7 @@ enum FX {
     private static var live: [Floater] = []
 
     static func number(_ text: String, in parent: SKNode, at p: CGPoint, size: CGFloat, color: UIColor,
-                       z: CGFloat = 80, rise: CGFloat = 46, delay: TimeInterval = 0) {
+                       z: CGFloat = 80, rise: CGFloat = 46, delay: TimeInterval = 0, maxY: CGFloat? = nil) {
         let l = Theme.label(text, size: size, color: color, stroke: max(3, size * 0.14))
         // Floaters never land on each other: a number that would overlap one still on screen
         // steps down a row (and aside), so "Blocked 3", "+15" and "37" all stay readable.
@@ -86,6 +86,8 @@ enum FX {
             if !hit { break }
             q = CGPoint(x: p.x + (step % 2 == 0 ? 1 : -1) * w * 0.25, y: q.y - hgt)
         }
+        // Never rise under the top bar (e.g. Finnish "3 torjuttu" over a tall hero).
+        if let maxY { q.y = min(q.y, maxY - rise - hgt * 0.6) }
         live.append(Floater(parent: key, p: q, w: w, h: hgt, start: start, end: end))
         l.position = q
         l.zPosition = z
