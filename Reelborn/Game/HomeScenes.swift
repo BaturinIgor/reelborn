@@ -118,10 +118,10 @@ final class SettingsScene: MenuScene {
         let items: [(String, String, Bool, () -> Void)] = [
             (Art.has("icon_sound") ? "icon_sound" : "icon_settings", Loc.t("settings.sound"), snd.soundOn, { snd.soundOn.toggle() }),
             (Art.has("icon_music") ? "icon_music" : "icon_settings", Loc.t("settings.music"), snd.musicOn, { snd.musicOn.toggle() }),
-            ("icon_settings", Loc.t("set.haptics"), Prefs.haptics, { Prefs.haptics.toggle() }),
-            ("icon_settings", Loc.t("set.shake"), Prefs.shake, { Prefs.shake.toggle() }),
-            ("icon_settings", Loc.t("set.flash"), Prefs.flash, { Prefs.flash.toggle() }),
-            (Art.has("icon_respin") ? "icon_respin" : "icon_settings", Loc.t("set.fast"), Prefs.fast, { Prefs.fast.toggle() }),
+            (Art.has("icon_haptics") ? "icon_haptics" : "icon_settings", Loc.t("set.haptics"), Prefs.haptics, { Prefs.haptics.toggle() }),
+            (Art.has("icon_shake") ? "icon_shake" : "icon_settings", Loc.t("set.shake"), Prefs.shake, { Prefs.shake.toggle() }),
+            (Art.has("icon_flashes") ? "icon_flashes" : "icon_settings", Loc.t("set.flash"), Prefs.flash, { Prefs.flash.toggle() }),
+            (Art.has("icon_fast") ? "icon_fast" : "icon_settings", Loc.t("set.fast"), Prefs.fast, { Prefs.fast.toggle() }),
         ]
         let w = min(w0, (area.width - CGFloat(items.count - 1) * 12 * u) / CGFloat(items.count))
         for (i, it) in items.enumerated() {
