@@ -194,6 +194,10 @@ final class EventScene: SKScene {
         let anyLoss = parts.contains { $0.1 }
         let anyGain = parts.contains { !$0.1 } && !(parts.count == 1 && parts[0].0 == Loc.t("out.nothing"))
         refreshRow(animated: true)
+        // The outcome is heard, not just read: a win rings, a loss stings.
+        if anyGain { Sound.shared.play(after.gold > before.gold ? .coins : .sparkle) }
+        if anyLoss { Sound.shared.play(.curse, volume: anyGain ? 0.5 : 0.9) }
+        if anyGain && !anyLoss { Haptics.hit(0.5) }
 
         for b in buttons { b.run(.fadeOut(withDuration: 0.2)) }
         guard let first = buttons.first else { return }

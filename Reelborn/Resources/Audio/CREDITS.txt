@@ -21,7 +21,7 @@ sfx_click, sfx_tick, sfx_fail, sfx_sparkle, sfx_thud
                   Kenney "Interface Sounds", CC0 - www.kenney.nl
 sfx_coin, sfx_stamp
                   Kenney "RPG Audio", CC0 - www.kenney.nl
-sfx_dig_crumble, sfx_dice_land, sfx_merge_pop
+sfx_dig_crumble, sfx_merge_pop
                   "100 CC0 SFX" by rubberduck, CC0
                   https://opengameart.org/content/100-cc0-sfx
 sfx_ult, sfx_mega, sfx_victory, sfx_evolve, sfx_heal, sfx_defeat, sfx_phase

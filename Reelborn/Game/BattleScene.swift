@@ -912,6 +912,7 @@ final class BattleScene: SKScene {
             steps.append(.run { [weak self] in
                 guard let self else { return }
                 FX.shout(Loc.t("set"), in: self.hud, at: self.reel.position, size: 40 * self.u, color: Theme.fate, hold: 0.3, maxWidth: self.reel.frameSize.width)
+                Sound.shared.play(.sparkle, volume: 0.8)
             })
             steps.append(.wait(forDuration: 0.45))
         }
@@ -1031,6 +1032,7 @@ final class BattleScene: SKScene {
                     if burn > 0 { FX.flipbook("vfx_fire_explosion", in: self.stage, at: v.hitPoint, width: v.height, z: 60); FX.number("+\(burn)", in: self.stage, at: v.headPoint + CGPoint(x: 18 * self.u, y: -10 * self.u), size: 16 * self.u, color: Theme.burn) }
                     if weaken > 0 { FX.number("-\(weaken)", in: self.stage, at: v.headPoint, size: 16 * self.u, color: Theme.cream) }
                     if let s = self.battle.enemies.first(where: { $0.id == id }) { v.update(s, animated: false) }
+                    Sound.shared.play(burn > 0 ? .hitMed : .hex, volume: 0.55, pitch: poison > 0 ? 1.2 : 1)
                 })
                 steps.append(.wait(forDuration: 0.15))
             case .allyAct(let ally, let twice):
@@ -1042,6 +1044,7 @@ final class BattleScene: SKScene {
                     self.stage.addChild(s)
                     s.run(.sequence([.group([.fadeIn(withDuration: 0.1), .moveBy(x: 30 * self.u, y: 0, duration: 0.15)]),
                                      .wait(forDuration: 0.35), .fadeOut(withDuration: 0.2), .removeFromParent()]))
+                    Sound.shared.play(.slash, volume: 0.7, pitch: 1.15)
                     if twice { FX.shout("x2", in: self.hud, at: s.position + CGPoint(x: 0, y: s.size.height * 0.6), size: 26 * self.u, hold: 0.2, maxWidth: 200) }
                 })
                 steps.append(.wait(forDuration: 0.25))
@@ -1066,6 +1069,7 @@ final class BattleScene: SKScene {
                 steps.append(.run { [weak self] in
                     guard let self, let v = self.enemyViews[id] else { return }
                     v.takeHit(amount)
+                    Sound.shared.play(.hitMed2, volume: 0.45, pitch: isBurn ? 0.9 : 1.25)
                     FX.number("\(amount)", in: self.stage, at: v.headPoint, size: 22 * self.u, color: isBurn ? Theme.burn : Theme.poison)
                 })
                 steps.append(.wait(forDuration: 0.3))
@@ -1082,6 +1086,7 @@ final class BattleScene: SKScene {
                         FX.shake(self.stage, strength: 14 * self.u)
                         Haptics.hit(1)
                     } else {
+                        self.hitStop(0.06)
                         Sound.shared.play(.enemyDie); Sound.shared.play(.crumble, volume: 0.6)
                         FX.shake(self.stage, strength: 7 * self.u)
                         Haptics.hit(0.9)
@@ -1097,6 +1102,7 @@ final class BattleScene: SKScene {
                     FX.shout(Loc.t("overkill"), in: self.hud, at: p, size: 40 * self.u, color: Theme.damage, hold: 0.5, maxWidth: self.area.width * 0.45, banner: "combo_banner")
                     FX.burst(in: self.hud, at: p, count: 22, radius: 160 * self.u, size: 26 * self.u, z: 12)
                     FX.shake(self.stage, strength: 7 * self.u, duration: 0.3)
+                    self.hitStop(0.12)
                     Haptics.hit(1); Sound.shared.play(.hitHeavy2, pitch: 0.85); Sound.shared.play(.stone, volume: 0.7, pitch: 0.8)
                 })
                 steps.append(.wait(forDuration: 0.5))
@@ -1111,7 +1117,7 @@ final class BattleScene: SKScene {
                             FX.flipbook("vfx_slash", in: self.stage, at: self.heroChest, width: self.hero.height * 1.4, z: 60, rotation: .pi)
                             FX.number("-\(amount)", in: self.stage, at: self.heroHead, size: min(56, 24 + CGFloat(amount)) * self.u, color: Theme.damage)
                             FX.shake(self.stage, strength: min(12, 3 + CGFloat(amount) * 0.3) * self.u)
-                            Haptics.hit(0.7); Sound.shared.play(.slash, volume: 0.8); Sound.shared.play(Sfx.hit(heavy: amount >= 10), pitch: 0.85)
+                            Haptics.hit(min(1, 0.4 + CGFloat(amount) / 25)); Sound.shared.play(.slash, volume: 0.8); Sound.shared.play(Sfx.hit(heavy: amount >= 10), pitch: 0.85)
                         } else {
                             self.hero.guardUp(); Sound.shared.play(.block, volume: 0.8)
                         }
@@ -1140,6 +1146,7 @@ final class BattleScene: SKScene {
                     guard let self, let v = self.enemyViews[id] else { return }
                     FX.bloom("status_strength", in: self.stage, at: v.hitPoint, side: v.height * 0.6, z: 40, duration: 0.5, peak: 0.7)
                     FX.number("+\(amount)", in: self.stage, at: v.headPoint, size: 20 * self.u, color: Theme.damage)
+                    Sound.shared.play(.heavy, volume: 0.5, pitch: 0.7)
                 })
                 steps.append(.wait(forDuration: 0.35))
             case .enemyHeal(let id, let amount):
@@ -1171,6 +1178,7 @@ final class BattleScene: SKScene {
                 steps.append(.run { [weak self] in
                     guard let self else { return }
                     self.shownFate = max(0, self.shownFate - n); self.refreshHUD(animated: true)
+                    Sound.shared.play(.curse, volume: 0.6, pitch: 1.2)
                     FX.number(Loc.t("drained", n), in: self.hud, at: self.fateFrame.position, size: 16 * self.u, color: Theme.fate)
                 })
                 steps.append(.wait(forDuration: 0.3))
@@ -1181,6 +1189,7 @@ final class BattleScene: SKScene {
                 steps.append(.run { [weak self] in
                     guard let self, let v = self.enemyViews[id] else { return }
                     FX.flash(v.body, color: Theme.damage, duration: 0.6)
+                    self.hitStop(0.12)
                     Sound.shared.play(.phase); Sound.shared.play(.bossEnter, volume: 0.7, pitch: 0.85)
                     FX.bloom("vfx_rays", in: self.stage, at: v.hitPoint, side: v.height * 2.4, z: 15, duration: 1.0, spin: -0.8, peak: 0.8)
                     FX.shout(Loc.t("phase2"), in: self.hud, at: CGPoint(x: self.size.width / 2, y: self.size.height * 0.62), size: 44 * self.u, color: Theme.damage, hold: 0.6, maxWidth: self.area.width * 0.8)

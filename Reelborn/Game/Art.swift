@@ -11,6 +11,17 @@ enum Art {
     /// Drops cached textures. Nodes on screen keep theirs; the rest are decoded again when next used.
     /// Called on every scene change and on memory warnings, so a long run never holds every picture.
     static func purge() { cache.removeAll(keepingCapacity: true) }
+    /// Keep decoded textures between scenes (no re-decode hitch on every battle entry);
+    /// drop them only when the cache grows large or iOS warns about memory.
+    static func purgeIfLarge() {
+        if !watching {
+            watching = true
+            NotificationCenter.default.addObserver(forName: UIApplication.didReceiveMemoryWarningNotification,
+                                                   object: nil, queue: .main) { _ in purge() }
+        }
+        if cache.count > 260 { purge() }
+    }
+    private static var watching = false
 
     static func tex(_ name: String) -> SKTexture? {
         if let t = cache[name] { return t }

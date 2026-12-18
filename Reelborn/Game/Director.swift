@@ -236,7 +236,9 @@ final class Director {
 
     func present(_ scene: SKScene) {
         guard let v = view else { return }
-        Art.purge()
+        Art.purgeIfLarge()
+        // 120 Hz only where things move fast; static screens run at 60 to save battery.
+        v.preferredFramesPerSecond = scene is BattleScene || scene is StoryScene ? 120 : 60
         scene.size = v.bounds.size
         scene.scaleMode = .resizeFill
         let menu = scene is HomeScene || scene is HeroSelectScene || scene is SettingsScene

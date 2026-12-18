@@ -6,7 +6,7 @@ import AVFoundation
 /// (combo 1, 2, 3… and payout ticks climb), which is the main dopamine cue on a big spin.
 enum Sfx: String, CaseIterable {
     case click = "sfx_click", tick = "sfx_tick", coin = "sfx_coin",
-         reelStop = "sfx_dice_land", sparkle = "sfx_sparkle",
+         sparkle = "sfx_sparkle",
          heavy = "sfx_stamp", hit = "sfx_thud", fail = "sfx_fail", win = "sfx_win",
          fanfare = "sfx_fanfare", pop = "sfx_merge_pop",
          chime = "sfx_dig_reveal", crumble = "sfx_dig_crumble",
@@ -50,6 +50,16 @@ final class Sound {
         muted = ProcessInfo.processInfo.arguments.contains("-shot")
         try? AVAudioSession.sharedInstance().setCategory(.ambient, options: [.mixWithOthers])
         try? AVAudioSession.sharedInstance().setActive(true)
+        // Pre-warm one player per sound off the main thread, so the first hit never reads from disk mid-animation.
+        guard !muted else { return }
+        DispatchQueue.global(qos: .utility).async { [weak self] in
+            var warm: [Sfx: [AVAudioPlayer]] = [:]
+            for s in Sfx.allCases {
+                guard let u = self?.url(s.rawValue, "caf"), let n = try? AVAudioPlayer(contentsOf: u) else { continue }
+                n.enableRate = true; n.prepareToPlay(); warm[s] = [n]
+            }
+            DispatchQueue.main.async { for (k, v) in warm where self?.pools[k] == nil { self?.pools[k] = v } }
+        }
     }
 
     private func url(_ name: String, _ ext: String) -> URL? {
