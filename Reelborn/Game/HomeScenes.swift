@@ -47,6 +47,41 @@ final class HomeScene: MenuScene {
         let di = Art.sprite("icon_stardust", side: 26 * u)
         di.position = CGPoint(x: dust.position.x - 16 * u, y: dust.position.y)
         stage.addChild(di)
+        let gear = ButtonNode(art: "icon_settings", size: CGSize(width: 40 * u, height: 40 * u))
+        gear.position = CGPoint(x: area.minX + 26 * u, y: area.maxY - 24 * u)
+        gear.zPosition = 6
+        gear.action = { Director.shared.present(SettingsScene()) }
+        stage.addChild(gear); buttons.append(gear)
+    }
+}
+
+/// Sound and music switches plus the licence credits for the music and sound effects.
+final class SettingsScene: MenuScene {
+    override var showsRunBar: Bool { false }
+    override var backgroundArt: [String] { ["bg_menu"] }
+    override var titleKey: String { "settings.title" }
+
+    override func build() {
+        let snd = Sound.shared
+        let w = min(200 * u, area.width * 0.26), h = min(170 * u, area.height * 0.42)
+        let y = area.midY + h * 0.18
+        let items: [(String, String, Bool, () -> Void)] = [
+            ("icon_settings", Loc.t("settings.sound"), snd.soundOn, { snd.soundOn.toggle() }),
+            ("icon_settings", Loc.t("settings.music"), snd.musicOn, { snd.musicOn.toggle() }),
+        ]
+        for (i, it) in items.enumerated() {
+            let x = area.midX + (CGFloat(i) - 0.5) * (w + 24 * u)
+            optionCard(icon: it.0, title: it.1, detail: Loc.t(it.2 ? "settings.on" : "settings.off"),
+                       frame: CGRect(x: x - w / 2, y: y - h / 2, width: w, height: h)) { [weak self] in
+                it.3()
+                self?.layout()
+            }
+        }
+        let credits = Theme.paragraph(Loc.t("settings.credits"), size: 10 * u, color: Theme.cream.withAlphaComponent(0.8),
+                                      stroke: 2, width: area.width * 0.8, maxLines: 4)
+        credits.position = CGPoint(x: area.midX, y: y - h / 2 - 22 * u)
+        stage.addChild(credits)
+        leaveButton { Director.shared.present(HomeScene()) }
     }
 }
 

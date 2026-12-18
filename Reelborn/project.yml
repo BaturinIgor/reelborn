@@ -33,6 +33,10 @@ targets:
       - path: Resources/Fonts
         type: folder
         buildPhase: resources
+      # licensed sound (CC0 / CC BY, see Resources/Audio/CREDITS.txt)
+      - path: Resources/Audio
+        type: folder
+        buildPhase: resources
     dependencies:
       - package: ReelbornCore
         product: ReelbornCore

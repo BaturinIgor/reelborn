@@ -37,6 +37,7 @@ final class Director {
         case "select": present(HeroSelectScene()); return
         case "stars": Store.profile.stardust = 120; present(ConstellationScene(hero: .knight)); return
         case "codex": present(CodexScene()); return
+        case "settings": present(SettingsScene()); return
         case "end": run.debugReward(.fight); finishRun(won: true); return
         case "strike": break
         default:
@@ -142,6 +143,7 @@ final class Director {
         guard let v = view else { return }
         scene.size = v.bounds.size
         scene.scaleMode = .resizeFill
+        Sound.shared.music(scene is BattleScene ? "battle" : "menu")
         (scene as? SafeScene)?.safe = v.safeAreaInsets
         if v.scene == nil { v.presentScene(scene) }
         else { v.presentScene(scene, transition: .crossFade(withDuration: 0.45)) }

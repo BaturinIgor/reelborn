@@ -151,7 +151,7 @@ final class EventScene: SKScene {
         guard let p = touches.first?.location(in: self) else { return }
         for b in buttons where b.contains(p) && b.alpha > 0.5 {
             guard b.isEnabled else { Haptics.tap(); return }
-            b.press(); b.action?(); return
+            b.press(); Sound.shared.play(.click); b.action?(); return
         }
     }
 }

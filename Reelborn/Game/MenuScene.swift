@@ -121,7 +121,7 @@ class MenuScene: SKScene, SafeScene {
     /// Celebrate, then go to the next screen.
     func finish(at p: CGPoint, text: String? = nil, color: UIColor = Theme.gold) {
         locked = true
-        Haptics.hit(0.6)
+        Haptics.hit(0.6); Sound.shared.play(.sparkle)
         FX.bloom("vfx_rays", in: stage, at: p, side: 260 * u, z: 40, duration: 0.8, spin: 0.9)
         FX.burst(in: stage, at: p, count: 18, radius: 120 * u, size: 24 * u, z: 41)
         if let text { FX.shout(text, in: stage, at: p, size: 30 * u, color: color, hold: 0.4, maxWidth: area.width * 0.8) }
@@ -147,7 +147,7 @@ class MenuScene: SKScene, SafeScene {
         if let pk = picker { pk.tap(touches.first!.location(in: pk)); return }
         for b in buttons.reversed() where b.parent != nil && b.contains(b.parent!.convert(p, from: self)) {
             guard b.isEnabled else { Haptics.tap(); return }
-            b.press(); Haptics.tap(); b.action?(); return
+            b.press(); Haptics.tap(); Sound.shared.play(.click); b.action?(); return
         }
     }
 }

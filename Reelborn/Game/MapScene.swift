@@ -146,7 +146,7 @@ final class MapScene: SKScene {
             .min { hypot($0.value.position.x - p.x, $0.value.position.y - p.y) < hypot($1.value.position.x - p.x, $1.value.position.y - p.y) }
         guard let id = hit?.key, let s = hit?.value else { return }
         busy = true
-        Haptics.tap()
+        Haptics.tap(); Sound.shared.play(.click)
         s.removeAllActions()
         s.run(.sequence([.scale(to: 1.35, duration: 0.12), .scale(to: 1.0, duration: 0.1), .wait(forDuration: 0.15)])) {
             Director.shared.enter(id)
