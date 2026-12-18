@@ -189,8 +189,14 @@ final class CodexScene: MenuScene {
             var lines: [String] = []
             switch tab {
             case .symbols: name = Describe.name(e.id); if e.seen { lines = Describe.lines(Catalog.symbol(e.id)) }
-            case .enemies: name = Loc.t("enemy.\(e.id)")
-            case .arcana: name = Loc.t("arc.\(e.id)"); if e.seen { lines = [Loc.t("arcd.\(e.id)")] }
+            case .enemies:
+                name = Loc.t("enemy.\(e.id)")
+                let lore = "lore.\(e.id)"
+                if e.seen, Loc.t(lore) != lore { lines = [Loc.t(lore)] }
+            case .arcana:
+                name = Loc.t("arc.\(e.id)")
+                let lore = "lore.arcana.\(e.id)"
+                if e.seen { lines = [Loc.t("arcd.\(e.id)")] + (Loc.t(lore) != lore ? [Loc.t(lore)] : []) }
             }
             let n = Theme.label(e.seen ? name : "???", size: 17 * u, font: Theme.title, color: Theme.gold)
             n.position = CGPoint(x: x, y: pic.position.y - pic.size.height / 2 - 16 * u)
@@ -198,7 +204,7 @@ final class CodexScene: MenuScene {
             stage.addChild(n)
             var y = n.position.y - 22 * u
             for l in lines.prefix(4) {
-                let t = Theme.paragraph(l, size: 12 * u, width: detailW, maxLines: 3)
+                let t = Theme.paragraph(l, size: 12 * u, width: detailW, maxLines: 4)
                 t.position = CGPoint(x: x, y: y); stage.addChild(t)
                 y -= CGFloat(max(1, t.children.count)) * 15 * u + 6 * u
             }
