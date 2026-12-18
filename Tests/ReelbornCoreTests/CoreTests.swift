@@ -135,7 +135,7 @@ final class CoreTests: XCTestCase {
             }
         }
         let winRate = Double(wins) / Double(runs)
-        XCTAssertLessThanOrEqual(winRate, 0.5, "bot wins \(wins)/\(runs) knight runs at omen 0 (target <= 35%)")
+        XCTAssertLessThanOrEqual(winRate, 0.42, "bot wins \(wins)/\(runs) knight runs at omen 0 (target <= 35%)")
         XCTAssertGreaterThan(totalTurns / runs, 15)
         if wins > 0 {
             let avg = winMinutes / Double(wins)
