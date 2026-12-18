@@ -286,7 +286,10 @@ public struct RunState: Codable, Equatable {
         gold += r.gold; stats.goldEarned += r.gold
         let chosen = (pick != nil && (pick == r.arcana || pick == r.arcanaAlt)) ? pick : r.arcana
         if let a = chosen, !arcana.contains(a) { arcana.append(a) }
-        if let al = r.ally, allies.count < 3 { allies.append(AllyInstance(id: al)) }
+        if let al = r.ally {
+            // A full party turns the ally into gold instead of losing it.
+            if allies.count < 3 { allies.append(AllyInstance(id: al)) } else { gold += 40; stats.goldEarned += 40 }
+        }
         if let s = symbol, r.symbols.contains(s) { addSymbol(s) }
         r.taken = true
         reward = r
@@ -399,7 +402,9 @@ public struct RunState: Codable, Equatable {
             for id in ids { if let k = bag.firstIndex(where: { $0.id == id }) { bag[k].level = 2 } }
         case .duplicateRandom:
             if let s = rng.pick(bag.filter { !Catalog.symbol($0.defID).isCurse }) { addSymbol(s.defID, level: s.level) }
-        case .arcanaRandom: if let a = randomArcana(minRarity: .common) { arcana.append(a) }
+        case .arcanaRandom:
+            // Every arcana already owned: pay out gold instead, so the fee is never wasted.
+            if let a = randomArcana(minRarity: .common) { arcana.append(a) } else { gold += 60; stats.goldEarned += 60 }
         case .allyRandom: if allies.count < 3, let a = randomAlly() { allies.append(AllyInstance(id: a)) }
         case let .fate(f): fate = min(Battle.fateMax, fate + f)
         case let .gamble(chance, win, lose):

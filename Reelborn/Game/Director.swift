@@ -92,7 +92,7 @@ final class Director {
         } else {
             ud.removeObject(forKey: "daily.seed")
         }
-        run = RunState(hero: d.hero, seed: d.seed, omen: d.omen, bonus: d.bonus(from: Store.profile))
+        run = RunState(hero: d.hero(among: Store.profile.unlockedHeroes), seed: d.seed, omen: d.omen, bonus: d.bonus(from: Store.profile))
         runStarted = true
         actShown = 0
         route()

@@ -279,6 +279,44 @@ final class CoreTests: XCTestCase {
         XCTAssertEqual(try JSONDecoder().decode(RunState.self, from: data), run)
     }
 
+    func testLuckyCellAndHeldSurviveLoad() throws {
+        var run = RunState(hero: .rogue, seed: 21)
+        run.enter(run.availableNodes[0].id)
+        run.battle?.luckyCell = Cell(1, 2)
+        run.battle?.held = [0, 2, 99, -1]
+        let back = try JSONDecoder().decode(RunState.self, from: JSONEncoder().encode(run))
+        XCTAssertEqual(back.battle?.luckyCell, Cell(1, 2))
+        XCTAssertEqual(back.battle?.held, [0, 2], "held reels outside the board are dropped")
+    }
+
+    func testDeadHeroIsClampedOnLoadUnlessDefeated() throws {
+        let run = RunState(hero: .knight, seed: 5)
+        var json = try XCTUnwrap(JSONSerialization.jsonObject(with: JSONEncoder().encode(run)) as? [String: Any])
+        json["hp"] = -7
+        let back = try JSONDecoder().decode(RunState.self, from: JSONSerialization.data(withJSONObject: json))
+        XCTAssertEqual(back.hp, 1)
+        json["hp"] = 9999
+        let over = try JSONDecoder().decode(RunState.self, from: JSONSerialization.data(withJSONObject: json))
+        XCTAssertEqual(over.hp, over.maxHP)
+    }
+
+    func testArcanaAltPickIsHonoured() {
+        var run = RunState(hero: .knight, seed: 8)
+        run.reward = RewardOffer(gold: 10, symbols: [], arcana: .fool, ally: nil, arcanaAlt: .magician)
+        run.screen = .reward
+        run.takeReward(symbol: nil, arcana: .magician)
+        XCTAssertTrue(run.arcana.contains(.magician))
+        XCTAssertFalse(run.arcana.contains(.fool))
+    }
+
+    func testDailyHeroIsAlwaysUnlocked() {
+        for day in 1...28 {
+            let d = DailyRun(year: 2027, month: 2, day: day)
+            XCTAssertEqual(d.hero(among: [.knight]), .knight)
+            XCTAssertTrue([HeroID.knight, .witch].contains(d.hero(among: [.knight, .witch])))
+        }
+    }
+
     func testOldRunWithUnknownIdsDecodes() throws {
         var run = RunState(hero: .knight, seed: 11)
         run.enter(run.availableNodes[0].id)

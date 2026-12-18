@@ -337,7 +337,7 @@ extension Battle {
         turn = c.value(.turn, or: 1)
         respinsLeft = c.value(.respinsLeft, or: 0)
         nudgesLeft = c.value(.nudgesLeft, or: 0)
-        held = c.value(.held, or: [])
+        held = c.value(.held, or: []).filter { $0 >= 0 && $0 < reel.cols }
         phase = c.value(.phase, or: .player)
         target = c.value(.target, or: 0)
         arcana = Set(c.lossyEnums(ArcanaID.self, .arcana) ?? [])
@@ -418,10 +418,13 @@ extension RunState {
            b.bag.isEmpty || b.reel.strips.count < b.reel.cols || b.reel.strips.contains(where: { $0.count < b.reel.rows + 2 }) {
             battle = nil
         }
+        // A live hero never loads at 0 HP or above max.
+        if screen != .defeat { hp = min(max(1, maxHP), max(1, hp)) }
         // A screen that points at something we could not load falls back to the map.
         switch screen {
         case .battle where battle == nil: screen = .map
         case .reward where reward == nil: screen = .map
+        case .shop where shop.isEmpty: screen = .map
         case let .event(id) where Events.byID[id] == nil: screen = .map
         default: break
         }

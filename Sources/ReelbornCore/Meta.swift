@@ -193,6 +193,13 @@ public struct DailyRun: Codable, Equatable {
         rule = DailyRule.allCases[r.int(DailyRule.allCases.count)]
     }
     public var rule: DailyRule = .goldenDay
+    /// The day's hero if the player has unlocked it, else a seeded pick among their unlocked heroes.
+    public func hero(among unlocked: Set<HeroID>) -> HeroID {
+        if unlocked.contains(hero) { return hero }
+        let pool = HeroID.allCases.filter { unlocked.contains($0) }
+        guard !pool.isEmpty else { return .knight }
+        return pool[Int(seed % UInt64(pool.count))]
+    }
 
     /// The day's start bonus: the hero's constellation plus the rule of the day.
     public func bonus(from profile: Profile) -> RunStartBonus {
