@@ -64,6 +64,24 @@ final class Director {
         route()
     }
 
+    /// Daily run: the same seed, hero and omen for every player today. The run remembers it is a daily
+    /// by its seed, so a resumed daily still records its score for the day.
+    func startDaily() {
+        let c = Calendar(identifier: .gregorian).dateComponents([.year, .month, .day], from: Date())
+        let d = DailyRun(year: c.year ?? 2026, month: c.month ?? 1, day: c.day ?? 1)
+        UserDefaults.standard.set(String(d.seed), forKey: "daily.seed")
+        UserDefaults.standard.set(d.key, forKey: "daily.key")
+        run = RunState(hero: d.hero, seed: d.seed, omen: d.omen, bonus: Store.profile.runBonus(for: d.hero))
+        actShown = 0
+        route()
+    }
+
+    private var dailyKey: String? {
+        let ud = UserDefaults.standard
+        guard let r = run, ud.string(forKey: "daily.seed") == String(r.seed) else { return nil }
+        return ud.string(forKey: "daily.key")
+    }
+
     func resume(_ r: RunState) {
         run = r
         route()
@@ -72,7 +90,7 @@ final class Director {
     /// Records the run in the profile and shows the summary.
     func finishRun(won: Bool) {
         if won { run.screen = .victory } else { run.screen = .defeat }
-        let summary = RunSummary(run: run)
+        let summary = RunSummary(run: run, daily: dailyKey)
         let earned = Store.profile.record(summary, arcanaSeen: run.arcana)
         Store.saveProfile()
         Store.saveRun(nil)

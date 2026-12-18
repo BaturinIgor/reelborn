@@ -33,6 +33,9 @@ final class HomeScene: MenuScene {
                 Director.shared.present(StoryScene.introThen { Director.shared.present(HeroSelectScene()) } ?? HeroSelectScene())
             }))
         }
+        if saved == nil && !confirmNew && Store.profile.runs >= 1 {
+            entries.append(("btn_secondary", Loc.t("daily"), { Director.shared.startDaily() }))
+        }
         if !confirmNew { entries.append(("btn_secondary", Loc.t("home.stars"), { Director.shared.present(ConstellationScene(hero: Store.profile.lastHero)) }))
         entries.append(("btn_secondary", Loc.t("home.codex"), { Director.shared.present(CodexScene()) })) }
         var y = logo.position.y - logo.size.height / 2 - 14 * u - (confirmNew ? 50 * u : 0)
