@@ -41,6 +41,18 @@ final class ReelView: SKNode {
         return min(box.width / one.width, box.height / one.height)
     }
 
+    /// Side gears and their turn direction/speed factor.
+    private var gears: [(SKSpriteNode, CGFloat)] = []
+
+    /// Idle gears creep; during a spin they race.
+    func setGears(fast: Bool) {
+        for (g, k) in gears {
+            g.removeAction(forKey: "turn")
+            let a = SKAction.repeatForever(.rotate(byAngle: k * .pi * 2, duration: fast ? 1.2 : 24))
+            g.run(a, withKey: "turn")
+        }
+    }
+
     init(cols: Int, rows: Int, cellWidth: CGFloat) {
         self.cols = cols; self.rows = rows; cw = cellWidth
         ch = cellWidth * Self.cellPx.height / Self.cellPx.width
@@ -74,6 +86,29 @@ final class ReelView: SKNode {
         border.position = .zero
         border.zPosition = 30
         addChild(border)
+
+        // Clockwork from the style anchor: a big and a small gear half hidden behind each side of the
+        // frame, and a rune glow breathing behind it. The gears creep while idle and race during a spin.
+        if Art.has("machine_runes_glow_additive") {
+            let glow = Art.sprite("machine_runes_glow_additive", width: frameSize.width * 1.18)
+            glow.blendMode = .add; glow.alpha = 0.35; glow.zPosition = -1
+            glow.run(.repeatForever(.sequence([.fadeAlpha(to: 0.55, duration: 1.6), .fadeAlpha(to: 0.3, duration: 1.6)])))
+            addChild(glow)
+        }
+        if Art.has("machine_gear_big") {
+            let big = frameSize.height * 0.42, small = frameSize.height * 0.28
+            for side: CGFloat in [-1, 1] {
+                let g1 = Art.sprite("machine_gear_big", side: big)
+                g1.position = CGPoint(x: side * (frameSize.width / 2 - big * 0.12), y: frameSize.height * 0.12)
+                g1.zPosition = 25
+                let g2 = Art.sprite("machine_gear_small", side: small)
+                g2.position = CGPoint(x: side * (frameSize.width / 2 - small * 0.05), y: -frameSize.height * 0.24)
+                g2.zPosition = 25
+                addChild(g1); addChild(g2)
+                gears.append((g1, -side)); gears.append((g2, side * 1.6))
+            }
+            setGears(fast: false)
+        }
 
         for c in 0..<cols {
             for r in 0..<rows {
@@ -145,6 +180,9 @@ final class ReelView: SKNode {
     /// Spin `columns` from what is shown now to `reel`. Columns stop left to right with a bounce.
     func spin(columns: [Int], to reel: Reel, fillers: [String], fast: Bool = false, done: @escaping () -> Void) {
         guard !columns.isEmpty else { done(); return }
+        setGears(fast: true)
+        let finishAll = done
+        let done: () -> Void = { [weak self] in self?.setGears(fast: false); finishAll() }
         var finished = 0
         for (i, c) in columns.enumerated() {
             let old = (0..<rows).map { r -> String in
