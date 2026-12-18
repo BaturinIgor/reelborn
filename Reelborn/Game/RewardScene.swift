@@ -10,6 +10,8 @@ final class RewardScene: SKScene {
     private var cards: [(SKSpriteNode, String)] = []
     private var skip: ButtonNode?
     private var picked = false
+    private var arcanaNodes: [(SKNode, ArcanaID)] = []
+    private var arcanaPick: ArcanaID?
 
     private var run: RunState { Director.shared.run }
 
@@ -55,7 +57,25 @@ final class RewardScene: SKScene {
         gl.horizontalAlignmentMode = .left; gl.position = CGPoint(x: -6 * u, y: 0)
         goldNode.addChild(gl)
         loot.append(goldNode)
-        if let a = offer.arcana {
+        if let a = offer.arcana, let b = offer.arcanaAlt {
+            // Two arcana: tap one to keep it (the first is chosen until the player picks the other).
+            for (i, x) in [a, b].enumerated() {
+                let n = SKNode()
+                let card = Art.sprite(x.art, height: 64 * u); card.position = CGPoint(x: -40 * u, y: 0)
+                n.addChild(card)
+                let t = Theme.label(Loc.t("arc.\(x.rawValue)"), size: 14 * u, font: Theme.title, color: Theme.fate)
+                t.horizontalAlignmentMode = .left; t.position = CGPoint(x: -14 * u, y: 10 * u); n.addChild(t)
+                Theme.fit(t, width: 130 * u)
+                let d = Theme.label(Loc.t("arcd.\(x.rawValue)"), size: 12 * u, color: Theme.cream, stroke: 2.5)
+                d.horizontalAlignmentMode = .left; d.position = CGPoint(x: -14 * u, y: -10 * u); n.addChild(d)
+                Theme.fit(d, width: 130 * u)
+                n.alpha = i == 0 ? 1 : 0.5
+                n.userData = ["a": n.alpha]
+                arcanaNodes.append((n, x))
+                loot.append(n)
+            }
+            arcanaPick = a
+        } else if let a = offer.arcana {
             let n = SKNode()
             let card = Art.sprite(a.art, height: 64 * u); card.position = CGPoint(x: -40 * u, y: 0)
             n.addChild(card)
@@ -231,12 +251,24 @@ final class RewardScene: SKScene {
                                              .scale(to: 1.03, duration: 0.35), .scale(to: 1, duration: 0.35)])))
         }
         stage.enumerateChildNodes(withName: "loot") { n, _ in
+            let target = (n.userData?["a"] as? CGFloat) ?? 1
             n.setScale(0.2); n.alpha = 0
-            n.run(.group([.fadeIn(withDuration: 0.2), .scale(to: 1, duration: 0.3)]))
+            n.run(.group([.fadeAlpha(to: target, duration: 0.2), .scale(to: 1, duration: 0.3)]))
         }
         Haptics.tick()
         if Director.shared.shot != nil {
             run(.wait(forDuration: 2.0)) { [weak self] in self?.choose(self?.cards.first?.1) }
+        }
+    }
+
+    private func pickArcana(_ a: ArcanaID) {
+        guard arcanaPick != a else { return }
+        arcanaPick = a
+        Haptics.tap(); Sound.shared.play(.card)
+        for (n, x) in arcanaNodes {
+            let on = x == a
+            n.run(.group([.fadeAlpha(to: on ? 1 : 0.5, duration: 0.15),
+                          .sequence([.scale(to: on ? 1.12 : 0.95, duration: 0.1), .scale(to: on ? 1 : 0.95, duration: 0.1)])]))
         }
     }
 
@@ -251,7 +283,7 @@ final class RewardScene: SKScene {
             for (o, oid) in cards where oid != id { o.run(.fadeAlpha(to: 0.2, duration: 0.2)) }
         }
         run(.wait(forDuration: 0.6)) {
-            Director.shared.run.takeReward(symbol: id)
+            Director.shared.run.takeReward(symbol: id, arcana: self.arcanaPick)
             Director.shared.route()
         }
     }
@@ -259,6 +291,9 @@ final class RewardScene: SKScene {
     override func touchesEnded(_ touches: Set<UITouch>, with event: UIEvent?) {
         guard !picked, let p = touches.first?.location(in: self) else { return }
         if let skip, skip.contains(p) { skip.press(); skip.action?(); return }
+        if let hit = arcanaNodes.first(where: { $0.0.calculateAccumulatedFrame().insetBy(dx: -8 * u, dy: -8 * u).contains(p) }) {
+            pickArcana(hit.1); return
+        }
         if let id = cards.first(where: { $0.0.contains(p) })?.1 { choose(id) }
     }
 }

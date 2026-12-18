@@ -154,6 +154,21 @@ final class ReelView: SKNode {
         let def = Catalog.symbol(defID)
         let s = SKSpriteNode(texture: Art.first([def.art, "sym_wild"]))
         Art.fit(s, side: symbolSide)
+        // Rarity reads at a glance: uncommon and better symbols sit in a softly glowing frame of their colour,
+        // rare and legendary ones breathe. Commons stay plain so the good stuff pops.
+        if def.rarity >= .uncommon, Art.has("tile_highlight") {
+            let g = SKSpriteNode(texture: Art.tex("tile_highlight"))
+            let side = min(cw, ch) * 1.02 / max(s.xScale, 0.01)
+            g.size = CGSize(width: side, height: side)
+            g.blendMode = .add
+            g.color = Describe.rarityColor(def.rarity); g.colorBlendFactor = 0.75
+            g.alpha = def.rarity >= .rare ? 0.75 : 0.5
+            g.zPosition = -1
+            s.addChild(g)
+            if def.rarity >= .rare {
+                g.run(.repeatForever(.sequence([.fadeAlpha(to: 0.45, duration: 0.9), .fadeAlpha(to: 0.85, duration: 0.9)])))
+            }
+        }
         return s
     }
 
@@ -182,7 +197,8 @@ final class ReelView: SKNode {
     func spin(columns: [Int], to reel: Reel, fillers: [String], fast: Bool = false, tease: Bool = false, done: @escaping () -> Void) {
         guard !columns.isEmpty else { done(); return }
         setGears(fast: true)
-        let finishAll = done
+        Sound.shared.startSpinLoop()
+        let finishAll = { Sound.shared.stopSpinLoop(); done() }
         let done: () -> Void = { [weak self] in self?.setGears(fast: false); finishAll() }
         var finished = 0
         for (i, c) in columns.enumerated() {

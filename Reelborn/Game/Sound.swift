@@ -76,6 +76,38 @@ final class Sound {
         p.play()
     }
 
+    /// A looping bed under the spinning reels (the dice-roll rattle), stopped when the last reel lands.
+    private var loop: AVAudioPlayer?
+    func startSpinLoop() {
+        guard soundOn, !muted else { return }
+        if loop == nil, let u = url(Sfx.spin.rawValue, "caf"), let p = try? AVAudioPlayer(contentsOf: u) {
+            p.numberOfLoops = -1; p.prepareToPlay(); loop = p
+        }
+        guard let loop, !loop.isPlaying else { return }
+        loop.volume = 0; loop.currentTime = 0; loop.play()
+        loop.setVolume(0.35, fadeDuration: 0.12)
+    }
+    func stopSpinLoop() {
+        guard let loop, loop.isPlaying else { return }
+        loop.setVolume(0, fadeDuration: 0.15)
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.16) { [weak self] in
+            if self?.loop?.volume == 0 { self?.loop?.stop() }
+        }
+    }
+
+    /// Music steps back for a big moment (ultimate, mega combo, boss kill), then returns.
+    func duck(for seconds: TimeInterval) {
+        guard let p = player else { return }
+        p.setVolume(0.08, fadeDuration: 0.12)
+        duckToken += 1
+        let token = duckToken
+        DispatchQueue.main.asyncAfter(deadline: .now() + seconds) { [weak self] in
+            guard let self, self.duckToken == token, self.player === p else { return }
+            p.setVolume(0.32, fadeDuration: 0.8)
+        }
+    }
+    private var duckToken = 0
+
     /// Rising pitch for the i-th step of a streak (0-based), capped so it never squeaks.
     static func step(_ i: Int) -> Float { min(1.6, 1 + Float(i) * 0.08) }
 

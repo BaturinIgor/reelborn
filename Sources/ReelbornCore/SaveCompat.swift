@@ -241,7 +241,7 @@ extension ActMap {
 
 /// Keys match the property names, so they read what the synthesized `encode(to:)` writes.
 private enum RewardOfferKey: String, CodingKey {
-    case gold, symbols, arcana, ally, taken
+    case gold, symbols, arcana, ally, arcanaAlt, taken
 }
 
 extension RewardOffer {
@@ -251,6 +251,7 @@ extension RewardOffer {
                   symbols: (c.lossyArray(String.self, .symbols) ?? []).filter(Catalog.isKnown),
                   arcana: c.rawEnum(ArcanaID.self, .arcana),
                   ally: c.rawEnum(AllyID.self, .ally),
+                  arcanaAlt: c.rawEnum(ArcanaID.self, .arcanaAlt),
                   taken: c.value(.taken, or: false))
     }
 }

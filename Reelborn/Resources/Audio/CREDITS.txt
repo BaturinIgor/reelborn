@@ -8,7 +8,7 @@ music_map.m4a     "RPG Underworld Theme (loop)" by jocolloman (Joseph Collard), 
                   https://opengameart.org/content/rpg-underworld-theme-loop
 music_battle.m4a  "Battle Theme" by Wolfgang_, CC0
                   https://opengameart.org/content/battle-theme-0
-                  https://creativecommons.org/licenses/by/4.0/
+                  (CC BY tracks: https://creativecommons.org/licenses/by/4.0/)
                   (converted to AAC 128 kbps, silence trimmed, loudness-normalised; otherwise unchanged)
 
 SOUND EFFECTS

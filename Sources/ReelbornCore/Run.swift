@@ -3,6 +3,8 @@ public struct RewardOffer: Codable, Equatable {
     public var symbols: [String]
     public var arcana: ArcanaID?
     public var ally: AllyID?
+    /// Elites and bosses offer two arcana: the player keeps one (`arcana` is the first choice).
+    public var arcanaAlt: ArcanaID? = nil
     public var taken = false
 }
 
@@ -273,15 +275,17 @@ public struct RunState: Codable, Equatable {
             if let s = randomSymbol(minRarity: minRarity, excluding: symbols) { symbols.append(s) }
         }
         let a: ArcanaID? = (kind == .elite || kind == .boss) ? randomArcana(minRarity: .common) : nil
+        let alt: ArcanaID? = a.flatMap { randomArcana(minRarity: .common, excluding: [$0]) }
         let ally: AllyID? = (kind == .elite && allies.count < 3 && rng.chance(0.25)) ? randomAlly() : nil
-        return RewardOffer(gold: g, symbols: symbols, arcana: a, ally: ally)
+        return RewardOffer(gold: g, symbols: symbols, arcana: a, ally: ally, arcanaAlt: alt)
     }
 
     /// Take the gold, arcana and ally, plus at most one symbol (nil = skip the symbol).
-    public mutating func takeReward(symbol: String?) {
+    public mutating func takeReward(symbol: String?, arcana pick: ArcanaID? = nil) {
         guard screen == .reward, var r = reward, !r.taken else { return }
         gold += r.gold; stats.goldEarned += r.gold
-        if let a = r.arcana, !arcana.contains(a) { arcana.append(a) }
+        let chosen = (pick != nil && (pick == r.arcana || pick == r.arcanaAlt)) ? pick : r.arcana
+        if let a = chosen, !arcana.contains(a) { arcana.append(a) }
         if let al = r.ally, allies.count < 3 { allies.append(AllyInstance(id: al)) }
         if let s = symbol, r.symbols.contains(s) { addSymbol(s) }
         r.taken = true
@@ -438,8 +442,8 @@ public struct RunState: Codable, Equatable {
         return rng.pick(pool) { $0.rarity.rewardWeight * ($0.hero == hero ? 1.5 : 1) }?.id
     }
 
-    mutating func randomArcana(minRarity: Rarity) -> ArcanaID? {
-        let pool = ArcanaID.allCases.filter { !arcana.contains($0) && $0.rarity >= minRarity && ($0.milestone == nil || bonus.unlockedArcana.contains($0)) }
+    mutating func randomArcana(minRarity: Rarity, excluding: [ArcanaID] = []) -> ArcanaID? {
+        let pool = ArcanaID.allCases.filter { !arcana.contains($0) && !excluding.contains($0) && $0.rarity >= minRarity && ($0.milestone == nil || bonus.unlockedArcana.contains($0)) }
         return rng.pick(pool) { [6.0, 4, 2, 1][$0.rarity.rawValue] }
     }
 

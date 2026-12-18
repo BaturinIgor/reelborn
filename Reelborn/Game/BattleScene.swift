@@ -626,7 +626,7 @@ final class BattleScene: SKScene {
         }
         guard hypot(p.x - start.x, p.y - start.y) < 24 * u else { return }
         if let btn = button(at: p) {
-            guard btn.isEnabled else { Haptics.tap(); return }
+            guard btn.isEnabled else { Haptics.tap(); Sound.shared.play(.fail, volume: 0.5); return }
             Haptics.tap(); Sound.shared.play(.click); btn.action?(); return
         }
         if let col = touchColumn { tapColumn(col); return }
@@ -671,7 +671,7 @@ final class BattleScene: SKScene {
         guard canAct else { return }
         if lesson == .intent { lessonDone(.intent) }
         battle.setTarget(id)
-        Haptics.tap()
+        Haptics.tap(); Sound.shared.play(.click, volume: 0.7)
         if let v = enemyViews[id] { showTip(v.intentLine, over: v) }
         refreshControls()
     }
@@ -708,7 +708,6 @@ final class BattleScene: SKScene {
         let cols = (0..<battle.reel.cols).filter { !battle.held.contains($0) }
         guard battle.respin() else { return }
         lessonDone(.hold)
-        Sound.shared.play(.reelSpin, volume: 0.6)
         busy = true
         refreshControls()
         reel.spin(columns: cols, to: battle.reel, fillers: fillers(), fast: true, tease: worthTease(battle.preview)) { [weak self] in
@@ -736,7 +735,7 @@ final class BattleScene: SKScene {
                             width: hero.height * 1.5, z: 25, frameTime: 0.07)
         FX.shout(Loc.t("ult_ready"), in: hud, at: center, size: 54 * u, color: Theme.fate, hold: 0.45, maxWidth: area.width * 0.8)
         FX.shake(stage, strength: 6 * u)
-        Haptics.hit(0.8); Sound.shared.play(.hitHeavy); Sound.shared.play(.ult)
+        Haptics.hit(0.8); Sound.shared.duck(for: 2.0); Sound.shared.play(.hitHeavy); Sound.shared.play(.ult)
         let changed = (0..<before.cols).filter { c in (0..<before.rows).contains { before.at(Cell(c, $0)) != battle.reel.at(Cell(c, $0)) } }
         run(.sequence([.wait(forDuration: max(0.6, t)), .run { [weak self] in
             guard let self else { return }
@@ -845,7 +844,7 @@ final class BattleScene: SKScene {
                 FX.shout(mega ? Loc.t("mega") : "\(Loc.t("combo")) ×\(result.combos.count)", in: self.hud, at: CGPoint(x: p.x, y: p.y + self.reel.ch * 0.2),
                          size: (mega ? 50 : 40) * self.u, color: mega ? Theme.fate : Theme.gold, hold: 0.35, maxWidth: self.reel.frameSize.width * 0.8, banner: "combo_banner")
                 FX.shake(self.stage, strength: (mega ? 9 : 5) * self.u, duration: 0.35)
-                Haptics.hit(mega ? 1 : 0.6); Sound.shared.play(mega ? .mega : .sparkle)
+                Haptics.hit(mega ? 1 : 0.6); Sound.shared.play(mega ? .mega : .sparkle); if mega { Sound.shared.duck(for: 1.8) }
             })
             steps.append(.wait(forDuration: mega ? 0.75 : 0.5))
         }
@@ -1012,9 +1011,18 @@ final class BattleScene: SKScene {
                 steps.append(.run { [weak self] in
                     guard let self, let v = self.enemyViews[id] else { return }
                     v.die(in: self.stage)
-                    Sound.shared.play(.enemyDie); Sound.shared.play(.crumble, volume: 0.6)
-                    FX.shake(self.stage, strength: 7 * self.u)
-                    Haptics.hit(0.9)
+                    let boss = self.battle.enemies.first(where: { $0.id == id })?.def.tier == .boss
+                    if boss {
+                        // A boss falls with its own stinger: the music steps back, a heavy blow, the mega chord.
+                        Sound.shared.duck(for: 2.6)
+                        Sound.shared.play(.hitHeavy); Sound.shared.play(.mega); Sound.shared.play(.crumble)
+                        FX.shake(self.stage, strength: 14 * self.u)
+                        Haptics.hit(1)
+                    } else {
+                        Sound.shared.play(.enemyDie); Sound.shared.play(.crumble, volume: 0.6)
+                        FX.shake(self.stage, strength: 7 * self.u)
+                        Haptics.hit(0.9)
+                    }
                 })
                 steps.append(.wait(forDuration: 0.4))
             case .overkill:
@@ -1144,7 +1152,6 @@ final class BattleScene: SKScene {
         case .lost: end(won: false)
         case .player:
             reel.setHeld([], animated: true)
-            Sound.shared.play(.reelSpin, volume: 0.6)
             reel.spin(columns: Array(0..<b.reel.cols), to: b.reel, fillers: fillers(), tease: worthTease(b.preview)) { [weak self] in
                 guard let self else { return }
                 self.busy = false
