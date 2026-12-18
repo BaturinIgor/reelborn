@@ -921,7 +921,7 @@ final class BattleScene: SKScene {
                         if bigHit && first {
                             // Hit-stop: freeze a heartbeat so the big number lands.
                             self.stage.isPaused = true
-                            DispatchQueue.main.asyncAfter(deadline: .now() + 0.07) { self.stage.isPaused = false }
+                            DispatchQueue.main.asyncAfter(deadline: .now() + min(0.16, 0.05 + Double(amount) / 600)) { self.stage.isPaused = false }
                             FX.bloom("vfx_rays", in: self.stage, at: p, side: v.height * 2.6, z: 58, duration: 0.6, spin: 0.6)
                         }
                     }
