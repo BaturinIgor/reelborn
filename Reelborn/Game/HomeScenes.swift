@@ -3,6 +3,7 @@ import ReelbornCore
 
 /// Title screen: logo, Continue / New run, constellation, codex.
 final class HomeScene: MenuScene {
+    private var confirmNew = false
     override var showsRunBar: Bool { false }
     override var backgroundArt: [String] { ["bg_menu"] }
     override var titleKey: String { "" }
@@ -16,19 +17,28 @@ final class HomeScene: MenuScene {
 
         let saved = Store.loadRun()
         var entries: [(String, String, () -> Void)] = []
-        if let r = saved {
+        if confirmNew {
+            // Starting over throws the saved run away: ask first.
+            let q = Theme.paragraph(Loc.t("newrun.q"), size: 16 * u, font: Theme.title, color: Theme.cream, width: min(360 * u, area.width * 0.5), maxLines: 3)
+            q.position = CGPoint(x: area.midX, y: logo.position.y - logo.size.height / 2 - 18 * u)
+            q.zPosition = 6
+            stage.addChild(q)
+            entries.append(("btn_secondary", Loc.t("confirm.yes"), { Store.saveRun(nil); Director.shared.present(HeroSelectScene()) }))
+            entries.append(("btn_primary", Loc.t("confirm.no"), { [weak self] in self?.confirmNew = false; self?.layout() }))
+        } else if let r = saved {
             entries.append(("btn_primary", Loc.t("home.continue"), { Director.shared.resume(r) }))
-            entries.append(("btn_secondary", Loc.t("home.new"), { Director.shared.present(HeroSelectScene()) }))
+            entries.append(("btn_secondary", Loc.t("home.new"), { [weak self] in self?.confirmNew = true; self?.layout() }))
         } else {
             entries.append(("btn_primary", Loc.t("home.play"), {
                 Director.shared.present(StoryScene.introThen { Director.shared.present(HeroSelectScene()) } ?? HeroSelectScene())
             }))
         }
-        entries.append(("btn_secondary", Loc.t("home.stars"), { Director.shared.present(ConstellationScene(hero: Store.profile.lastHero)) }))
-        entries.append(("btn_secondary", Loc.t("home.codex"), { Director.shared.present(CodexScene()) }))
+        if !confirmNew { entries.append(("btn_secondary", Loc.t("home.stars"), { Director.shared.present(ConstellationScene(hero: Store.profile.lastHero)) }))
+        entries.append(("btn_secondary", Loc.t("home.codex"), { Director.shared.present(CodexScene()) })) }
+        var y = logo.position.y - logo.size.height / 2 - 14 * u - (confirmNew ? 50 * u : 0)
 
         let bw = min(260 * u, area.width * 0.34), bh = 44 * u, gap = 10 * u
-        var y = logo.position.y - logo.size.height / 2 - 14 * u - bh / 2
+        y -= bh / 2
         let room = y - area.minY - bh / 2
         let step = min(bh + gap, room / CGFloat(max(1, entries.count - 1)))
         for (art, text, act) in entries {
@@ -70,9 +80,12 @@ final class SettingsScene: MenuScene {
         let items: [(String, String, Bool, () -> Void)] = [
             (Art.has("icon_sound") ? "icon_sound" : "icon_settings", Loc.t("settings.sound"), snd.soundOn, { snd.soundOn.toggle() }),
             (Art.has("icon_music") ? "icon_music" : "icon_settings", Loc.t("settings.music"), snd.musicOn, { snd.musicOn.toggle() }),
+            ("icon_settings", Loc.t("set.haptics"), Prefs.haptics, { Prefs.haptics.toggle() }),
+            ("icon_settings", Loc.t("set.shake"), Prefs.shake, { Prefs.shake.toggle(); Prefs.flash = Prefs.shake }),
         ]
+        let w = min(w, (area.width - 3 * 16 * u) / CGFloat(items.count))
         for (i, it) in items.enumerated() {
-            let x = area.midX + (CGFloat(i) - 0.5) * (w + 24 * u)
+            let x = area.midX + (CGFloat(i) - CGFloat(items.count - 1) / 2) * (w + 16 * u)
             let card = optionCard(icon: it.0, title: it.1, detail: Loc.t(it.2 ? "settings.on" : "settings.off"),
                                   frame: CGRect(x: x - w / 2, y: y - h / 2, width: w, height: h)) { [weak self] in
                 it.3()
@@ -81,16 +94,26 @@ final class SettingsScene: MenuScene {
             // Off reads as off: the card dims, but stays tappable.
             if !it.2 { card.color = .black; card.colorBlendFactor = 0.55; card.children.forEach { $0.alpha = 0.5 } }
         }
-        let credits = Theme.paragraph(Loc.t("settings.credits"), size: 10 * u, color: Theme.cream.withAlphaComponent(0.8),
+        let credits = Theme.paragraph(Loc.t("settings.credits"), size: 12 * u, color: Theme.cream.withAlphaComponent(0.8),
                                       stroke: 2, width: area.width * 0.8, maxLines: 4)
         credits.position = CGPoint(x: area.midX, y: y - h / 2 - 22 * u)
         stage.addChild(credits)
-        leaveButton { Director.shared.present(HomeScene()) }
+        let story = ButtonNode(art: "btn_secondary", size: CGSize(width: 190 * u, height: 46 * u))
+        story.setCaption(Loc.t("set.story"), size: 15 * u)
+        story.position = CGPoint(x: area.maxX - 110 * u, y: area.minY + 34 * u)
+        story.action = { Director.shared.present(StoryScene.replayIntro { Director.shared.present(SettingsScene()) }) }
+        story.zPosition = 5
+        stage.addChild(story); buttons.append(story)
+        leaveButton { [back] in back() }
     }
+
+    /// Where Leave goes: Home by default, back into the run when opened from the pause menu.
+    var back: () -> Void = { Director.shared.present(HomeScene()) }
 }
 
 /// Pick a hero (locked ones show as dark silhouettes) and the Omen level, then start.
 final class HeroSelectScene: MenuScene {
+    override var showsRunBar: Bool { false }
     override var backgroundArt: [String] { ["bg_menu"] }
     override var titleKey: String { "select.title" }
     private var hero: HeroID = Store.profile.lastHero

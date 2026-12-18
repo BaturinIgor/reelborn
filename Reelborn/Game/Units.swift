@@ -107,7 +107,19 @@ final class EnemyView: SKNode {
         addChild(targetGlow)
         addChild(body)
 
-        bar.position = CGPoint(x: 0, y: height + 16 * unit)
+        let boss = def.tier == .boss
+        // A boss stands taller, so its bar sits over its crown instead of above it.
+        bar.position = CGPoint(x: 0, y: boss ? height - 12 * unit : height + 16 * unit)
+        if boss {
+            // Slow dark aura behind the boss: it reads as "this one is different" at a glance.
+            let aura = Art.sprite("vfx_rays", side: height * 1.5)
+            aura.position = CGPoint(x: 0, y: height * 0.5)
+            aura.zPosition = -2; aura.alpha = 0.32; aura.blendMode = .add
+            aura.color = Theme.fate; aura.colorBlendFactor = 0.6
+            aura.run(.repeatForever(.rotate(byAngle: .pi * 2, duration: 40)))
+            aura.run(.repeatForever(.sequence([.fadeAlpha(to: 0.18, duration: 1.8), .fadeAlpha(to: 0.36, duration: 1.8)])))
+            addChild(aura)
+        }
         bar.zPosition = 5
         addChild(bar)
         bar.set(state.hp, max: state.maxHP, animated: false)
@@ -131,6 +143,16 @@ final class EnemyView: SKNode {
         let idle = SKAction.sequence([.scaleY(to: 1.03, duration: 1.1 + Double.random(in: 0...0.4)), .scaleY(to: 1, duration: 1.1)])
         idle.timingMode = .easeInEaseOut
         body.run(.repeatForever(idle))
+        // A slight sway and bob so nobody stands frozen between turns.
+        let d = 1.6 + Double.random(in: 0...0.6)
+        let sway = SKAction.sequence([.rotate(toAngle: 0.018, duration: d), .rotate(toAngle: -0.018, duration: d)])
+        sway.timingMode = .easeInEaseOut
+        body.run(.repeatForever(sway))
+        if def.tier == .boss || def.id.contains("wisp") || def.id.contains("moth") || def.id.contains("wraith") || def.id.contains("angel") {
+            let bob = SKAction.sequence([.moveBy(x: 0, y: 5 * unit, duration: 1.4), .moveBy(x: 0, y: -5 * unit, duration: 1.4)])
+            bob.timingMode = .easeInEaseOut
+            body.run(.repeatForever(bob))
+        }
         update(state, animated: false)
     }
     required init?(coder: NSCoder) { fatalError() }
@@ -144,6 +166,9 @@ final class EnemyView: SKNode {
             targetGlow.run(.repeatForever(.sequence([.fadeAlpha(to: 0.9, duration: 0.6), .fadeAlpha(to: 0.45, duration: 0.6)])))
         } else { targetGlow.run(.fadeOut(withDuration: 0.15)) }
     }
+
+    /// One plain sentence for the intent tooltip ("Attacks for 6", "Hexes a symbol").
+    private(set) var intentLine = ""
 
     func update(_ s: EnemyState, animated: Bool) {
         let it = s.intent
@@ -163,9 +188,21 @@ final class EnemyView: SKNode {
         case .attack, .attackBlock:
             let act = s.def.act
             let v = max(0, Int((Double(it.value + s.strength - s.weaken) * Balance.damage(act)).rounded()))
-            text = it.times > 1 ? "\(v)x\(it.times)" : "\(v)"
+            text = it.times > 1 ? "\(v)×\(it.times)" : "\(v)"
         case .curse, .hex, .drain: text = "\(it.value)"
         default: text = ""
+        }
+        switch it.kind {
+        case .attack, .attackBlock:
+            let v = max(0, Int((Double(it.value + s.strength - s.weaken) * Balance.damage(s.def.act)).rounded()))
+            intentLine = Loc.t("intent.attack", v * max(1, it.times)) + (it.kind == .attackBlock ? " · " + Loc.t("intent.block", it.value) : "")
+        case .block: intentLine = Loc.t("intent.block", it.value)
+        case .buff: intentLine = Loc.t("intent.buff")
+        case .curse: intentLine = Loc.t("intent.curse")
+        case .hex: intentLine = Loc.t("intent.hex")
+        case .drain: intentLine = Loc.t("intent.drain")
+        case .heal: intentLine = Loc.t("intent.heal")
+        case .summon: intentLine = Loc.t("intent.summon")
         }
         Theme.set(intentText, text, size: 20 * u, color: it.kind == .attack || it.kind == .attackBlock ? Theme.damage : Theme.cream)
         intentText.horizontalAlignmentMode = .left

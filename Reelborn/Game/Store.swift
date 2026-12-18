@@ -8,9 +8,11 @@ enum Store {
     private static let runKey = "reelborn.run.v1"
 
     static var profile: Profile = {
-        guard Director.shared.shot == nil, let data = d.data(forKey: profileKey),
-              let p = try? JSONDecoder().decode(Profile.self, from: data) else { return Profile() }
-        return p
+        guard Director.shared.shot == nil, let data = d.data(forKey: profileKey) else { return Profile() }
+        if let p = try? JSONDecoder().decode(Profile.self, from: data) { return p }
+        // Never silently wipe progress: keep the unreadable save aside before starting fresh.
+        d.set(data, forKey: profileKey + ".backup.\(Int(Date().timeIntervalSince1970))")
+        return Profile()
     }()
 
     static func saveProfile() {

@@ -7,7 +7,16 @@ import ReelbornCore
 /// numbers fly, coins fly to the purse, then the enemies answer and the reel spins again.
 final class BattleScene: SKScene {
     var safe = UIEdgeInsets.zero
-    private var battle: Battle { get { Director.shared.run.battle! } set { Director.shared.run.battle = newValue } }
+    /// The run's battle. After the battle ends the run clears it, but this scene may still lay out
+    /// during the cross-fade, so the last known battle is kept instead of crashing on nil.
+    private var lastBattle: Battle?
+    private var battle: Battle {
+        get {
+            if let b = Director.shared.run.battle { lastBattle = b; return b }
+            return lastBattle!
+        }
+        set { if Director.shared.run.battle != nil { Director.shared.run.battle = newValue }; lastBattle = newValue }
+    }
 
     private let stage = SKNode()          // shaken on big hits
     private let hud = SKNode()
@@ -37,6 +46,11 @@ final class BattleScene: SKScene {
     private var nudgeCount = OutlinedLabel()
     private var ultButton: ButtonNode!
     private var ultGlow = SKSpriteNode()
+    private let fateText = Theme.label("", size: 14)
+    private var pauseButton: ButtonNode?
+    private var pauseLayer: SKNode?
+    private var tipBox: SKNode?
+    private var blockedStack = 0
     private var fateFrame = SKSpriteNode()
     private var fateFill = SKSpriteNode()
     private var fateMask = SKSpriteNode()
@@ -148,6 +162,10 @@ final class BattleScene: SKScene {
         crop.position = fateFrame.position
         crop.zPosition = 30
         hud.addChild(crop)
+        // The meter says what it is and how full it is (players missed it without a label).
+        fateText.position = CGPoint(x: fateFrame.position.x, y: fateFrame.position.y + fateFrame.size.height / 2 + 12 * u)
+        fateText.zPosition = 32
+        hud.addChild(fateText)
 
         let ultRoomX = fateFrame.position.x + fateFrame.size.width / 2
         let ultSide = max(48 * u, min(leftW - (ultRoomX - area.minX) - 10 * u, 92 * u, fs.height * 0.55))
@@ -169,6 +187,7 @@ final class BattleScene: SKScene {
         top.position = CGPoint(x: size.width / 2, y: barY + topH * 0.04)
         top.zPosition = -1
         hud.addChild(top)
+        buildPauseButton(y: barY - topH / 2 - 26 * u)
         heroBar = BarNode(width: min(topH * 0.98 * 1851 / 418, area.width * 0.27), tint: nil, style: .hero)
         heroBar.position = CGPoint(x: area.minX + heroBar.calculateAccumulatedFrame().width / 2 + 2 * u, y: barY)
         hud.addChild(heroBar)
@@ -264,12 +283,16 @@ final class BattleScene: SKScene {
         nudgeCount.position = CGPoint(x: rx, y: respinButton.position.y + respinButton.size.height / 2 + 14 * u)
         hud.addChild(nudgeCount)
         hint = Theme.label("", size: 11 * u, font: Theme.title, color: Theme.dim, stroke: 2.5)
-        hint.position = CGPoint(x: reel.position.x, y: reel.position.y - reel.frameSize.height / 2 + 4 * u)
+        // Lessons sit just above the machine's crest, on the floor, never on the frame.
+        hint.position = CGPoint(x: reel.position.x, y: reel.position.y + reel.frameSize.height / 2 + 14 * u)
         hint.zPosition = 40
         hud.addChild(hint)
 
         shownHP = b.hp; shownBlock = b.block; shownGold = Director.shared.run.gold + b.goldGained; shownFate = b.fate
         refreshHUD(animated: false)
+        if !built && battle.turn <= 1 && Director.shared.shot == nil {
+            run(.wait(forDuration: 0.5)) { [weak self] in self?.announceBoss() }
+        }
         built = true
     }
 
@@ -282,7 +305,9 @@ final class BattleScene: SKScene {
         for (i, e) in alive.enumerated() {
             let tierK: CGFloat = e.def.tier == .boss ? 1.3 : e.def.tier == .elite ? 1.12 : 1
             // HP bar + intent sit about 62u above the head; keep them under the top bar (odd ones stand 6u higher).
-            let h = min(min(stageH * 0.8, zone.width / CGFloat(n) * 1.1) * tierK * (n == 1 ? 1.1 : 1), stageH - 78 * u)
+            // Bosses get 28u more headroom: their bar sits over the crown (EnemyView), so they tower over the hero.
+            let cap = e.def.tier == .boss ? stageH - 50 * u : stageH - 78 * u
+            let h = min(min(stageH * 0.8, zone.width / CGFloat(n) * 1.1) * tierK * (n == 1 ? 1.1 : 1), cap)
             let view = enemyViews[e.id] ?? {
                 let v = EnemyView(state: e, height: h, unit: u)
                 v.zPosition = 20 + CGFloat(i)
@@ -320,6 +345,9 @@ final class BattleScene: SKScene {
         Theme.set(turnText, Loc.t("turn", b.turn), size: 15 * u, font: Theme.title, color: Theme.cream, stroke: 3)
         turnText.verticalAlignmentMode = .center
         if turnRibbon.parent != nil { Theme.fit(turnText, width: turnRibbon.size.width * 0.5) }
+        Theme.set(fateText, "\(Loc.t("fate")) \(shownFate)", size: 13 * u, font: Theme.title, color: Theme.fate, stroke: 3)
+        fateText.verticalAlignmentMode = .center
+        Theme.fit(fateText, width: max(fateFrame.size.width * 2.2, 70 * u))
         let k = CGFloat(shownFate) / CGFloat(Battle.fateMax)
         fateMask.removeAllActions()
         if animated { fateMask.run(.scaleY(to: max(0.001, k), duration: 0.35)) } else { fateMask.yScale = max(0.001, k) }
@@ -333,7 +361,7 @@ final class BattleScene: SKScene {
         strikeCaption.alpha = canAct ? 1 : 0.55
         respinButton.isEnabled = canAct && b.respinsLeft > 0
         let badges = respinBadge.parent != nil
-        Theme.set(respinCount, badges ? Loc.t("respin") : "\(Loc.t("respin")) x\(b.respinsLeft)", size: 14 * u, font: Theme.title, color: Theme.cream, stroke: 3)
+        Theme.set(respinCount, badges ? Loc.t("respin") : "\(Loc.t("respin")) ×\(b.respinsLeft)", size: 14 * u, font: Theme.title, color: Theme.cream, stroke: 3)
         respinCount.verticalAlignmentMode = .center
         Theme.fit(respinCount, width: respinButton.size.width * (badges ? 0.6 : 0.84))
         if badges {
@@ -351,10 +379,23 @@ final class BattleScene: SKScene {
             nudgeBadge.position = CGPoint(x: nudgeCount.position.x + nudgeCount.frame.width / 2 + 16 * u, y: nudgeCount.position.y)
             nudgeBadgeText.position = nudgeBadge.position
         } else {
-            Theme.set(nudgeCount, b.nudgesLeft > 0 ? "\(Loc.t("nudge")) x\(b.nudgesLeft)" : "", size: 13 * u, font: Theme.title, color: Theme.cream, stroke: 3)
+            Theme.set(nudgeCount, b.nudgesLeft > 0 ? "\(Loc.t("nudge")) ×\(b.nudgesLeft)" : "", size: 13 * u, font: Theme.title, color: Theme.cream, stroke: 3)
         }
-        let tutorial = Director.shared.run.stats.battlesWon == 0 && b.turn <= 2
-        Theme.set(hint, tutorial ? Loc.t("tip_controls") : "", size: 13 * u, font: Theme.title, color: Theme.cream, stroke: 3.5)
+        // Guided first fight: one lesson per turn of the first battle, then the plain controls line once.
+        let first = Director.shared.run.stats.battlesWon == 0 && Store.profile.runs <= 1
+        let lessons = ["tut.4", "tut.2", "tut.1", "tut.3", "tut.intent", "tut.5"]
+        let lesson = first && b.turn <= lessons.count ? Loc.t(lessons[b.turn - 1]) : ""
+        Theme.set(hint, lesson, size: 15 * u, font: Theme.title, color: Theme.gold, stroke: 3.5)
+        if !lesson.isEmpty && hint.action(forKey: "pulse") == nil {
+            hint.run(.repeatForever(.sequence([.fadeAlpha(to: 0.65, duration: 0.8), .fadeAlpha(to: 1, duration: 0.8)])), withKey: "pulse")
+        }
+        if first && b.turn == 5, tipBox == nil, let v = enemyViews.values.first { showTip(v.intentLine, over: v) }
+        strikeButton.removeAction(forKey: "ready")
+        strikeButton.setScale(1)
+        if canAct {
+            // The dial breathes when it is the player's move.
+            strikeButton.run(.repeatForever(.sequence([.scale(to: 1.05, duration: 0.7), .scale(to: 1, duration: 0.7)])), withKey: "ready")
+        }
         Theme.fit(hint, width: reel.frameSize.width * 0.92)
         ultButton.isEnabled = canAct && b.ultReady
         ultGlow.removeAllActions()
@@ -426,6 +467,13 @@ final class BattleScene: SKScene {
     }
 
     override func touchesEnded(_ touches: Set<UITouch>, with event: UIEvent?) {
+        if pauseLayer != nil {
+            touchStart = nil
+            if let p = touches.first?.location(in: self), let b = pauseButtons.first(where: { $0.contains(p) }) {
+                Haptics.tap(); Sound.shared.play(.click); b.action?()
+            }
+            return
+        }
         if ended { touchStart = nil; continueAfterEnd(); return }
         guard let t = touches.first, let start = touchStart else { return }
         let p = t.location(in: self)
@@ -447,7 +495,7 @@ final class BattleScene: SKScene {
     }
 
     private func button(at p: CGPoint) -> ButtonNode? {
-        for b in [strikeButton, respinButton, ultButton] { if let b, b.contains(p) { return b } }
+        for b in [strikeButton, respinButton, ultButton, pauseButton] { if let b, b.contains(p) { return b } }
         return nil
     }
 
@@ -481,7 +529,31 @@ final class BattleScene: SKScene {
         guard canAct else { return }
         battle.setTarget(id)
         Haptics.tap()
+        if let v = enemyViews[id] { showTip(v.intentLine, over: v) }
         refreshControls()
+    }
+
+    /// Plain-words tooltip over a foe: what its intent icon means.
+    private func showTip(_ text: String, over v: EnemyView) {
+        tipBox?.removeFromParent()
+        guard !text.isEmpty else { return }
+        let box = SKNode()
+        let label = Theme.paragraph(text, size: 14 * u, font: Theme.title, color: Theme.cream, stroke: 2.5, width: 170 * u, maxLines: 2)
+        let lines = CGFloat(max(1, label.children.count))
+        let bg = Art.has("tooltip_scroll") ? Art.sprite("tooltip_scroll", width: 200 * u) : SKSpriteNode(color: UIColor(white: 0, alpha: 0.7), size: CGSize(width: 200 * u, height: 50 * u))
+        bg.size.height = max(bg.size.height, (lines * 17 + 22) * u)
+        box.addChild(bg)
+        label.position = CGPoint(x: 0, y: (lines - 1) * 8.5 * u)
+        label.zPosition = 1
+        box.addChild(label)
+        let p = CGPoint(x: min(max(v.position.x, area.minX + 104 * u), area.maxX - 104 * u), y: v.position.y + v.height * 0.45)
+        box.position = p
+        box.zPosition = 95
+        box.alpha = 0
+        stage.addChild(box)
+        box.run(.sequence([.fadeIn(withDuration: 0.15), .wait(forDuration: 2.6), .fadeOut(withDuration: 0.3), .removeFromParent()]))
+        tipBox = box
+        run(.wait(forDuration: 3.1)) { [weak self] in if self?.tipBox === box { self?.tipBox = nil } }
     }
 
     private func tapRespin() {
@@ -593,7 +665,7 @@ final class BattleScene: SKScene {
                                 rotation: atan2(pb.y - pa.y, pb.x - pa.x))
                 }
                 let mult = combo.multiplier.truncatingRemainder(dividingBy: 1) == 0 ? "\(Int(combo.multiplier))" : String(format: "%.1f", combo.multiplier)
-                FX.number("x\(mult)", in: self.reel, at: mid, size: (30 + CGFloat(combo.cells.count) * 5) * self.u, color: Theme.gold, z: 50, rise: 30)
+                FX.number("×\(mult)", in: self.reel, at: mid, size: (30 + CGFloat(combo.cells.count) * 5) * self.u, color: Theme.gold, z: 50, rise: 30)
                 FX.shake(self.stage, strength: (2 + CGFloat(i) * 1.5) * self.u, duration: 0.2)
                 Haptics.hit(0.35 + 0.15 * CGFloat(i)); Sound.shared.play(.chime, volume: 0.85, pitch: Sound.step(i * 2))
             })
@@ -608,7 +680,7 @@ final class BattleScene: SKScene {
                     FX.bloom("vfx_rays", in: self.stage, at: p, side: self.reel.frameSize.width * 1.5, z: 9, duration: 1.0, spin: 0.8)
                     FX.burst(in: self.stage, at: p, count: 26, radius: self.reel.frameSize.width * 0.6, size: 30 * self.u, z: 60)
                 }
-                FX.shout(mega ? Loc.t("mega") : "\(Loc.t("combo")) x\(result.combos.count)", in: self.hud, at: CGPoint(x: p.x, y: p.y + self.reel.ch * 0.2),
+                FX.shout(mega ? Loc.t("mega") : "\(Loc.t("combo")) ×\(result.combos.count)", in: self.hud, at: CGPoint(x: p.x, y: p.y + self.reel.ch * 0.2),
                          size: (mega ? 50 : 40) * self.u, color: mega ? Theme.fate : Theme.gold, hold: 0.35, maxWidth: self.reel.frameSize.width * 0.8, banner: "combo_banner")
                 FX.shake(self.stage, strength: (mega ? 9 : 5) * self.u, duration: 0.35)
                 Haptics.hit(mega ? 1 : 0.6); Sound.shared.play(mega ? .fanfare : .sparkle)
@@ -804,7 +876,13 @@ final class BattleScene: SKScene {
                         } else {
                             self.hero.guardUp()
                         }
-                        if blocked > 0 { FX.number(Loc.t("blocked", blocked), in: self.stage, at: self.heroHead + CGPoint(x: 0, y: 28 * self.u), size: 15 * self.u, color: Theme.block, delay: 0.08) }
+                        if blocked > 0 {
+                            // Several attackers in one turn: each "Blocked" sits lower than the last, never under the top bar.
+                            let dy = 28 * self.u - CGFloat(self.blockedStack) * 20 * self.u
+                            self.blockedStack += 1
+                            self.run(.wait(forDuration: 0.9)) { [weak self] in self?.blockedStack = max(0, (self?.blockedStack ?? 1) - 1) }
+                            FX.number(Loc.t("blocked", blocked), in: self.stage, at: self.heroHead + CGPoint(x: 0, y: dy), size: 15 * self.u, color: Theme.block, delay: 0.08)
+                        }
                         self.refreshHUD(animated: true)
                     }
                 })
@@ -862,6 +940,7 @@ final class BattleScene: SKScene {
                     FX.flash(v.body, color: Theme.damage, duration: 0.6)
                     FX.bloom("vfx_rays", in: self.stage, at: v.hitPoint, side: v.height * 2.4, z: 15, duration: 1.0, spin: -0.8, peak: 0.8)
                     FX.shout(Loc.t("phase2"), in: self.hud, at: CGPoint(x: self.size.width / 2, y: self.size.height * 0.62), size: 44 * self.u, color: Theme.damage, hold: 0.6, maxWidth: self.area.width * 0.8)
+                    self.bossSays("boss.\(v.def.id).phase2", over: v)
                     FX.shake(self.stage, strength: 10 * self.u, duration: 0.5)
                     Haptics.hit(1)
                 })
@@ -879,6 +958,7 @@ final class BattleScene: SKScene {
 
     private func settle(after: Battle) {
         let b = battle
+        Store.saveRun(Director.shared.run)   // every turn is saved: quitting mid-fight resumes this exact turn
         shownHP = b.hp; shownBlock = b.block; shownFate = b.fate
         shownGold = Director.shared.run.gold + b.goldGained
         for e in b.enemies {
@@ -904,6 +984,122 @@ final class BattleScene: SKScene {
         }
     }
 
+    // MARK: Boss voice
+
+    /// A boss line in a scroll over its head (entrance, phase 2, death). Missing keys show nothing.
+    private func bossSays(_ key: String, over v: EnemyView) {
+        let line = Loc.t(key)
+        guard line != key else { return }
+        let box = SKNode()
+        let text = Theme.paragraph("“" + line + "”", size: 15 * u, font: Theme.title, color: Theme.gold, stroke: 3, width: 250 * u, maxLines: 3)
+        let n = CGFloat(max(1, text.children.count))
+        let bg = Art.has("tooltip_scroll") ? Art.sprite("tooltip_scroll", width: 290 * u) : SKSpriteNode(color: UIColor(white: 0, alpha: 0.7), size: CGSize(width: 290 * u, height: 60 * u))
+        bg.size.height = max(bg.size.height, (n * 18 + 26) * u)
+        box.addChild(bg)
+        text.position = CGPoint(x: 0, y: (n - 1) * 9 * u); text.zPosition = 1
+        box.addChild(text)
+        box.position = CGPoint(x: min(max(v.position.x - 60 * u, area.minX + 150 * u), area.maxX - 150 * u), y: v.position.y + v.height * 0.7)
+        box.zPosition = 96
+        box.alpha = 0; box.setScale(0.9)
+        stage.addChild(box)
+        box.run(.sequence([.group([.fadeIn(withDuration: 0.2), .scale(to: 1, duration: 0.2)]), .wait(forDuration: 2.8), .fadeOut(withDuration: 0.4), .removeFromParent()]))
+    }
+
+    private func announceBoss() {
+        guard let e = battle.enemies.first(where: { $0.def.tier == .boss }), let v = enemyViews[e.id] else { return }
+        FX.bloom("vfx_rays", in: stage, at: v.hitPoint, side: v.height * 2.2, z: 15, duration: 1.4, spin: 0.5, peak: 0.7)
+        FX.shake(stage, strength: 8 * u, duration: 0.5)
+        Haptics.hit(1)
+        let name = Loc.t("enemy.\(e.def.id)")
+        FX.shout(name == "enemy.\(e.def.id)" ? Loc.t("boss") : name, in: hud, at: CGPoint(x: size.width / 2, y: size.height * 0.62),
+                 size: 40 * u, color: Theme.damage, hold: 0.9, maxWidth: area.width * 0.8, banner: "combo_banner")
+        run(.wait(forDuration: 1.2)) { [weak self] in self?.bossSays("boss.\(e.def.id).enter", over: v) }
+    }
+
+    // MARK: Pause
+
+    private func buildPauseButton(y: CGFloat) {
+        let side = 40 * u
+        let b = ButtonNode(art: Art.has("btn_round") ? "btn_round" : "btn_secondary", size: CGSize(width: side, height: side))
+        let bars = SKNode()
+        for dx in [-5.0, 5.0] {
+            let r = SKSpriteNode(color: Theme.cream, size: CGSize(width: 4 * u, height: 15 * u))
+            r.position = CGPoint(x: CGFloat(dx) * u, y: 0); bars.addChild(r)
+        }
+        bars.zPosition = 1
+        b.addChild(bars)
+        b.position = CGPoint(x: area.minX + side / 2 + 2 * u, y: y)
+        b.zPosition = 45
+        b.action = { [weak self] in self?.openPause() }
+        hud.addChild(b)
+        pauseButton = b
+    }
+
+    private func openPause() {
+        guard pauseLayer == nil, canAct else { return }
+        let layer = SKNode()
+        layer.zPosition = 300
+        let dim = SKSpriteNode(color: UIColor(white: 0, alpha: 0.65), size: size)
+        dim.position = CGPoint(x: size.width / 2, y: size.height / 2)
+        layer.addChild(dim)
+        let panel = Art.has("panel_dialog") ? Art.sprite("panel_dialog", height: min(area.height * 0.8, 320 * u)) : SKSpriteNode(color: Theme.ink, size: CGSize(width: 360 * u, height: 300 * u))
+        panel.position = dim.position
+        layer.addChild(panel)
+        let title = Theme.label(Loc.t("pause.title"), size: 28 * u, font: Theme.title, color: Theme.gold)
+        title.position = CGPoint(x: dim.position.x, y: dim.position.y + panel.size.height * 0.3)
+        layer.addChild(title)
+        let items: [(String, () -> Void)] = [
+            ("pause.resume", { [weak self] in self?.closePause() }),
+            ("settings.title", { [weak self] in
+                self?.closePause()
+                let s = SettingsScene(); s.back = { Director.shared.route() }
+                Director.shared.present(s)
+            }),
+            ("pause.abandon", { [weak self] in self?.confirmAbandon() }),
+        ]
+        var btns: [ButtonNode] = []
+        for (i, it) in items.enumerated() {
+            let b = ButtonNode(art: i == 0 ? "btn_primary" : "btn_secondary", size: CGSize(width: min(220 * u, panel.size.width * 0.62), height: 44 * u))
+            b.setCaption(Loc.t(it.0), size: 17 * u)
+            b.position = CGPoint(x: dim.position.x, y: dim.position.y + panel.size.height * 0.1 - CGFloat(i) * 54 * u)
+            b.action = it.1
+            layer.addChild(b)
+            btns.append(b)
+        }
+        addChild(layer)
+        pauseLayer = layer
+        pauseButtons = btns
+        stage.isPaused = true
+    }
+
+    private var pauseButtons: [ButtonNode] = []
+
+    private func closePause() {
+        pauseLayer?.removeFromParent(); pauseLayer = nil; pauseButtons = []
+        stage.isPaused = false
+    }
+
+    private func confirmAbandon() {
+        guard let layer = pauseLayer else { return }
+        layer.children.filter { $0 is ButtonNode }.forEach { $0.removeFromParent() }
+        let q = Theme.paragraph(Loc.t("pause.abandon_q"), size: 16 * u, font: Theme.title, color: Theme.cream, width: 300 * u, maxLines: 3)
+        q.position = CGPoint(x: size.width / 2, y: size.height / 2 + 26 * u)
+        layer.addChild(q)
+        var btns: [ButtonNode] = []
+        for (i, key) in ["confirm.yes", "confirm.no"].enumerated() {
+            let b = ButtonNode(art: i == 0 ? "btn_secondary" : "btn_primary", size: CGSize(width: 130 * u, height: 44 * u))
+            b.setCaption(Loc.t(key), size: 17 * u)
+            b.position = CGPoint(x: size.width / 2 + (i == 0 ? -75 : 75) * u, y: size.height / 2 - 50 * u)
+            b.action = i == 0 ? { [weak self] in
+                self?.closePause()
+                Director.shared.abandonRun()
+            } : { [weak self] in self?.closePause(); self?.openPause() }
+            layer.addChild(b)
+            btns.append(b)
+        }
+        pauseButtons = btns
+    }
+
     // MARK: End of battle
 
     private func end(won: Bool) {
@@ -911,6 +1107,9 @@ final class BattleScene: SKScene {
         busy = false
         refreshControls()
         let center = CGPoint(x: size.width / 2, y: size.height * 0.55)
+        if won, let boss = enemyViews.values.first(where: { $0.def.tier == .boss }) {
+            bossSays("boss.\(boss.def.id).death", over: boss)
+        }
         if won {
             hero.pose("victory", fade: 0.15)
             FX.bloom("vfx_rays", in: hud, at: center, side: area.width * 0.9, z: 10, duration: 2.2, spin: 1.2, peak: 0.85)

@@ -96,7 +96,7 @@ final class ShopScene: MenuScene {
                             y: top - CGFloat(i / cols + 1) * h - CGFloat(i / cols) * gap, width: w, height: h)
             let (icon, title, detail) = describe(it.kind)
             let b = optionCard(icon: icon, title: title, detail: detail, frame: fr,
-                               enabled: !it.sold && run.gold >= it.price) { [weak self] in self?.buy(i) }
+                               enabled: !it.sold && run.gold >= it.price && (it.kind != .remove || run.canRemoveSymbol)) { [weak self] in self?.buy(i) }
             // Price tag.
             let tag = SKNode(); tag.zPosition = 3
             let coin = Art.sprite("vfx_coin", side: 18 * u); coin.position = CGPoint(x: -14 * u, y: 0)

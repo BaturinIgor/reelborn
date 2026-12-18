@@ -54,7 +54,7 @@ final class MapScene: SKScene {
         title.position = CGPoint(x: area.midX, y: area.maxY - topH / 2)
         title.verticalAlignmentMode = .center
         stage.addChild(title)
-        let heart = Art.sprite("icon_heal", side: 26 * u)
+        let heart = Art.sprite(Art.has("icon_heart") ? "icon_heart" : "icon_heal", side: 26 * u)
         heart.position = CGPoint(x: area.minX + 16 * u, y: title.position.y)
         stage.addChild(heart)
         let hp = Theme.label("\(run.hp)/\(run.maxHP)", size: 17 * u)
@@ -71,7 +71,8 @@ final class MapScene: SKScene {
 
         // Map grid.
         let box = CGRect(x: area.minX + 20 * u, y: area.minY + 14 * u, width: area.width - 40 * u, height: area.height - topH - 24 * u)
-        let floors = CGFloat(ActMap.floors), lanes = CGFloat(ActMap.width)
+        // One extra column for the boss so it never sits on top of the last campfire.
+        let floors = CGFloat(ActMap.floors + 1), lanes = CGFloat(ActMap.width)
         func pos(_ n: MapNode) -> CGPoint {
             if n.kind == .boss { return CGPoint(x: box.maxX - box.width / floors / 2, y: box.midY) }
             var g = SeededRNG(seed: UInt64(n.id * 7919 + run.act * 104729))
@@ -134,7 +135,7 @@ final class MapScene: SKScene {
         }
         if here == nil {
             let tip = Theme.label(Loc.t("map_tip"), size: 14 * u, font: Theme.title, color: Theme.cream, stroke: 3)
-            tip.position = CGPoint(x: box.minX + box.width / floors * 1.4, y: area.minY + 2 * u)
+            tip.position = CGPoint(x: box.minX + box.width / floors * 1.4, y: area.minY + 14 * u)
             tip.horizontalAlignmentMode = .left
             stage.addChild(tip)
         }

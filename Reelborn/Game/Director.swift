@@ -50,6 +50,16 @@ final class Director {
     func startRun(hero: HeroID, omen: Int) {
         let seed = UInt64.random(in: 1...UInt64.max / 2)
         run = RunState(hero: hero, seed: seed, omen: omen, bonus: Store.profile.runBonus(for: hero))
+        actShown = 0
+        // The first time a hero is chosen, their origin page plays before the descent.
+        let key = "origin.seen.\(hero.rawValue)"
+        if shot == nil && !UserDefaults.standard.bool(forKey: key) {
+            present(StoryScene.heroOrigin(hero: hero) { [weak self] in
+                UserDefaults.standard.set(true, forKey: key)
+                self?.route()
+            })
+            return
+        }
         route()
     }
 
@@ -68,8 +78,18 @@ final class Director {
         let end = RunEndScene(summary: summary, earned: earned)
         // Beating the Weaver (act 3 boss) earns the ending pages first.
         if won && run.act >= 3 { present(StoryScene(pages: StoryScene.ending) { [weak self] in self?.present(end) }) }
+        else if !won && shot == nil { present(StoryScene.defeat { [weak self] in self?.present(end) }) }
         else { present(end) }
     }
+
+    /// Pause menu > Abandon run: counts as a defeat (stardust for what was reached), save cleared.
+    func abandonRun() {
+        guard run != nil else { return }
+        finishRun(won: false)
+    }
+
+    /// Act whose title card was last shown this session (a card plays once when an act's map first opens).
+    private var actShown = 0
 
     func newRun() {
         let hero = arg("hero").flatMap(HeroID.init(rawValue:)) ?? .knight
@@ -94,6 +114,11 @@ final class Director {
             guardSteps += 1
             switch run.screen {
             case .map:
+                if shot == nil && run.act != actShown {
+                    actShown = run.act
+                    present(StoryScene.actCard(act: run.act) { [weak self] in self?.route() })
+                    return
+                }
                 let m = MapScene()
                 present(m)
                 if shot != nil { m.autoPick() }
@@ -113,7 +138,8 @@ final class Director {
             default: run.leaveNode()
             }
         }
-        newRun(); present(MapScene())
+        // Should never happen; keep the player on a valid screen rather than starting a random run.
+        run.screen = .map; present(MapScene())
     }
 
     /// CI screenshot mode: the headless simulator stops presenting frames, so the app renders

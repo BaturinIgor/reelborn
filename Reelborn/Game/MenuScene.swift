@@ -56,7 +56,7 @@ class MenuScene: SKScene, SafeScene {
         title.position = CGPoint(x: area.midX, y: y)
         stage.addChild(title)
         guard showsRunBar else { build(); animateIn = false; return }
-        let heart = Art.sprite("icon_heal", side: 26 * u)
+        let heart = Art.sprite(Art.has("icon_heart") ? "icon_heart" : "icon_heal", side: 26 * u)
         heart.position = CGPoint(x: area.minX + 16 * u, y: y)
         stage.addChild(heart)
         let hp = Theme.label("", size: 17 * u)
@@ -92,7 +92,8 @@ class MenuScene: SKScene, SafeScene {
         let lineCount = CGFloat(max(1, d.children.count))
         let used = (d.children.first as? SKLabelNode)?.fontSize ?? dSize
         let lineH = used * 1.22
-        let bottom = -h / 2 + 19 * u
+        // Inside the inner panel, clear of the gold border ornament.
+        let bottom = -h / 2 + max(24 * u, h * 0.15)
         d.position = CGPoint(x: 0, y: bottom + (lineCount - 1) * lineH + used * 0.55); d.zPosition = 2
         b.addChild(d)
         let t = Theme.label(title, size: 18 * u, font: Theme.title, color: Theme.gold)
@@ -121,7 +122,12 @@ class MenuScene: SKScene, SafeScene {
         b.caption.verticalAlignmentMode = .center
         b.position = CGPoint(x: area.midX, y: area.minY + 22 * u)
         b.zPosition = 5
-        b.action = action
+        // One tap only: a double tap must never route twice.
+        b.action = { [weak self] in
+            guard let self, !self.locked else { return }
+            self.locked = true
+            action()
+        }
         stage.addChild(b)
         buttons.append(b)
     }

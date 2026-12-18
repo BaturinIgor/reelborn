@@ -1,5 +1,6 @@
 import SwiftUI
 import SpriteKit
+import ReelbornCore
 
 @main
 struct ReelbornApp: App {
@@ -27,8 +28,13 @@ final class GameViewController: UIViewController {
         let v = SKView()
         v.ignoresSiblingOrder = true
         v.isMultipleTouchEnabled = false
-        v.preferredFramesPerSecond = 60
+        v.preferredFramesPerSecond = 120   // ProMotion phones spin at 120, others cap at 60
         view = v
+        // Save the run the moment the app leaves the screen (no restart-the-fight exploit, no lost turns).
+        NotificationCenter.default.addObserver(forName: UIApplication.willResignActiveNotification, object: nil, queue: .main) { _ in
+            if let r = Director.shared.run { Store.saveRun(r) }
+            Store.saveProfile()
+        }
     }
 
     override var prefersStatusBarHidden: Bool { true }

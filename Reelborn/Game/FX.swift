@@ -5,9 +5,24 @@ enum Haptics {
     private static let light = UIImpactFeedbackGenerator(style: .light)
     private static let heavy = UIImpactFeedbackGenerator(style: .heavy)
     private static let soft = UIImpactFeedbackGenerator(style: .soft)
-    static func tick() { soft.impactOccurred(intensity: 0.5) }
-    static func tap() { light.impactOccurred() }
-    static func hit(_ strength: CGFloat) { heavy.impactOccurred(intensity: max(0.3, min(1, strength))) }
+    static func tick() { guard Prefs.haptics else { return }; soft.impactOccurred(intensity: 0.5) }
+    static func tap() { guard Prefs.haptics else { return }; light.impactOccurred() }
+    static func hit(_ strength: CGFloat) { guard Prefs.haptics else { return }; heavy.impactOccurred(intensity: max(0.3, min(1, strength))) }
+}
+
+/// Player comfort settings (Settings screen). Shake and flashes also follow iOS Reduce Motion.
+enum Prefs {
+    private static let d = UserDefaults.standard
+    private static func flag(_ k: String) -> Bool { d.object(forKey: k) as? Bool ?? true }
+    static var haptics: Bool { get { flag("pref.haptics") } set { d.set(newValue, forKey: "pref.haptics") } }
+    static var shake: Bool {
+        get { d.object(forKey: "pref.shake") as? Bool ?? !UIAccessibility.isReduceMotionEnabled }
+        set { d.set(newValue, forKey: "pref.shake") }
+    }
+    static var flash: Bool {
+        get { d.object(forKey: "pref.flash") as? Bool ?? !UIAccessibility.isReduceMotionEnabled }
+        set { d.set(newValue, forKey: "pref.flash") }
+    }
 }
 
 /// Visual effects built only from Igor's art (additive flipbooks on black, sprites, numbers).
@@ -138,6 +153,7 @@ enum FX {
 
     /// Screen shake on `node` (the stage), strength in points.
     static func shake(_ node: SKNode, strength: CGFloat, duration: TimeInterval = 0.3) {
+        guard Prefs.shake else { return }
         node.removeAction(forKey: "shake")
         let steps = max(4, Int(duration / 0.03))
         var acts: [SKAction] = []
@@ -151,6 +167,7 @@ enum FX {
 
     /// White flash on a sprite (hit feedback).
     static func flash(_ s: SKSpriteNode, color: UIColor = .white, duration: TimeInterval = 0.16) {
+        guard Prefs.flash else { return }
         s.removeAction(forKey: "flash")
         s.run(.sequence([.colorize(with: color, colorBlendFactor: 0.85, duration: 0.02),
                          .colorize(withColorBlendFactor: 0, duration: duration)]), withKey: "flash")

@@ -16,6 +16,27 @@ enum Theme {
     static let fate = UIColor(red: 0.78, green: 0.62, blue: 1.0, alpha: 1)
     static let dim = UIColor(white: 0.6, alpha: 1)
 
+    /// No text in the game is drawn smaller than this (12 pt on the smallest iPhone; Igor's rule).
+    static var minText: CGFloat = 12
+
+    /// Cormorant/Alegreya have no CJK or Thai glyphs: mixing them with system fallback glyphs gives tiny
+    /// small-caps digits on a different baseline, so those languages use a matching system font for everything.
+    static let scriptFont: String? = {
+        switch Loc.lang {
+        case "ja": return "HiraginoSans-W7"
+        case "ko": return "AppleSDGothicNeo-Heavy"
+        case "zh-Hans": return "PingFangSC-Semibold"
+        case "zh-Hant": return "PingFangTC-Semibold"
+        case "th": return "Thonburi-Bold"
+        default: return nil
+        }
+    }()
+
+    static func resolved(_ font: String) -> String {
+        if let s = scriptFont, UIFont(name: s, size: 12) != nil { return s }
+        return UIFont(name: font, size: 12) != nil ? font : "AvenirNext-Heavy"
+    }
+
     /// Text with a dark outline so it reads on any background (never "…": callers fit by scaling).
     static func label(_ text: String, size: CGFloat, font: String = number, color: UIColor = cream,
                       stroke: CGFloat = 4, strokeColor: UIColor = ink) -> OutlinedLabel {
@@ -28,7 +49,8 @@ enum Theme {
 
     static func set(_ l: SKLabelNode, _ text: String, size: CGFloat, font: String = number, color: UIColor = cream,
                     stroke: CGFloat = 4, strokeColor: UIColor = ink) {
-        let name = UIFont(name: font, size: size) != nil ? font : "AvenirNext-Heavy"
+        let size = max(minText, size)
+        let name = resolved(font)
         l.text = text
         l.fontName = name
         l.fontSize = size
@@ -39,7 +61,7 @@ enum Theme {
     /// Splits text into lines no wider than `width`, measured with the real font.
     /// Break points come from the system line breaker, so CJK and Thai (no spaces) wrap too.
     static func wrap(_ text: String, font: String, size: CGFloat, width: CGFloat) -> [String] {
-        let f = UIFont(name: font, size: size) ?? UIFont.systemFont(ofSize: size, weight: .heavy)
+        let f = UIFont(name: resolved(font), size: max(minText, size)) ?? UIFont.systemFont(ofSize: size, weight: .heavy)
         func w(_ s: String) -> CGFloat { (s as NSString).size(withAttributes: [.font: f]).width }
         func trim(_ s: String) -> String { s.trimmingCharacters(in: .whitespaces) }
         var lines: [String] = [], cur = ""
@@ -49,6 +71,28 @@ enum Theme {
             else { lines.append(trim(cur)); cur = String(unit.drop(while: { $0 == " " })) }
         }
         if !trim(cur).isEmpty { lines.append(trim(cur)) }
+        return tidy(lines)
+    }
+
+    /// Line-break etiquette: no line starts with closing punctuation (CJK kinsoku), and the last line
+    /// is never a lone orphan ("1", "撃。"): one more piece moves down from the line above.
+    static func tidy(_ input: [String]) -> [String] {
+        var lines = input
+        let noStart: Set<Character> = ["。", "、", "」", "』", "）", ")", "，", "！", "？", "・", ".", ",", "!", "?", ":", ";", "ー", "々"]
+        var i = 1
+        while i < lines.count {
+            while let c = lines[i].first, noStart.contains(c) {
+                lines[i - 1].append(c); lines[i].removeFirst()
+            }
+            if lines[i].trimmingCharacters(in: .whitespaces).isEmpty { lines.remove(at: i) } else { i += 1 }
+        }
+        if lines.count >= 2, lines[lines.count - 1].count <= 2 {
+            let prevUnits = breakUnits(lines[lines.count - 2])
+            if prevUnits.count >= 2, let last = prevUnits.last {
+                lines[lines.count - 2] = prevUnits.dropLast().joined().trimmingCharacters(in: .whitespaces)
+                lines[lines.count - 1] = last.trimmingCharacters(in: .whitespaces) + (last.hasSuffix(" ") ? " " : "") + lines[lines.count - 1]
+            }
+        }
         return lines
     }
 
@@ -72,13 +116,14 @@ enum Theme {
     }
 
     /// Centered multi-line text block; the first line's centre is at y = 0, lines go down.
-    /// Shrinks the font (down to 70%) to keep within `maxLines`.
+    /// Shrinks the font (down to 80%, never under 12 pt) to keep within `maxLines`; past that it grows taller.
     static func paragraph(_ text: String, size: CGFloat, font: String = number, color: UIColor = cream, stroke: CGFloat = 2.5,
                           width: CGFloat, maxLines: Int = 3) -> SKNode {
         var sz = size
         var lines = wrap(text, font: font, size: sz, width: width)
-        // Shrink to keep within maxLines, but never drop words: past 60% the block just gets taller.
-        while lines.count > maxLines && sz > size * 0.6 { sz -= 0.5; lines = wrap(text, font: font, size: sz, width: width) }
+        // Shrink to keep within maxLines, but never drop words: past 80% the block just gets taller.
+        while lines.count > maxLines && sz > max(minText, size * 0.8) { sz -= 0.5; lines = wrap(text, font: font, size: sz, width: width) }
+        sz = max(minText, sz)
         let n = SKNode()
         for (i, l) in lines.enumerated() {
             let t = label(l, size: sz, font: font, color: color, stroke: stroke)

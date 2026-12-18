@@ -159,9 +159,12 @@ extension StoryScene {
     /// The intro plays once, before the first run.
     static func introThen(_ next: @escaping () -> Void) -> SKScene? {
         guard !UserDefaults.standard.bool(forKey: introSeenKey) else { return nil }
-        UserDefaults.standard.set(true, forKey: introSeenKey)
-        return StoryScene(pages: intro, done: next)
+        // Marked seen only once it has been watched (or skipped), not when it starts.
+        return StoryScene(pages: intro, done: { UserDefaults.standard.set(true, forKey: introSeenKey); next() })
     }
+
+    /// The intro again, on demand (Settings > Replay story).
+    static func replayIntro(then next: @escaping () -> Void) -> SKScene { StoryScene(pages: intro, done: next) }
 
     /// Title card shown when an act begins (act 1...3): `story.act<n>`, a title line + 1–2 sentences.
     /// Painting: act 1 story_05_descent, act 2 bg_act2_battle, act 3 story_06_weaver_rise.
