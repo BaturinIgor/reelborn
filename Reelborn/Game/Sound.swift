@@ -64,7 +64,7 @@ final class Sound {
     /// Rising pitch for the i-th step of a streak (0-based), capped so it never squeaks.
     static func step(_ i: Int) -> Float { min(1.6, 1 + Float(i) * 0.08) }
 
-    /// "menu" or "battle". Crossfades when the track changes.
+    /// "menu", "map" or "battle". Crossfades when the track changes.
     func music(_ track: String) {
         wanted = track
         guard musicOn, !muted else { return }

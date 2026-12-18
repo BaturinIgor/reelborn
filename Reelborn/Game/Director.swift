@@ -143,7 +143,9 @@ final class Director {
         guard let v = view else { return }
         scene.size = v.bounds.size
         scene.scaleMode = .resizeFill
-        Sound.shared.music(scene is BattleScene ? "battle" : "menu")
+        let menu = scene is HomeScene || scene is HeroSelectScene || scene is SettingsScene
+            || scene is CodexScene || scene is ConstellationScene || scene is RunEndScene
+        Sound.shared.music(scene is BattleScene ? "battle" : menu ? "menu" : "map")
         (scene as? SafeScene)?.safe = v.safeAreaInsets
         if v.scene == nil { v.presentScene(scene) }
         else { v.presentScene(scene, transition: .crossFade(withDuration: 0.45)) }
