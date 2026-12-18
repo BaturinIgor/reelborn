@@ -156,6 +156,18 @@ final class ReelView: SKNode {
         Art.fit(s, side: symbolSide)
         // Rarity reads at a glance: uncommon and better symbols sit in a softly glowing frame of their colour,
         // rare and legendary ones breathe. Commons stay plain so the good stuff pops.
+        // Every symbol sits on a soft wash of its element's colour, so the reel reads as fire / ice / poison /
+        // gold at a glance instead of one blue field.
+        if def.rarity < .uncommon, Art.has("tile_highlight"), let tint = Describe.elementColor(def) {
+            let g = SKSpriteNode(texture: Art.tex("tile_highlight"))
+            let side = min(cw, ch) * 0.98 / max(s.xScale, 0.01)
+            g.size = CGSize(width: side, height: side)
+            g.blendMode = .add
+            g.color = tint; g.colorBlendFactor = 0.9
+            g.alpha = def.isCurse ? 0.35 : 0.3
+            g.zPosition = -1
+            s.addChild(g)
+        }
         if def.rarity >= .uncommon, Art.has("tile_highlight") {
             let g = SKSpriteNode(texture: Art.tex("tile_highlight"))
             let side = min(cw, ch) * 1.02 / max(s.xScale, 0.01)
