@@ -88,11 +88,12 @@ final class RewardScene: SKScene {
         let skipH = 40 * u
         let cardTop = pick.position.y - 14 * u
         let cardH = cardTop - (area.minY + skipH + 14 * u)
-        let cardW = min(cardH * 0.72, area.width / 3.6)
+        let tarot = Art.has("card_reward")
+        let cardW = min(cardH * (tarot ? 0.616 : 0.72), area.width / 3.6)
         let gap = cardW * 0.18
         let total = CGFloat(offer.symbols.count) * cardW + CGFloat(max(0, offer.symbols.count - 1)) * gap
         for (i, id) in offer.symbols.enumerated() {
-            let c = makeCard(id, size: CGSize(width: cardW, height: cardH))
+            let c = makeCard(id, size: CGSize(width: cardW, height: tarot ? min(cardH, cardW / 0.616) : cardH))
             c.position = CGPoint(x: area.midX - total / 2 + cardW / 2 + CGFloat(i) * (cardW + gap), y: cardTop - cardH / 2)
             c.zPosition = 10
             stage.addChild(c)
@@ -110,6 +111,7 @@ final class RewardScene: SKScene {
 
     private func makeCard(_ id: String, size: CGSize) -> SKSpriteNode {
         let d = Catalog.symbol(id)
+        if Art.has("card_reward") { return makeTarotCard(id, d: d, size: size) }
         let card = SKSpriteNode(texture: Art.first(["panel_small", "panel_large"]), size: size)
         let art = Art.sprite(d.art, side: size.width * 0.62)
         art.position = CGPoint(x: 0, y: size.height * 0.2)
@@ -133,6 +135,45 @@ final class RewardScene: SKScene {
             y -= CGFloat(max(1, t.children.count)) * 13.5 * u + 3 * u
             if y < -size.height * 0.46 { break }
         }
+        return card
+    }
+
+    /// Igor's tarot reward card: symbol in the ring, effect text under it, name on the ribbon, rarity at the foot.
+    private func makeTarotCard(_ id: String, d: SymbolDef, size: CGSize) -> SKSpriteNode {
+        let rare = d.rarity >= .rare && Art.has("card_reward_rare")
+        let card = SKSpriteNode(texture: Art.tex(rare ? "card_reward_rare" : "card_reward"), size: size)
+        let h = size.height, w = size.width
+        let art = Art.sprite(d.art, side: w * 0.42)
+        art.position = CGPoint(x: 0, y: h * 0.2)
+        art.zPosition = 2
+        card.addChild(art)
+        if rare {
+            let glow = Art.sprite("vfx_rays", side: w * 0.9)
+            glow.blendMode = .add; glow.alpha = 0.45; glow.position = art.position; glow.zPosition = 1
+            glow.run(.repeatForever(.rotate(byAngle: .pi * 2, duration: 14)))
+            card.addChild(glow)
+        }
+        var y = -h * 0.015
+        let lines = Describe.lines(d).prefix(3)
+        for line in lines {
+            let t = Theme.paragraph(line, size: 10.5 * u, width: w * 0.78, maxLines: 2)
+            t.position = CGPoint(x: 0, y: y)
+            t.zPosition = 3
+            card.addChild(t)
+            y -= CGFloat(max(1, t.children.count)) * 12.5 * u + 2 * u
+            if y < -h * 0.15 { break }
+        }
+        let name = Theme.label(Describe.name(id), size: 14 * u, font: Theme.title, color: Describe.rarityColor(d.rarity), stroke: 3)
+        name.verticalAlignmentMode = .center
+        name.position = CGPoint(x: 0, y: -h * 0.235)
+        name.zPosition = 3
+        Theme.fit(name, width: w * 0.5)
+        card.addChild(name)
+        let rarity = Theme.label(Loc.t("rarity.\(d.rarity.rawValue)"), size: 10 * u, color: Theme.dim, stroke: 2)
+        rarity.verticalAlignmentMode = .center
+        rarity.position = CGPoint(x: 0, y: -h * 0.36)
+        rarity.zPosition = 3
+        card.addChild(rarity)
         return card
     }
 
