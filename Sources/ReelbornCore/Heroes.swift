@@ -27,13 +27,13 @@ public enum Heroes {
     /// Every starting bag holds at least this many of one family, so a first-battle line is plausible.
     public static let minStartingFamily = 4
     public static let all: [HeroDef] = [
-        HeroDef(id: .knight, maxHP: 66, startingBag: ["sword", "sword", "sword", "sword", "shield", "shield", "shield", "potion", "war_banner"],
+        HeroDef(id: .knight, maxHP: 63, startingBag: ["sword", "sword", "sword", "sword", "shield", "shield", "shield", "potion", "war_banner"],
                 startingGold: 60, ultimate: .oath, art: "knight"),
-        HeroDef(id: .witch, maxHP: 60, startingBag: ["fireball", "fireball", "fireball", "fireball", "poison", "poison", "candle", "mushroom", "moon"],
+        HeroDef(id: .witch, maxHP: 62, startingBag: ["fireball", "fireball", "fireball", "fireball", "poison", "poison", "candle", "mushroom", "moon"],
                 startingGold: 60, ultimate: .coven, art: "witch"),
-        HeroDef(id: .rogue, maxHP: 73, startingBag: ["dagger", "dagger", "dagger", "dagger", "clover", "horseshoe", "gold_nugget", "gold_nugget", "shield"],
+        HeroDef(id: .rogue, maxHP: 77, startingBag: ["dagger", "dagger", "dagger", "dagger", "clover", "horseshoe", "gold_nugget", "gold_nugget", "shield"],
                 startingGold: 90, ultimate: .allIn, art: "rogue"),
-        HeroDef(id: .necromancer, maxHP: 58, startingBag: ["bone", "bone", "bone", "bone", "skull", "skull", "spider_web", "mushroom", "tombstone"],
+        HeroDef(id: .necromancer, maxHP: 62, startingBag: ["bone", "bone", "bone", "bone", "skull", "skull", "spider_web", "mushroom", "tombstone"],
                 startingGold: 60, ultimate: .harvest, art: "necromancer"),
         HeroDef(id: .alchemist, maxHP: 56, startingBag: ["potion", "potion", "potion", "potion", "bomb", "mortar", "ice_shard", "poison", "shield"],
                 startingGold: 75, ultimate: .magnumOpus, art: "alchemist"),
