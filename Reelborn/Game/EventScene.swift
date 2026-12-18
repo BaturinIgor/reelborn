@@ -108,7 +108,7 @@ final class EventScene: SKScene {
                 Theme.fit(sub, width: colW * 0.86)
                 b.addChild(sub)
             }
-            b.isEnabled = run.gold >= c.cost
+            b.isEnabled = run.canChoose(event: eventID, choice: buttons.count)
             b.userData = ["id": c.id]
             let idx = buttons.count
             b.action = { [weak self] in self?.choose(idx) }
@@ -141,13 +141,14 @@ final class EventScene: SKScene {
         let r = run
         return Snap(gold: r.gold, hp: r.hp, maxHP: r.maxHP, fate: r.fate, bag: r.bag.count, arcana: r.arcana.count,
                     allies: r.allies.count, curses: r.bag.filter { Catalog.symbol($0.defID).isCurse }.count,
-                    levels: r.bag.reduce(0) { $0 + $1.level })
+                    levels: 0)
     }
 
     private func choose(_ k: Int) {
         guard !done else { return }
         let before = snap()
         let lastBag = Set(run.bag.map(\.id))
+        let beforeBag = run.bag
         Director.shared.run.choose(event: eventID, choice: k)
         guard run.screen != .event(eventID) else { return }   // could not afford
         done = true
@@ -164,7 +165,10 @@ final class EventScene: SKScene {
         if after.curses < before.curses { parts.append((Loc.t("out.removeCurses", before.curses - after.curses), false)) }
         if after.arcana > before.arcana, let a = run.arcana.last { parts.append(("+ " + Loc.t("arc.\(a.rawValue)"), false)) }
         if after.allies > before.allies, let a = run.allies.last { parts.append(("+ " + Loc.t("ally.\(a.id.rawValue)"), false)) }
-        if after.levels > before.levels { parts.append((Loc.t("out.upgradeRandom", after.levels - before.levels), false)) }
+        // Upgrades: only symbols that were already in the bag (a new symbol is not an upgrade).
+        let oldLevels = Dictionary(beforeBag.map { ($0.id, $0.level) }, uniquingKeysWith: { a, _ in a })
+        let upgraded = run.bag.filter { s in oldLevels[s.id].map { s.level > $0 } ?? false }.count
+        if upgraded > 0 { parts.append((Loc.t("out.upgraded", upgraded), false)) }
         if after.bag < before.bag, newSyms.isEmpty { parts.append((Loc.t("out.removeRandom"), true)) }
         if parts.isEmpty { parts.append((Loc.t("out.nothing"), false)) }
         let anyLoss = parts.contains { $0.1 }

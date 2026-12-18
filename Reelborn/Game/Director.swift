@@ -98,9 +98,10 @@ final class Director {
         return DailyRun(year: c.year ?? 2026, month: c.month ?? 1, day: c.day ?? 1)
     }
 
-    private var dailyKey: String? {
+    var dailyKey: String? { run.flatMap { dailyKey(for: $0) } }
+    func dailyKey(for r: RunState) -> String? {
         let ud = UserDefaults.standard
-        guard let r = run, ud.string(forKey: "daily.seed") == String(r.seed) else { return nil }
+        guard ud.string(forKey: "daily.seed") == String(r.seed) else { return nil }
         return ud.string(forKey: "daily.key")
     }
 

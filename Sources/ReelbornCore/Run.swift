@@ -358,8 +358,15 @@ public struct RunState: Codable, Equatable {
         leaveNode()
     }
 
+    /// A choice is offered only if it can be paid for and would do something (no ally with a full party).
+    public func canChoose(event id: String, choice: Int) -> Bool {
+        guard let c = Events.event(id).choices[safe: choice], gold >= c.cost else { return false }
+        if c.outcomes.contains(.allyRandom), allies.count >= 3 { return false }
+        return true
+    }
+
     public mutating func choose(event id: String, choice: Int) {
-        guard screen == .event(id), let c = Events.event(id).choices[safe: choice], gold >= c.cost else { return }
+        guard screen == .event(id), canChoose(event: id, choice: choice), let c = Events.event(id).choices[safe: choice] else { return }
         gold -= c.cost
         for o in c.outcomes { apply(o) }
         // A lost gamble can be fatal (only gambles can kill; plain HP costs leave at least 1).

@@ -25,7 +25,7 @@ enum Store {
     static func saveRun(_ r: RunState?) {
         guard Director.shared.shot == nil else { return }
         if r != nil && !Director.shared.runStarted { return }
-        if let r, r.screen != .victory, r.screen != .defeat, let data = try? JSONEncoder().encode(r) {
+        if let r, let data = try? JSONEncoder().encode(r) {
             d.set(data, forKey: runKey)
         } else {
             d.removeObject(forKey: runKey)
@@ -34,7 +34,17 @@ enum Store {
 
     static func loadRun() -> RunState? {
         guard Director.shared.shot == nil, let data = d.data(forKey: runKey) else { return nil }
-        if let r = try? JSONDecoder().decode(RunState.self, from: data) { return r }
+        if let r = try? JSONDecoder().decode(RunState.self, from: data) {
+            // A run that ended (e.g. death in an event) but was never recorded because the app was closed
+            // before Continue: record it now so its stardust, run count and daily attempt are not lost.
+            if r.screen == .victory || r.screen == .defeat {
+                _ = profile.record(RunSummary(run: r, daily: Director.shared.dailyKey(for: r)), arcanaSeen: r.arcana)
+                saveProfile()
+                d.removeObject(forKey: runKey)
+                return nil
+            }
+            return r
+        }
         // Like the profile: keep the unreadable save aside (for support) instead of dropping it silently.
         d.set(data, forKey: runKey + ".backup.\(Int(Date().timeIntervalSince1970))")
         d.removeObject(forKey: runKey)
