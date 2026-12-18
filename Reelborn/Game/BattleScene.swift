@@ -695,8 +695,8 @@ final class BattleScene: SKScene {
         box.addChild(label)
         // Beside the intent icon, on the side towards the hero: never over the foe's body or its HP bar.
         let a = v.intentAnchor, half = bg.size.width / 2, hh = bg.size.height / 2
-        var x = a.x - 26 * u - half
-        if x - half < area.minX + 4 * u { x = a.x + 26 * u + half }
+        var x = v.infoLeftX - 10 * u - half
+        if x - half < area.minX + 4 * u { x = a.x + 30 * u + half }
         let y = min(max(a.y, area.minY + hh), area.maxY - hh - 4 * u)
         box.position = CGPoint(x: min(max(x, area.minX + half), area.maxX - half), y: y)
         box.zPosition = 95
