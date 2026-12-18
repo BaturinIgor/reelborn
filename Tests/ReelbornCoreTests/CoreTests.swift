@@ -132,7 +132,7 @@ final class CoreTests: XCTestCase {
     /// test was written), so the test documents intent without failing on small balance changes.
     /// Tighten them to the real `reelsim` numbers.
     func testRunsFinishAndAreNotTrivial() {
-        let runs = 40
+        let runs = 100   // 40 was too noisy: one seed flipped the verdict
         var wins = 0, totalTurns = 0, winMinutes = 0.0
         for i in 0..<runs {
             var run = RunState(hero: .knight, seed: UInt64(i + 100), omen: 0)
