@@ -58,6 +58,11 @@ public enum Balance {
     public static var enemyDamage = [1.04, 0.95, 1.12]
     public static func hp(_ act: Int) -> Double { enemyHP[max(0, min(2, act - 1))] }
     public static func damage(_ act: Int) -> Double { enemyDamage[max(0, min(2, act - 1))] }
+    /// Big numbers that mean something: from act 2 the enemies' HP and everything the hero deals to them are
+    /// multiplied together (×10 in act 2, ×100 in act 3), so a late hit reads in the thousands and tens of
+    /// thousands without changing the balance. Damage taken by the hero, gold and prices are not scaled.
+    public static var numberScale = [1, 10, 100]
+    public static func scale(_ act: Int) -> Int { numberScale[max(0, min(2, act - 1))] }
     public static func block(_ act: Int) -> Double { hp(act) * 0.8 }
     public static func heal(_ act: Int) -> Double { hp(act) }
 }
@@ -115,6 +120,8 @@ public struct Battle: Codable, Equatable {
     public var evolveProgress: [Int: Int] = [:]
     public var events: [BattleEvent] = []
     public var damageDealt = 0
+    /// The act's number scale (1, 10, 100), from the enemies on the field.
+    public var numberScale: Int { Balance.scale(enemies.first?.def.act ?? 1) }
     public var biggestHit = 0
     public var combosMade = 0
     public var ultimatesUsed = 0
@@ -351,7 +358,7 @@ public struct Battle: Codable, Equatable {
                 goldGained += e.gold
             }
         }
-        if ultArmed == .harvest { let h = min(maxHP - hp, (damageDealt - before) / 2, maxHP * 3 / 10); hp += max(0, h) }
+        if ultArmed == .harvest { let h = min(maxHP - hp, (damageDealt - before) / 2 / numberScale, maxHP * 3 / 10); hp += max(0, h) }
         biggestHit = max(biggestHit, damageDealt - before)
         if arcana.contains(.priestess) { hp = min(maxHP, hp + 2) }
 
@@ -369,10 +376,10 @@ public struct Battle: Codable, Equatable {
 
         // Burn ticks at the end of the player's turn.
         for k in enemies.indices where enemies[k].isAlive && enemies[k].burn > 0 {
-            let b = enemies[k].burn
-            enemies[k].hp -= b; damageDealt += b
+            let b = enemies[k].burn, dealt = b * Balance.scale(enemies[k].def.act)
+            enemies[k].hp -= dealt; damageDealt += dealt
             enemies[k].burn = b / 2
-            events.append(.burnTick(enemy: enemies[k].id, amount: b))
+            events.append(.burnTick(enemy: enemies[k].id, amount: dealt))
             if !enemies[k].isAlive { events.append(.enemyDied(enemies[k].id)); deathHeal() }
         }
         ultArmed = nil
@@ -419,7 +426,7 @@ public struct Battle: Codable, Equatable {
     mutating func addEnemy(_ id: String) {
         let d = Bestiary.enemy(id)
         let tierMult: Double = d.tier == .boss ? omen.bossHP * Balance.bossShare(d.act) : d.tier == .elite ? omen.eliteHP : 1
-        let hp = Int((Double(rng.int(in: d.hp)) * Balance.hp(d.act) * omen.enemyHP * tierMult).rounded())
+        let hp = Int((Double(rng.int(in: d.hp)) * Balance.hp(d.act) * omen.enemyHP * tierMult).rounded()) * Balance.scale(d.act)
         nextEnemyID += 1
         let intent = Self.intent(d, step: 0, phase2: false)
         enemies.append(EnemyState(id: nextEnemyID, defID: id, hp: hp, maxHP: hp, intent: intent))
@@ -443,7 +450,8 @@ public struct Battle: Codable, Equatable {
         for k in enemies.indices where enemies[k].isAlive { hit(k, amount, aoe: true) }
     }
 
-    mutating func hit(_ k: Int, _ amount: Int, aoe: Bool) {
+    mutating func hit(_ k: Int, _ raw: Int, aoe: Bool) {
+        let amount = raw * Balance.scale(enemies[k].def.act)
         let blocked = min(enemies[k].block, amount)
         enemies[k].block -= blocked
         let dealt = amount - blocked
@@ -454,7 +462,7 @@ public struct Battle: Codable, Equatable {
         if !enemies[k].isAlive {
             events.append(.enemyDied(enemies[k].id))
             deathHeal()
-            if overkill >= 10 { events.append(.overkill(overkill)) }
+            if overkill >= 10 * Balance.scale(enemies[k].def.act) { events.append(.overkill(overkill)) }
         }
     }
 
@@ -484,7 +492,7 @@ public struct Battle: Codable, Equatable {
             guard enemies[k].isAlive else { continue }
             enemies[k].block = 0
             if enemies[k].poison > 0 {
-                let p = enemies[k].poison
+                let p = enemies[k].poison * Balance.scale(enemies[k].def.act)
                 enemies[k].hp -= p; damageDealt += p; enemies[k].poison -= 1
                 events.append(.poisonTick(enemy: enemies[k].id, amount: p))
                 if !enemies[k].isAlive { events.append(.enemyDied(enemies[k].id)); continue }
@@ -500,11 +508,11 @@ public struct Battle: Codable, Equatable {
                     if hp <= 0 { break }
                 }
                 enemies[k].weaken = 0
-                if it.kind == .attackBlock { let v = Self.scaled(it.value, Balance.block(e.def.act)); enemies[k].block += v; events.append(.enemyBlock(enemy: e.id, amount: v)) }
-            case .block: let v = Self.scaled(it.value, Balance.block(e.def.act)); enemies[k].block += v; events.append(.enemyBlock(enemy: e.id, amount: v))
+                if it.kind == .attackBlock { let v = Self.scaled(it.value, Balance.block(e.def.act)) * Balance.scale(e.def.act); enemies[k].block += v; events.append(.enemyBlock(enemy: e.id, amount: v)) }
+            case .block: let v = Self.scaled(it.value, Balance.block(e.def.act)) * Balance.scale(e.def.act); enemies[k].block += v; events.append(.enemyBlock(enemy: e.id, amount: v))
             case .buff: enemies[k].strength += it.value; events.append(.enemyBuff(enemy: e.id, amount: it.value))
             case .heal:
-                let h = min(e.maxHP - e.hp, Self.scaled(it.value, Balance.heal(e.def.act))); enemies[k].hp += h; events.append(.enemyHeal(enemy: e.id, amount: h))
+                let h = min(e.maxHP - e.hp, Self.scaled(it.value, Balance.heal(e.def.act)) * Balance.scale(e.def.act)); enemies[k].hp += h; events.append(.enemyHeal(enemy: e.id, amount: h))
             case .curse:
                 for i in 0..<it.value {
                     nextInstanceID += 1

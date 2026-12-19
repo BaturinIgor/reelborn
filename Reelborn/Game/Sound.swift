@@ -60,7 +60,7 @@ final class Sound {
         try? AVAudioSession.sharedInstance().setCategory(.ambient, options: [.mixWithOthers])
         try? AVAudioSession.sharedInstance().setActive(true)
         guard !muted else { return }
-        for _ in 0..<16 {
+        for _ in 0..<10 {
             let n = AVAudioPlayerNode(), v = AVAudioUnitVarispeed()
             engine.attach(n); engine.attach(v)
             engine.connect(n, to: v, format: format)

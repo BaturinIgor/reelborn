@@ -67,7 +67,20 @@ final class BattleScene: SKScene {
 
     private var u: CGFloat = 1
     private var area = CGRect.zero
-    private var busy = false
+    /// While anything plays the battle runs at 60 fps; 1.5 s after it goes quiet it drops to 30 (idle units only
+    /// breathe), which keeps the phone cool between turns.
+    private var busy = false { didSet { busy ? wake() : settle() } }
+    private func wake() {
+        removeAction(forKey: "fpsIdle")
+        if view?.preferredFramesPerSecond != 60 { view?.preferredFramesPerSecond = 60 }
+    }
+    private func settle() {
+        removeAction(forKey: "fpsIdle")
+        run(.sequence([.wait(forDuration: 1.5), .run { [weak self] in
+            guard let self, !self.busy else { return }
+            self.view?.preferredFramesPerSecond = 30
+        }]), withKey: "fpsIdle")
+    }
     private var ended = false
     private var built = false
     private var shownHP = 0
@@ -126,6 +139,14 @@ final class BattleScene: SKScene {
         for m in ["master", "windup", "attack", "hurt", "victory", "ultimate"] { names += ["\(ha)_\(m)", "hero_\(ha)_\(m)"] }
         names += (1...5).map { "vfx_ult_\(ha)_\($0)" }
         names += battle.enemies.flatMap { [$0.def.art, $0.def.art + "_attack"] }
+        // Big-moment effects decode now in the background, never on the main thread at the moment they play.
+        for fb in ["vfx_combo_line", "vfx_enemy_death", "vfx_evolve", "vfx_fire_explosion", "vfx_heal", "vfx_hit_spark",
+                   "vfx_mega_combo", "vfx_mega_impact", "vfx_shield", "vfx_slash", "vfx_summon", "vfx_thread_snap", "vfx_luck", "vfx_curse"] {
+            names += (1...6).map { "\(fb)_\($0)" }
+        }
+        names += ["badge_record", "plaque_tally", "plaque_turn", "vfx_coin", "vfx_rays", "vfx_spark", "ui_pointer",
+                  "particle_ember", "particle_star", "particle_smoke", "particle_rune", "particle_mote", "particle_coin"]
+        names += battle.allies.flatMap { [$0.art, $0.id.art, $0.id.art + "_attack"] }
         // What the first frame shows is decoded now; effects, poses and attack frames decode in the background.
         let now = Set(names.prefix(18)).union(battle.bag.map { Catalog.symbol($0.defID).art }).union(battle.enemies.map(\.def.art))
             .union(["\(ha)_master", "hero_\(ha)_master"])
@@ -542,13 +563,14 @@ final class BattleScene: SKScene {
         preview.removeAllChildren()
         guard !busy, battle.phase == .player else { return }
         let t = battle.preview.total
+        let k = battle.numberScale
         var chips: [(String, String, UIColor)] = []
-        if t.damage > 0 { chips.append(("intent_attack", "\(t.damage)", Theme.damage)) }
-        if t.aoe > 0 { chips.append(("vfx_fire_explosion_3", "\(t.aoe)", Theme.burn)) }
+        if t.damage > 0 { chips.append(("intent_attack", "\(t.damage * k)", Theme.damage)) }
+        if t.aoe > 0 { chips.append(("vfx_fire_explosion_3", "\(t.aoe * k)", Theme.burn)) }
         if t.block > 0 { chips.append(("status_block", "\(t.block)", Theme.block)) }
         if t.heal > 0 { chips.append(("icon_heal", "\(t.heal)", Theme.heal)) }
-        if t.poison > 0 { chips.append(("status_poison", "\(t.poison)", Theme.poison)) }
-        if t.burn > 0 { chips.append(("status_burn", "\(t.burn)", Theme.burn)) }
+        if t.poison > 0 { chips.append(("status_poison", "\(t.poison * k)", Theme.poison)) }
+        if t.burn > 0 { chips.append(("status_burn", "\(t.burn * k)", Theme.burn)) }
         if t.gold > 0 { chips.append(("vfx_coin", "\(t.gold)", Theme.gold)) }
         if t.selfDamage > 0 { chips.append(("intent_debuff", "-\(t.selfDamage)", Theme.damage)) }
         let fancy = Art.has("chip_preview")
@@ -752,6 +774,7 @@ final class BattleScene: SKScene {
     }
 
     override func touchesBegan(_ touches: Set<UITouch>, with event: UIEvent?) {
+        wake(); if !busy { settle() }
         clearIdleHint()
         guard let t = touches.first else { return }
         let p = t.location(in: self)
@@ -1020,7 +1043,7 @@ final class BattleScene: SKScene {
         stage.isPaused = true
         impactFlash()
         removeAction(forKey: "hitstop")
-        run(.sequence([.wait(forDuration: min(seconds, 0.09)), .run { [weak self] in self?.stage.isPaused = false }]), withKey: "hitstop")
+        run(.sequence([.wait(forDuration: min(seconds, 0.25)), .run { [weak self] in self?.stage.isPaused = false }]), withKey: "hitstop")
     }
 
     private func impactFlash() {
@@ -1095,9 +1118,11 @@ final class BattleScene: SKScene {
 
     /// The turn's damage counts up over the machine with a rising tick, punches in its tier colour and names the tier.
     private func tally(_ total: Int, duration d: TimeInterval) {
-        let t = Self.tier(total)
+        let base = total / max(1, battle.numberScale)
+        let t = Self.tier(base)
         let at = CGPoint(x: reel.position.x, y: reel.position.y + reel.frameSize.height * 0.5 + 34 * u)
-        let maxSize = min(96, 34 + 14 * log2(1 + CGFloat(total) / 20)) * u
+        // Size follows the act-relative hit (act 3 numbers are ×100), so a strong act-3 turn reads as big as a strong act-1 turn.
+        let maxSize = min(104, 38 + 14 * log2(1 + CGFloat(base) / 20) + 6 * log10(CGFloat(max(1, battle.numberScale)))) * u
         let l = Theme.label("0", size: maxSize, font: Theme.number, color: Theme.cream, stroke: 6)
         l.position = at; l.zPosition = 120; l.setScale(0.5)
         hud.addChild(l)
@@ -1260,12 +1285,12 @@ final class BattleScene: SKScene {
                 for (k, item) in paying.enumerated() {
                     let e = item.value
                     let (text, color): (String, UIColor) =
-                        e.damage + e.aoe > 0 ? ("\(e.damage + e.aoe)", Theme.damage) :
+                        e.damage + e.aoe > 0 ? ("\((e.damage + e.aoe) * self.battle.numberScale)", Theme.damage) :
                         e.block > 0 ? ("\(e.block)", Theme.block) :
                         e.heal > 0 ? ("+\(e.heal)", Theme.heal) :
                         e.gold > 0 ? ("\(e.gold)", Theme.gold) :
-                        e.poison > 0 ? ("\(e.poison)", Theme.poison) :
-                        e.burn > 0 ? ("\(e.burn)", Theme.burn) :
+                        e.poison > 0 ? ("\(e.poison * self.battle.numberScale)", Theme.poison) :
+                        e.burn > 0 ? ("\(e.burn * self.battle.numberScale)", Theme.burn) :
                         e.selfDamage > 0 ? ("-\(e.selfDamage)", Theme.damage) : ("", Theme.cream)
                     guard !text.isEmpty else { continue }
                     let p = self.reel.center(item.key)
@@ -1351,9 +1376,10 @@ final class BattleScene: SKScene {
                         FX.flipbook("vfx_hit_spark", in: self.stage, at: p + CGPoint(x: -v.height * 0.12, y: 0), width: v.height * 0.9, z: 61, frameTime: 0.045)
                         v.takeHit(amount)
                         self.bumpTotal(amount)
-                        let tier = Self.tier(amount)
+                        let rel = amount / max(1, self.battle.numberScale)
+                        let tier = Self.tier(rel)
                         // Grows without a ceiling you can feel: 10 → 37 pt, 100 → 69, 1000 → 119 (was capped at 64 from 48 dmg on).
-                        let size = min(120, 28 + 16 * log2(1 + CGFloat(amount) / 20)) * self.u
+                        let size = min(124, 30 + 16 * log2(1 + CGFloat(rel) / 20) + 5 * log10(CGFloat(max(1, self.battle.numberScale)))) * self.u
                         // The number pops beside the body, on the hero's side, and rises clear of the HP bar.
                         let numAt = CGPoint(x: p.x - v.height * 0.42, y: p.y)
                         FX.number("\(amount)", in: self.stage, at: numAt, size: size, color: Self.tierColor(tier), z: 85, rise: 34)
@@ -1617,10 +1643,20 @@ final class BattleScene: SKScene {
     }
 
     /// Draws the squad from the battle state. `fresh` = index of the member that just joined / merged.
+    /// Rebuilds only the changed fighter when one joined or merged; the whole row only when the squad changed shape.
     private func refreshSquad(fresh: Int? = nil) {
+        if let k = fresh, battle.allies.indices.contains(k), squadViews.count == battle.allies.count || squadViews.count == k {
+            let v = makeSquadView(k, battle.allies[k], fresh: true)
+            if k < squadViews.count { squadViews[k].removeFromParent(); squadViews[k] = v } else { squadViews.append(v) }
+            return
+        }
         for v in squadViews { v.removeFromParent() }
         squadViews = []
-        for (i, a) in battle.allies.enumerated() {
+        for (i, a) in battle.allies.enumerated() { squadViews.append(makeSquadView(i, a, fresh: i == fresh)) }
+    }
+
+    private func makeSquadView(_ i: Int, _ a: AllyInstance, fresh: Bool) -> SKSpriteNode {
+        do {
             let (p, h) = squadSlot(i)
             let art = Art.has(a.art) ? a.art : a.id.art
             let s = Art.sprite(art, height: h)
@@ -1644,8 +1680,8 @@ final class BattleScene: SKScene {
             s.addChild(stars)
             if !UIAccessibility.isReduceMotionEnabled { FX.warpIdle(s, amount: 0.016, period: 2 + Double(i) * 0.17, phase: Float(i)) }
             stage.addChild(s)
-            squadViews.append(s)
-            if i == fresh { s.yScale = 0.05; s.alpha = 0; s.run(.group([.fadeIn(withDuration: 0.15), .scaleY(to: 1, duration: 0.35)])) }
+            if fresh { s.yScale = 0.05; s.alpha = 0; s.run(.group([.fadeIn(withDuration: 0.15), .scaleY(to: 1, duration: 0.35)])) }
+            return s
         }
     }
 

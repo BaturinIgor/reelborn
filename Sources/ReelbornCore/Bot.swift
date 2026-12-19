@@ -6,7 +6,7 @@ public struct Bot {
     static func score(_ b: Battle) -> Double {
         let r = b.preview
         var e = r.total
-        let targetHP = b.enemies.first(where: { $0.id == b.target && $0.isAlive })?.hp ?? 0
+        let targetHP = (b.enemies.first(where: { $0.id == b.target && $0.isAlive })?.hp ?? 0) / max(1, b.numberScale)
         e.damage = min(e.damage, targetHP + 15)
         let danger = b.aliveEnemies.reduce(0) { $0 + ($1.intent.kind == .attack || $1.intent.kind == .attackBlock ? $1.intent.value * $1.intent.times : 0) }
         let blockValue = Double(min(e.block, danger)) * 1.2 + Double(max(0, e.block - danger)) * 0.2
@@ -20,7 +20,7 @@ public struct Bot {
     public func playTurn(_ b: inout Battle, rng: inout SeededRNG) {
         // Target: the enemy we can kill, else the one that hits hardest.
         let alive = b.aliveEnemies
-        let dmg = b.preview.total.damage
+        let dmg = b.preview.total.damage * b.numberScale
         if let kill = alive.filter({ $0.hp + $0.block <= dmg }).max(by: { $0.intent.value < $1.intent.value }) {
             b.setTarget(kill.id)
         } else if let hard = alive.max(by: { $0.intent.value * $0.intent.times < $1.intent.value * $1.intent.times }) {
@@ -96,7 +96,7 @@ public struct Bot {
             case let .event(id):
                 let ev = Events.event(id)
                 let choice: Int
-                if run.hp * 2 < run.maxHP, let heal = ev.choices.firstIndex(where: { ch in ch.outcomes.contains { o in if case .hpPercent = o { return true }; return false } }) {
+                if run.hp * 2 < run.maxHP, let heal = ev.choices.indices.first(where: { i in run.canChoose(event: id, choice: i) && ev.choices[i].outcomes.contains { o in if case .hpPercent = o { return true }; return false } }) {
                     choice = heal
                 } else {
                     choice = ev.choices.indices.first { run.canChoose(event: id, choice: $0) && !(ev.choices[$0].outcomes.contains(.addCurse) && rng.chance(0.5)) } ?? ev.choices.count - 1

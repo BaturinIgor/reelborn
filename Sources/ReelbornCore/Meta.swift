@@ -166,7 +166,7 @@ public struct Profile: Codable, Equatable {
         check(.hierophant, s.stats.bossesWon >= 1)
         check(.lovers, s.allies >= 3)
         check(.chariot, s.stats.oneTurnWins >= 1)
-        check(.strength, s.stats.biggestHit >= 100)
+        check(.strength, s.stats.biggestHit >= 5000)
         check(.hermit, s.stats.nodesVisited >= 20)
         check(.wheel, runs >= 10)
         check(.justice, s.stats.cursesRemoved >= 3)

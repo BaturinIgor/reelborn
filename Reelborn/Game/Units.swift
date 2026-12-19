@@ -18,10 +18,13 @@ final class HeroView: SKNode {
         addChild(body)
         addChild(ghost)
         pose("master", fade: 0)
-        let breathe = SKAction.sequence([.scaleY(to: 1.022, duration: 1.3), .scaleY(to: 1, duration: 1.3)])
-        breathe.timingMode = .easeInEaseOut
-        body.run(.repeatForever(breathe), withKey: "breathe")
-        if !UIAccessibility.isReduceMotionEnabled { FX.warpIdle(body, amount: 0.014, period: 2.8) }
+        // One idle motion only: the warp breath (stacking it on a scale breath made the body wobble).
+        if !UIAccessibility.isReduceMotionEnabled { FX.warpIdle(body, amount: 0.016, period: 2.8) }
+        else {
+            let breathe = SKAction.sequence([.scaleY(to: 1.022, duration: 1.3), .scaleY(to: 1, duration: 1.3)])
+            breathe.timingMode = .easeInEaseOut
+            body.run(.repeatForever(breathe), withKey: "breathe")
+        }
     }
     required init?(coder: NSCoder) { fatalError() }
 
@@ -152,14 +155,11 @@ final class EnemyView: SKNode {
         if !UIAccessibility.isReduceMotionEnabled {
             FX.warpIdle(body, amount: def.tier == .boss ? 0.02 : 0.016, period: 2.2 + Double.random(in: 0...0.8), phase: Float.random(in: 0...6))
         }
-        let idle = SKAction.sequence([.scaleY(to: 1.03, duration: 1.1 + Double.random(in: 0...0.4)), .scaleY(to: 1, duration: 1.1)])
-        idle.timingMode = .easeInEaseOut
-        body.run(.repeatForever(idle))
-        // A slight sway and bob so nobody stands frozen between turns.
-        let d = 1.6 + Double.random(in: 0...0.6)
-        let sway = SKAction.sequence([.rotate(toAngle: 0.018, duration: d), .rotate(toAngle: -0.018, duration: d)])
-        sway.timingMode = .easeInEaseOut
-        body.run(.repeatForever(sway))
+        if UIAccessibility.isReduceMotionEnabled {
+            let idle = SKAction.sequence([.scaleY(to: 1.03, duration: 1.1 + Double.random(in: 0...0.4)), .scaleY(to: 1, duration: 1.1)])
+            idle.timingMode = .easeInEaseOut
+            body.run(.repeatForever(idle))
+        }
         if def.tier == .boss || def.id.contains("wisp") || def.id.contains("moth") || def.id.contains("wraith") || def.id.contains("angel") {
             let bob = SKAction.sequence([.moveBy(x: 0, y: 5 * unit, duration: 1.4), .moveBy(x: 0, y: -5 * unit, duration: 1.4)])
             bob.timingMode = .easeInEaseOut
