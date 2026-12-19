@@ -153,7 +153,8 @@ final class MapScene: SKScene {
                 let path: CGMutablePath
                 if walked.contains("\(n.id)-\(id)") { path = lit }
                 else if (n.id == here || (here == nil && n.floor == 0) || reach.contains(n.id)) && reach.contains(id) { path = open }
-                else { path = dim }
+                else if here == nil { path = dim }
+                else { continue }   // a branch you can no longer take is not drawn at all (Igor: «без херни»)
                 let mx = (a.x + b.x) / 2
                 path.move(to: a)
                 path.addCurve(to: b, control1: CGPoint(x: mx, y: a.y), control2: CGPoint(x: mx, y: b.y))
@@ -181,7 +182,10 @@ final class MapScene: SKScene {
             s.name = "node"
             s.userData = ["id": n.id]
             if visited.contains(n.id) { s.alpha = n.id == here ? 1 : 0.7 }
-            else if n.kind != .boss && !reach.contains(n.id) && !(here == nil && n.floor == 0) { s.alpha = 0.38 }
+            else if n.kind != .boss && !reach.contains(n.id) && !(here == nil && n.floor == 0) {
+                if here != nil { continue }   // dead node: hidden, so only your road and what lies ahead remain
+                s.alpha = 0.38
+            }
             if avail.contains(n.id) {
                 let glow = Art.sprite("vfx_spark", side: side * 1.9)
                 glow.blendMode = .add; glow.alpha = 0.55; glow.zPosition = -1
@@ -199,8 +203,11 @@ final class MapScene: SKScene {
             nodeSprites[n.id] = s
         }
         if let h = here, let s = nodeSprites[h] {
-            let star = Art.sprite("map_star", side: 30 * u)
-            star.position = CGPoint(x: s.position.x, y: s.position.y + 34 * u)
+            // The hero stands on the map (a token, not a star), bobbing over the place they are.
+            let heroArt = run.hero.rawValue
+            let token = Art.has("\(heroArt)_master") ? "\(heroArt)_master" : (Art.has("hero_\(heroArt)_master") ? "hero_\(heroArt)_master" : "map_star")
+            let star = token == "map_star" ? Art.sprite(token, side: 30 * u) : Art.sprite(token, height: 58 * u)
+            star.position = CGPoint(x: s.position.x, y: s.position.y + (token == "map_star" ? 34 : 50) * u)
             star.zPosition = 8
             star.run(.repeatForever(.sequence([.moveBy(x: 0, y: 4 * u, duration: 0.7), .moveBy(x: 0, y: -4 * u, duration: 0.7)])))
             world.addChild(star)
