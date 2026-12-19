@@ -11,7 +11,9 @@ final class Purchase {
     private var updates: Task<Void, Never>?
 
     var unlocked: Bool {
-        if Director.shared.shot != nil { return true }   // CI screenshots play every act
+        #if DEBUG
+        if Director.shared.shot != nil { return true }   // CI screenshots (Debug only) play every act
+        #endif
         return UserDefaults.standard.bool(forKey: key)
     }
     /// Price in the player's currency (e.g. «2,99 €»); nil until the App Store answers.
@@ -30,12 +32,18 @@ final class Purchase {
         for await r in Transaction.currentEntitlements {
             if case .verified(let t) = r, t.productID == Self.productID { apply(t) }
         }
-        if product == nil { product = try? await Product.products(for: [Self.productID]).first }
+        if product == nil, let p = try? await Product.products(for: [Self.productID]).first {
+            await MainActor.run { self.product = p }   // read from scenes on the main thread
+        }
     }
+
+    static let unlockedNote = Notification.Name("rb.unlocked")
 
     private func apply(_ t: Transaction) {
         guard t.productID == Self.productID else { return }
+        let was = UserDefaults.standard.bool(forKey: key)
         UserDefaults.standard.set(t.revocationDate == nil, forKey: key)
+        if !was && t.revocationDate == nil { NotificationCenter.default.post(name: Self.unlockedNote, object: nil) }
     }
 
     enum Outcome { case bought, cancelled, pending, failed }

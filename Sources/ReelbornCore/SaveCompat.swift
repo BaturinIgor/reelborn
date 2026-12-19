@@ -405,6 +405,7 @@ extension RunState {
         position = try? c.decodeIfPresent(Int.self, forKey: .position)
         if let p = position, !ids.contains(p) { position = nil }
         promotion = try? c.decodeIfPresent(Int.self, forKey: .promotion)
+        if let k = promotion, !(allies.indices.contains(k) && allies[k].level >= 3 && allies[k].cls == nil) { promotion = nil }
         summonPity = try? c.decodeIfPresent(Int.self, forKey: .summonPity)
         trail = ((try? c.decodeIfPresent([Int].self, forKey: .trail)) ?? nil)?.filter(ids.contains) ?? (position.map { [$0] } ?? [])
         screen = c.value(.screen, or: .map)

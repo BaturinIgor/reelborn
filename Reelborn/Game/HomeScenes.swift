@@ -133,7 +133,13 @@ final class SettingsScene: MenuScene {
                 self?.layout()
             }
             // Off reads as off: the card dims, but stays tappable.
-            if !it.2 { card.color = .black; card.colorBlendFactor = 0.55; card.children.forEach { $0.alpha = 0.5 } }
+            // (Tinting the card itself painted a black box: the card is a plain container. Only its parts dim.)
+            if !it.2 {
+                for c in card.children {
+                    c.alpha = 0.5
+                    if let sp = c as? SKSpriteNode { sp.color = .black; sp.colorBlendFactor = 0.5 }
+                }
+            }
         }
         let credits = Theme.paragraph(Loc.t("settings.credits"), size: 12 * u, color: Theme.cream.withAlphaComponent(0.8),
                                       stroke: 2, width: area.width * 0.8, maxLines: 4)

@@ -14,8 +14,35 @@ final class UnlockScene: MenuScene {
     init(done: @escaping () -> Void) { self.done = done; super.init(size: .zero) }
     required init?(coder: NSCoder) { fatalError() }
 
+    override func didMove(to view: SKView) {
+        super.didMove(to: view)
+        // A purchase approved later (Ask to Buy, a slow network) unlocks this screen too.
+        NotificationCenter.default.addObserver(self, selector: #selector(unlockedElsewhere), name: Purchase.unlockedNote, object: nil)
+    }
+    override func willMove(from view: SKView) {
+        NotificationCenter.default.removeObserver(self)
+        super.willMove(from: view)
+    }
+    @objc private func unlockedElsewhere() {
+        DispatchQueue.main.async { [weak self] in
+            guard let self, !self.locked else { return }
+            self.busy = false
+            self.celebrate()
+        }
+    }
+
     override func build() {
         let ts = max(Theme.minText, 15 * u)
+        // The act 2 boss waits in the dark behind the offer: what the trial ends on, and what the purchase opens.
+        if Art.has("enemy_boss_tide_bishop") {
+            let boss = Art.sprite("enemy_boss_tide_bishop", height: area.height * 0.72)
+            boss.position = CGPoint(x: area.maxX - boss.size.width * 0.32, y: area.midY - 6 * u)
+            boss.color = UIColor(red: 0.05, green: 0.08, blue: 0.16, alpha: 1); boss.colorBlendFactor = 0.78
+            boss.alpha = 0; boss.zPosition = 1
+            boss.run(.sequence([.wait(forDuration: 0.3), .fadeAlpha(to: 0.92, duration: 1.2),
+                                .repeatForever(.sequence([.scaleY(to: 1.02, duration: 1.6), .scaleY(to: 1, duration: 1.6)]))]))
+            stage.addChild(boss)
+        }
         // Three promises on a dark plate, each with a gold star.
         let plateW = min(area.width * 0.62, 520 * u), plateH = 150 * u
         let plate = Art.has("panel_large") ? Art.sprite("panel_large", width: plateW) : SKSpriteNode(color: UIColor(white: 0, alpha: 0.6), size: .zero)

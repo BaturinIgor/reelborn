@@ -31,6 +31,8 @@ public struct SpinResult: Codable, Equatable {
     public var extraNudges: Int
     /// Set bonuses that fired (moon+sun+star, three gems) — big moments for the UI.
     public var setsFired: [String]
+    /// Damage + area damage before lines and arcana/ultimate multipliers: the "chips" half of the tally (base × mult).
+    public var baseDamage: Int = 0
 }
 
 public enum Resolver {
@@ -97,6 +99,7 @@ public enum Resolver {
             }
         }
 
+        let baseDamage = cells.reduce(0) { active($1) ? $0 + (eff[$1]?.damage ?? 0) + (eff[$1]?.aoe ?? 0) : $0 }
         // 4. Lines.
         let combos = findCombos(reel: reel, def: def, active: active, lineBonus: mods.lineBonus, minLine: mods.minLine)
         // A cell in a row line and a column line takes the bigger multiplier, not the product.
@@ -122,7 +125,7 @@ public enum Resolver {
         var total = cells.reduce(Effect.none) { $0 + eff[$1]! }
         total.fate = Int((Double(total.fate + combos.count * mods.comboFate) * mods.fateMultiplier).rounded())
         return SpinResult(total: total, perCell: eff, combos: combos, silenced: silenced, evolveTicks: ticks,
-                          extraHolds: extraHolds, extraNudges: extraNudges, setsFired: setsFired)
+                          extraHolds: extraHolds, extraNudges: extraNudges, setsFired: setsFired, baseDamage: baseDamage)
     }
 
     static func lineMultiplier(_ n: Int, bonus: Double) -> Double {

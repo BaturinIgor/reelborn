@@ -41,6 +41,14 @@ final class Director {
         case "select": present(HeroSelectScene()); return
         case "stars": Store.profile.stardust = 120; present(ConstellationScene(hero: .knight)); return
         case "codex": present(CodexScene()); return
+        case "paywall": present(UnlockScene { [weak self] in self?.present(HomeScene()) }); return
+        case "promo":
+            run.allies = [AllyInstance(id: .swordsman, level: 3), AllyInstance(id: .archer, level: 2)]
+            run.promotion = 0
+        case "squad":
+            run.allies = [AllyInstance(id: .swordsman, level: 3, cls: .berserker), AllyInstance(id: .archer, level: 2, rarity: 1),
+                          AllyInstance(id: .priestess, level: 1), AllyInstance(id: .hound, level: 2), AllyInstance(id: .golem, level: 1, rarity: 2)]
+            run.debugEnter(.elite)
         case "story": present(StoryScene(pages: StoryScene.intro + StoryScene.ending) { [weak self] in self?.present(HomeScene()) }); return
         case "settings": present(SettingsScene()); return
         case "end":
@@ -57,7 +65,17 @@ final class Director {
         route()
     }
 
+    /// A saved run that a new run replaces still pays its stardust (Igor's playtest: a free player who cleared act 1,
+    /// pressed Later on the unlock screen and started over got nothing). A cleared trial counts as a played run.
+    private func recordReplacedRun() {
+        guard shot == nil, let old = Store.loadRun() else { return }
+        let trialCleared = old.act >= 2 && !Purchase.shared.unlocked
+        _ = Store.profile.record(RunSummary(run: old, daily: dailyKey(for: old)), arcanaSeen: old.arcana, abandoned: !trialCleared)
+        Store.saveProfile()
+    }
+
     func startRun(hero: HeroID, omen: Int) {
+        recordReplacedRun()
         let seed = UInt64.random(in: 1...UInt64.max / 2)
         run = RunState(hero: hero, seed: seed, omen: omen, bonus: Store.profile.runBonus(for: hero))
         runStarted = true
@@ -82,6 +100,7 @@ final class Director {
     /// by its seed, so a resumed daily still records its score for the day.
     /// Only the first attempt of a day is scored: later ones are played but not recorded.
     func startDaily() {
+        recordReplacedRun()
         let d = Self.today
         let ud = UserDefaults.standard
         let first = ud.string(forKey: "daily.attempt") != d.key && !Store.profile.dailyPlayed(d.key)
@@ -194,13 +213,14 @@ final class Director {
         switch run.screen {
         case .map:
             // Free trial = act 1. Acts 2–3 need the one-time unlock; the run waits, saved, on this screen.
-            if run.act >= 2 && !Purchase.shared.unlocked {
-                present(UnlockScene { [weak self] in self?.route() })
-                return
-            }
+            // The act-2 title card plays first: the new world is the hook, then the unlock.
             if shot == nil && run.act != actShown {
                 actShown = run.act
                 present(StoryScene.actCard(act: run.act) { [weak self] in self?.route() })
+                return
+            }
+            if run.act >= 2 && !Purchase.shared.unlocked {
+                present(UnlockScene { [weak self] in self?.route() })
                 return
             }
             let m = MapScene()

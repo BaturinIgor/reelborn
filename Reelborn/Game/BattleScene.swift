@@ -1117,10 +1117,11 @@ final class BattleScene: SKScene {
     }
 
     /// The turn's damage counts up over the machine with a rising tick, punches in its tier colour and names the tier.
-    private func tally(_ total: Int, duration d: TimeInterval) {
+    private func tally(_ total: Int, chips: Int, duration d: TimeInterval) {
         let base = total / max(1, battle.numberScale)
         let t = Self.tier(base)
-        let at = CGPoint(x: reel.position.x, y: reel.position.y + reel.frameSize.height * 0.5 + 34 * u)
+        // Over the machine itself, like a slot's win display: never over the enemies.
+        let at = CGPoint(x: reel.position.x, y: reel.position.y)
         // Size follows the act-relative hit (act 3 numbers are ×100), so a strong act-3 turn reads as big as a strong act-1 turn.
         let maxSize = min(104, 38 + 14 * log2(1 + CGFloat(base) / 20) + 6 * log10(CGFloat(max(1, battle.numberScale)))) * u
         let l = Theme.label("0", size: maxSize, font: Theme.number, color: Theme.cream, stroke: 6)
@@ -1136,11 +1137,42 @@ final class BattleScene: SKScene {
             hud.addChild(pl)
             plaque = pl
         }
-        let steps = max(6, min(24, Int(d / 0.045)))
+        // Balatro beat: base damage counts up, the multiplier slams in beside it, then both burn into the total.
+        let chipsShown = min(total, chips * max(1, battle.numberScale))
+        let mult = chipsShown > 0 ? Double(total) / Double(chipsShown) : 1
+        let showMult = mult >= 1.45 && chipsShown > 0
         var acts: [SKAction] = []
+        if showMult {
+            let s1 = max(4, min(10, Int(d * 0.4 / 0.045)))
+            for i in 1...s1 {
+                let k = Double(i) / Double(s1)
+                let v = Int((Double(chipsShown) * k).rounded())
+                acts.append(.run {
+                    Theme.set(l, "\(v)", size: maxSize * 0.8, font: Theme.number, color: Theme.damage, stroke: 6)
+                    l.setScale(0.5 + 0.3 * CGFloat(k))
+                    if i % 2 == 0 { Sound.shared.play(.tick, volume: 0.4, pitch: Float(0.7 + 0.4 * k)) }
+                })
+                acts.append(.wait(forDuration: d * 0.4 / Double(s1)))
+            }
+            acts.append(.run { [weak self] in
+                guard let self else { return }
+                let txt = mult >= 10 ? String(format: "×%.0f", mult) : String(format: "×%.1f", mult)
+                let m = Theme.label(txt, size: maxSize * 0.72, font: Theme.number, color: Theme.gold, stroke: 6)
+                m.position = CGPoint(x: at.x + max(l.frame.width * 0.5, maxSize) + maxSize * 0.9, y: at.y)
+                m.zPosition = 121; m.setScale(2.4); m.alpha = 0
+                self.hud.addChild(m)
+                let slam = SKAction.group([.fadeIn(withDuration: 0.06), .scale(to: 1, duration: 0.14)]); slam.timingMode = .easeIn
+                m.run(.sequence([slam, .run { Sound.shared.play(.heavy, volume: 0.7); Haptics.hit(0.55); FX.shake(self.hud, strength: 5 * self.u, duration: 0.18) },
+                                 .wait(forDuration: 0.3), .group([.move(to: at, duration: 0.16), .scale(to: 0.3, duration: 0.16), .fadeOut(withDuration: 0.16)]),
+                                 .removeFromParent()]))
+            })
+            acts.append(.wait(forDuration: 0.46))
+        }
+        let from = showMult ? chipsShown : 0
+        let steps = max(6, min(24, Int(d / 0.045)))
         for i in 1...steps {
             let k = Double(i) / Double(steps)
-            let v = Int((Double(total) * (1 - pow(1 - k, 2))).rounded())
+            let v = from + Int((Double(total - from) * (1 - pow(1 - k, 2))).rounded())
             acts.append(.run {
                 Theme.set(l, "\(v)", size: maxSize, font: Theme.number, color: Theme.cream, stroke: 6)
                 l.setScale(0.5 + 0.5 * CGFloat(k))
@@ -1309,8 +1341,10 @@ final class BattleScene: SKScene {
         let turnDamage = after.events.reduce(0) { acc, e in if case .hit(_, let a, _, _) = e { return acc + a }; return acc }
         if turnDamage > 0 {
             let d = min(1.1, max(0.35, 0.3 + 0.3 * log10(Double(turnDamage))))
-            steps.append(.run { [weak self] in self?.tally(turnDamage, duration: d) })
-            steps.append(.wait(forDuration: d + 0.25))
+            let chips = result.baseDamage
+            let multBeat = chips > 0 && Double(turnDamage) / Double(chips * max(1, after.numberScale)) >= 1.45
+            steps.append(.run { [weak self] in self?.tally(turnDamage, chips: chips, duration: d) })
+            steps.append(.wait(forDuration: d + 0.25 + (multBeat ? d * 0.4 + 0.46 : 0)))
         }
 
         // 3. Hero strikes, then every event plays in order.
