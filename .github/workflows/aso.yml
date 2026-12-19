@@ -1,0 +1,49 @@
+# ASO research: public App Store data (search hints, search results, top charts) + read-only ASC metadata. Results -> branch aso-data.
+# tools/aso/RUN = script name; tools/aso/SHARDS = parallel shards (env SHARD/NSHARD).
+name: ASO research
+on:
+  push:
+    branches: [claude/project-thread-we1phs]
+    paths: ["tools/aso/**", ".github/workflows/aso.yml"]
+permissions:
+  contents: write
+jobs:
+  plan:
+    runs-on: ubuntu-latest
+    outputs:
+      shards: ${{ steps.p.outputs.shards }}
+    steps:
+      - uses: actions/checkout@v4
+      - id: p
+        run: n=$(cat tools/aso/SHARDS 2>/dev/null || echo 1); echo "shards=$(python3 -c "print(list(range($n)))")" >> $GITHUB_OUTPUT
+  run:
+    needs: plan
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: ${{ fromJson(needs.plan.outputs.shards) }}
+    steps:
+      - uses: actions/checkout@v4
+      - run: pip install --quiet pyjwt cryptography requests
+      - name: Previous data (branch aso-data -> aso_in)
+        run: mkdir -p aso_in; if git fetch -q origin aso-data; then git --work-tree=aso_in checkout FETCH_HEAD -- . ; git reset -q; fi; ls aso_in | head -40
+      - name: Run
+        env:
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+          ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
+          SHARD: ${{ matrix.shard }}
+          NSHARD: ${{ strategy.job-total }}
+        run: python3 tools/aso/$(cat tools/aso/RUN).py
+      - name: Save to aso-data
+        if: always()
+        run: |
+          mkdir -p /tmp/o aso_out && cp -r aso_out/. /tmp/o/
+          git config user.name ci; git config user.email ci@users.noreply.github.com
+          for i in 1 2 3 4 5 6 7 8; do
+            if git fetch -q origin aso-data; then git checkout -q -f -B aso-data FETCH_HEAD; else git checkout -q --orphan aso-data; git rm -rqf . || true; fi
+            cp -r /tmp/o/. . ; git add -A; git commit -qm "aso data shard ${{ matrix.shard }} $(date -u +%FT%T)" || true
+            git push -q origin HEAD:aso-data && break; sleep $((RANDOM % 20 + 5))
+          done
