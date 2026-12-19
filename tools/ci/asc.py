@@ -845,12 +845,20 @@ def cmd_submit(confirm=None):
             say(f"- {r['pid']}: submitted ({kind})")
         except RuntimeError as e:
             say(f"- {r['pid']}: submission ERROR {e}")
+            # A first IAP must go to review with the version; without it App Review finds no product behind the paywall.
+            raise RuntimeError("IAP not submitted: add it on the version page (In-App Purchases) in App Store Connect, then submit there")
     open_states = ["READY_FOR_REVIEW", "WAITING_FOR_REVIEW", "IN_REVIEW", "UNRESOLVED_ISSUES"]
     ex = call("GET", "/reviewSubmissions", params={"filter[app]": aid, "filter[platform]": "IOS",
                                                    "filter[state]": ",".join(open_states), "limit": 5}).get("data", [])
     for x in ex: say(f"- existing reviewSubmission {x['id']}: {x['attributes'].get('state')}")
     if any(x["attributes"].get("state") in ("WAITING_FOR_REVIEW", "IN_REVIEW") for x in ex):
         say("- already submitted, nothing to do"); return
+    if real:
+        try:
+            a = call("PATCH", f"/apps/{aid}", {"data": {"type": "apps", "id": aid,
+                "attributes": {"contentRightsDeclaration": "USES_THIRD_PARTY_CONTENT"}}})["data"]["attributes"]
+            say(f"- content rights: {a.get('contentRightsDeclaration')} (licensed CC0/CC BY audio and fonts, credited)")
+        except RuntimeError as e: say(f"- content rights ERROR {e}")
     if not real:
         say("- would create reviewSubmission (IOS), add item appStoreVersion, PATCH submitted=true"); return
     rs = next((x for x in ex if x["attributes"].get("state") == "READY_FOR_REVIEW"), None)
