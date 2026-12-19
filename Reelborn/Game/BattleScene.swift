@@ -912,7 +912,9 @@ final class BattleScene: SKScene {
         // three heavy haptic beats, then the machine stays charged with gold until the Strike.
         let cine = ultCutIn()
         FX.bloom("vfx_rays", in: stage, at: hero.position + CGPoint(x: 0, y: hero.height * 0.5), side: hero.height * 2.4, z: 15, duration: 1.1 + cine, spin: 1.2)
-        let t = cine + FX.flipbook("vfx_ult_\(battle.heroDef.art)", in: stage, at: CGPoint(x: hero.position.x + hero.height * 0.2, y: hero.position.y + hero.height * 0.55),
+        // Heroes whose ultimate flipbook is not drawn yet (prompts 380–399) borrow the mega impact meanwhile.
+        let ultFX = Art.has("vfx_ult_\(battle.heroDef.art)_1") ? "vfx_ult_\(battle.heroDef.art)" : (Art.has("vfx_mega_impact_1") ? "vfx_mega_impact" : "vfx_ult_knight")
+        let t = cine + FX.flipbook(ultFX, in: stage, at: CGPoint(x: hero.position.x + hero.height * 0.2, y: hero.position.y + hero.height * 0.55),
                             width: hero.height * 1.5, z: 25, frameTime: 0.07)
         FX.shake(stage, strength: 10 * u, duration: 0.5)
         Sound.shared.duck(for: 2.6); Sound.shared.play(.hitHeavy); Sound.shared.play(.ult)
