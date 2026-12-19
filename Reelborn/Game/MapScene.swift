@@ -359,26 +359,33 @@ final class MapScene: SKScene {
         let canGo = avail(id)
         let w = 250 * u
         let ts = max(Theme.minText, 13 * u)
-        let lines = Theme.wrap(Loc.t("node.\(kind.rawValue).d"), font: Theme.number, size: ts, width: w * 0.8)
-        let h = 46 * u + CGFloat(lines.count) * ts * 1.25 + (canGo ? 44 * u : 8 * u)
+        let lines = Theme.wrap(Loc.t("node.\(kind.rawValue).d"), font: Theme.number, size: ts, width: w * 0.72)
+        // The scroll's dark cloth fills only the middle ~62% of its height (rollers and torn edges around it),
+        // so the content is laid out inside that band, in light ink (Igor: dark text on the dark scroll was invisible).
+        let content = 26 * u + CGFloat(lines.count) * ts * 1.25 + (canGo ? 46 * u : 6 * u)
+        let h = content / 0.62
         let tip = SKNode()
         tip.zPosition = 60
         let bg = Art.has("tooltip_scroll") ? Art.sprite("tooltip_scroll", width: w) : SKSpriteNode(color: UIColor(white: 0, alpha: 0.75), size: .zero)
         bg.size = CGSize(width: w, height: h)
         tip.addChild(bg)
-        let title = Theme.label(Loc.t("node.\(kind.rawValue)"), size: 17 * u, font: Theme.title, color: Theme.ink, stroke: 0)
+        let top = content / 2
+        let title = Theme.label(Loc.t("node.\(kind.rawValue)"), size: 17 * u, font: Theme.title, color: Theme.gold, stroke: 3)
         title.verticalAlignmentMode = .center
-        title.position = CGPoint(x: 0, y: h / 2 - 22 * u)
-        Theme.fit(title, width: w * 0.8)
+        title.position = CGPoint(x: 0, y: top - 11 * u)
+        Theme.fit(title, width: w * 0.72)
+        title.zPosition = 1
         tip.addChild(title)
-        let body = Theme.block(lines, size: ts, color: Theme.ink, stroke: 0, width: w * 0.8)
-        body.position = CGPoint(x: 0, y: h / 2 - 40 * u - ts * 0.5)
+        let body = Theme.block(lines, size: ts, color: Theme.cream, stroke: 2, width: w * 0.72)
+        body.position = CGPoint(x: 0, y: top - 26 * u - ts * 0.5)
+        body.zPosition = 1
         tip.addChild(body)
         if canGo {
             let goBtn = ButtonNode(art: "btn_primary", size: CGSize(width: 120 * u, height: 36 * u))
             goBtn.setCaption(Loc.t("map.go"), size: 15 * u)
             goBtn.name = "go"
-            goBtn.position = CGPoint(x: 0, y: -h / 2 + 24 * u)
+            goBtn.position = CGPoint(x: 0, y: -top + 20 * u)
+            goBtn.zPosition = 2
             tip.addChild(goBtn)
         }
         // Beside the node, kept on screen.

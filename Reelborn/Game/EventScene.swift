@@ -117,7 +117,9 @@ final class EventScene: SKScene {
         let capLines = names.map { Theme.wrap($0, font: Theme.title, size: capS, width: textW * 0.92) }
         let maxN = CGFloat(lines.map(\.count).max() ?? 0)
         let maxCap = CGFloat(min(2, capLines.map(\.count).max() ?? 1))
-        let bh = max(58 * u, capS * 1.25 * maxCap + maxN * subS * 1.25 + 20 * u)
+        // The plate's carved frame takes ~23% of the art's natural height top and bottom; text lives on the face only.
+        let frameBand = colW / 2.65 * 0.24
+        let bh = max(58 * u, capS * 1.25 * maxCap + maxN * subS * 1.25 + 2 * frameBand + 8 * u)
         var y = area.minY + bh / 2 + 4 * u + CGFloat(ev.choices.count - 1) * (bh + gap)
         for (ci, c) in ev.choices.enumerated() {
             let b = ButtonNode(art: "btn_primary", disabledArt: "btn_disabled", size: CGSize(width: colW, height: bh))

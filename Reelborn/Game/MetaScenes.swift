@@ -8,7 +8,7 @@ final class ConstellationScene: MenuScene {
     private var selected: String?
     init(hero: HeroID) { self.hero = hero; super.init(size: .zero) }
     required init?(coder: NSCoder) { fatalError() }
-    override var backgroundArt: [String] { ["bg_constellation"] }
+    override var backgroundArt: [String] { ["bg_constellation_empty", "bg_constellation"] }
     override var titleKey: String { "stars.title" }
 
     static let icons = ["talent_k_lion", "talent_k_loot", "talent_k_crystal", "talent_k_attack_heal", "talent_k_block_heal",
@@ -36,13 +36,21 @@ final class ConstellationScene: MenuScene {
         di.position = CGPoint(x: dust.position.x - 17 * u, y: dust.position.y)
         stage.addChild(di)
 
+        // The background still shows the knight's figure; until the empty sky art (prompt 400) arrives, dim it
+        // so every hero's own figure reads on its own (Igor: «созвездия намешаны и наложены»).
+        if !Art.has("bg_constellation_empty") {
+            let veil = SKSpriteNode(color: UIColor(red: 0.02, green: 0.03, blue: 0.08, alpha: 0.62), size: CGSize(width: area.width * 0.78, height: size.height))
+            veil.position = CGPoint(x: area.midX + area.width * 0.06, y: size.height / 2); veil.zPosition = -98
+            stage.addChild(veil)
+        }
+
         // Hero tabs (unlocked only).
         let heroes = HeroID.allCases.filter { p.unlockedHeroes.contains($0) }
         for (i, h) in heroes.enumerated() {
             let b = ButtonNode(art: h == hero ? "btn_primary" : "btn_secondary", size: CGSize(width: 96 * u, height: 30 * u))
             Theme.set(b.caption, Loc.t("hero.\(h.rawValue)"), size: 12.5 * u, font: Theme.title)
             b.caption.verticalAlignmentMode = .center
-            Theme.fit(b.caption, width: 84 * u)
+            Theme.fit(b.caption, width: 74 * u)
             b.position = CGPoint(x: area.minX + 52 * u, y: area.maxY - 64 * u - CGFloat(i) * 36 * u)
             b.action = { [weak self] in self?.hero = h; self?.selected = nil; self?.layout() }
             stage.addChild(b); buttons.append(b)

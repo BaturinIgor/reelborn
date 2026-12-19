@@ -30,12 +30,22 @@ final class ButtonNode: SKSpriteNode {
         guard ts.width > 0, ts.height > 0 else { return }
         let aspect = ts.width / ts.height
         let want = size.width / max(1, size.height)
+        // SKSpriteNode.size includes the current scale: reset it first, or a second applyArt (isEnabled → refresh)
+        // shrank the plate to its unstretched width (event buttons drew far narrower than their text).
+        plate.xScale = 1; plate.yScale = 1
         if want > aspect * 1.15 {
             // Natural-aspect plate scaled to the height, then stretched in x through the centre slice only.
             let base = CGSize(width: size.height * aspect, height: size.height)
             plate.size = base
             plate.centerRect = CGRect(x: 0.33, y: 0.3, width: 0.34, height: 0.4)
             plate.xScale = size.width / base.width; plate.yScale = 1
+        } else if want < aspect / 1.15 {
+            // Taller than the art (multi-line event choices): keep the frame thickness, stretch only the gold face.
+            // Before, the whole picture stretched and text ran over the thick border (Igor: text not visible).
+            let base = CGSize(width: size.width, height: size.width / aspect)
+            plate.size = base
+            plate.centerRect = CGRect(x: 0.33, y: 0.3, width: 0.34, height: 0.4)
+            plate.xScale = 1; plate.yScale = size.height / base.height
         } else {
             plate.centerRect = CGRect(x: 0, y: 0, width: 1, height: 1)
             plate.xScale = 1; plate.yScale = 1

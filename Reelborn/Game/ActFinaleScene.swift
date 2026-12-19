@@ -104,8 +104,8 @@ final class ActFinaleScene: MenuScene {
         let colX = area.midX + 20 * u
         if Art.has("panel_large") {
             let plate = Art.sprite("panel_large", width: area.width * 0.6)
-            plate.size = CGSize(width: area.width * 0.6, height: 4 * 38 * u + 70 * u)
-            plate.position = CGPoint(x: colX, y: titleY - 82 * u - 1.5 * 38 * u - 14 * u)
+            plate.size = CGSize(width: area.width * 0.6, height: 4 * 38 * u + 44 * u)
+            plate.position = CGPoint(x: colX, y: titleY - 82 * u - 1.5 * 38 * u)
             plate.zPosition = 11; plate.alpha = 0
             stage.addChild(plate)
             plate.run(.sequence([.wait(forDuration: 1.9), .fadeAlpha(to: 0.92, duration: 0.25)]))
@@ -145,7 +145,7 @@ final class ActFinaleScene: MenuScene {
             if !quiet { self.coinRain() }
         }
         let line = Theme.label(Loc.t("finale.line\(min(cleared, 2))"), size: 17 * u, font: Theme.title, color: Theme.fate, stroke: 3.5)
-        line.position = CGPoint(x: colX, y: y - 12 * u); line.zPosition = 12; line.alpha = 0
+        line.position = CGPoint(x: colX, y: titleY - 82 * u - 1.5 * 38 * u - (2 * 38 + 22) * u - 18 * u)   // under the plate, never on its frame; line.zPosition = 12; line.alpha = 0
         Theme.fit(line, width: area.width * 0.56)
         stage.addChild(line)
         line.run(.sequence([.wait(forDuration: rainAt + 0.5), .fadeIn(withDuration: 0.6)]))

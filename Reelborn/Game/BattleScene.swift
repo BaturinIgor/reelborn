@@ -1721,10 +1721,10 @@ final class BattleScene: SKScene {
     private func squadSlot(_ i: Int) -> (CGPoint, CGFloat) {
         // Igor (playtest 2): fighters hid behind the hero and were tiny. They now stand IN FRONT of the hero,
         // between him and the enemy (that ground was empty), big, in two ranks of three; never under the hero.
-        let h = hero.height * 0.74
-        let start = hero.position.x + hero.height * 0.42
+        let h = hero.height * 0.68
+        let start = hero.position.x + hero.height * 0.40
         let end = area.minX + area.width * 0.63
-        let step = max(h * 0.5, min(h * 0.82, (end - start) / 2.6))
+        let step = max(h * 0.62, min(h * 0.9, (end - start) / 2.6))
         let col = i % 3, row = i / 3
         let x = start + h * 0.3 + CGFloat(col) * step + CGFloat(row) * step * 0.5
         let y = hero.position.y + CGFloat(row) * h * 0.16
@@ -1836,6 +1836,9 @@ final class BattleScene: SKScene {
         box.zPosition = 150   // above HP bars and their numbers (R8: the HP label covered the line)
         box.alpha = 0; box.setScale(0.9)
         stage.addChild(box)
+        // The lesson scroll above the reels steps aside while the boss speaks (they overlapped).
+        hintBox.removeAction(forKey: "bossTalk")
+        hintBox.run(.sequence([.fadeOut(withDuration: 0.15), .wait(forDuration: 3.1), .fadeIn(withDuration: 0.3)]), withKey: "bossTalk")
         box.run(.sequence([.group([.fadeIn(withDuration: 0.2), .scale(to: 1, duration: 0.2)]), .wait(forDuration: 2.8), .fadeOut(withDuration: 0.4), .removeFromParent()]))
     }
 
