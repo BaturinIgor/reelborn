@@ -1,0 +1,143 @@
+Building for debugging...
+[0/17] Write sources
+[3/17] Write swift-version-24593BA9C3E375BF.txt
+[5/30] Emitting module ReelbornCore
+[6/33] Compiling ReelbornCore Battle.swift
+[7/33] Compiling ReelbornCore Bot.swift
+[8/33] Compiling ReelbornCore Catalog.swift
+[9/33] Compiling ReelbornCore Effect.swift
+[10/33] Compiling ReelbornCore Enemies.swift
+[11/33] Compiling ReelbornCore Events.swift
+[12/33] Compiling ReelbornCore Heroes.swift
+[13/33] Compiling ReelbornCore Map.swift
+[14/33] Compiling ReelbornCore Meta.swift
+/__w/reelborn/reelborn/Sources/ReelbornCore/Meta.swift:149:50: warning: trailing closure in this context is confusable with the body of the statement; pass as a parenthesized argument to silence this warning
+              stardust >= t.cost, t.requires.map { talents.contains($0) } ?? true else { return false }
+                                                ~^
+                                                (                        )
+[15/33] Compiling ReelbornCore RNG.swift
+/__w/reelborn/reelborn/Sources/ReelbornCore/Meta.swift:149:50: warning: trailing closure in this context is confusable with the body of the statement; pass as a parenthesized argument to silence this warning
+              stardust >= t.cost, t.requires.map { talents.contains($0) } ?? true else { return false }
+                                                ~^
+                                                (                        )
+[16/33] Compiling ReelbornCore Reel.swift
+/__w/reelborn/reelborn/Sources/ReelbornCore/Meta.swift:149:50: warning: trailing closure in this context is confusable with the body of the statement; pass as a parenthesized argument to silence this warning
+              stardust >= t.cost, t.requires.map { talents.contains($0) } ?? true else { return false }
+                                                ~^
+                                                (                        )
+[17/33] Compiling ReelbornCore Resolver.swift
+/__w/reelborn/reelborn/Sources/ReelbornCore/Meta.swift:149:50: warning: trailing closure in this context is confusable with the body of the statement; pass as a parenthesized argument to silence this warning
+              stardust >= t.cost, t.requires.map { talents.contains($0) } ?? true else { return false }
+                                                ~^
+                                                (                        )
+[18/33] Compiling ReelbornCore Run.swift
+[19/33] Compiling ReelbornCore SaveCompat.swift
+[20/33] Compiling ReelbornCore Symbols.swift
+[21/34] Wrapping AST for ReelbornCore for debugging
+[23/38] Emitting module reelsim
+[24/38] Compiling reelsim main.swift
+[25/39] Wrapping AST for reelsim for debugging
+[26/39] Write Objects.LinkFileList
+[28/39] Compiling ReelbornCoreTests CoreTests.swift
+[29/39] Emitting module ReelbornCoreTests
+[30/40] /__w/reelborn/reelborn/.build/x86_64-unknown-linux-gnu/debug/ReelbornPackageDiscoveredTests.derived/all-discovered-tests.swift
+[31/40] Write sources
+[32/40] Linking reelsim
+[33/40] Wrapping AST for ReelbornCoreTests for debugging
+[35/43] Compiling ReelbornPackageDiscoveredTests ReelbornCoreTests.swift
+[36/43] Compiling ReelbornPackageDiscoveredTests all-discovered-tests.swift
+[37/43] Emitting module ReelbornPackageDiscoveredTests
+[38/44] /__w/reelborn/reelborn/.build/x86_64-unknown-linux-gnu/debug/ReelbornPackageTests.derived/runner.swift
+[39/44] Write sources
+[40/44] Wrapping AST for ReelbornPackageDiscoveredTests for debugging
+[42/46] Compiling ReelbornPackageTests runner.swift
+[43/46] Emitting module ReelbornPackageTests
+[44/47] Wrapping AST for ReelbornPackageTests for debugging
+[45/47] Write Objects.LinkFileList
+[46/47] Linking ReelbornPackageTests.xctest
+Build complete! (6.70s)
+Test Suite 'All tests' started at 2026-12-19 18:22:25.878
+Test Suite 'debug.xctest' started at 2026-12-19 18:22:25.879
+Test Suite 'CoreTests' started at 2026-12-19 18:22:25.879
+Test Case 'CoreTests.testAbandonedRunsDoNotUnlockHeroes' started at 2026-12-19 18:22:25.879
+Test Case 'CoreTests.testAbandonedRunsDoNotUnlockHeroes' passed (0.001 seconds)
+Test Case 'CoreTests.testAchievementArcanaNeedTheirMilestone' started at 2026-12-19 18:22:25.880
+Test Case 'CoreTests.testAchievementArcanaNeedTheirMilestone' passed (0.008 seconds)
+Test Case 'CoreTests.testArcanaAltPickIsHonoured' started at 2026-12-19 18:22:25.888
+Test Case 'CoreTests.testArcanaAltPickIsHonoured' passed (0.101 seconds)
+Test Case 'CoreTests.testBattleEndsAndBagLosesTemporaryCurses' started at 2026-12-19 18:22:25.989
+Test Case 'CoreTests.testBattleEndsAndBagLosesTemporaryCurses' passed (0.012 seconds)
+Test Case 'CoreTests.testCatalogIsConsistent' started at 2026-12-19 18:22:26.001
+Test Case 'CoreTests.testCatalogIsConsistent' passed (0.1 seconds)
+Test Case 'CoreTests.testCelestialSetFires' started at 2026-12-19 18:22:26.101
+Test Case 'CoreTests.testCelestialSetFires' passed (0.0 seconds)
+Test Case 'CoreTests.testCelestialSetNeedsTwoOfThree' started at 2026-12-19 18:22:26.102
+Test Case 'CoreTests.testCelestialSetNeedsTwoOfThree' passed (0.0 seconds)
+Test Case 'CoreTests.testCrossingLinesUseTheBiggerMultiplier' started at 2026-12-19 18:22:26.102
+Test Case 'CoreTests.testCrossingLinesUseTheBiggerMultiplier' passed (0.0 seconds)
+Test Case 'CoreTests.testCurseChainSilencesNeighboursAndKeyCleanses' started at 2026-12-19 18:22:26.102
+Test Case 'CoreTests.testCurseChainSilencesNeighboursAndKeyCleanses' passed (0.0 seconds)
+Test Case 'CoreTests.testCursesDoNotCountTowardTheBagFloor' started at 2026-12-19 18:22:26.102
+Test Case 'CoreTests.testCursesDoNotCountTowardTheBagFloor' passed (0.001 seconds)
+Test Case 'CoreTests.testCursesRemovedCountOnceAndBagHasAFloor' started at 2026-12-19 18:22:26.103
+Test Case 'CoreTests.testCursesRemovedCountOnceAndBagHasAFloor' passed (0.0 seconds)
+Test Case 'CoreTests.testDailyHeroIsAlwaysUnlocked' started at 2026-12-19 18:22:26.103
+Test Case 'CoreTests.testDailyHeroIsAlwaysUnlocked' passed (0.0 seconds)
+Test Case 'CoreTests.testDailyIsStable' started at 2026-12-19 18:22:26.104
+Test Case 'CoreTests.testDailyIsStable' passed (0.0 seconds)
+Test Case 'CoreTests.testDeadHeroIsClampedOnLoadUnlessDefeated' started at 2026-12-19 18:22:26.104
+Test Case 'CoreTests.testDeadHeroIsClampedOnLoadUnlessDefeated' passed (0.005 seconds)
+Test Case 'CoreTests.testEmptyBagIsRefilledOnLoad' started at 2026-12-19 18:22:26.109
+Test Case 'CoreTests.testEmptyBagIsRefilledOnLoad' passed (0.103 seconds)
+Test Case 'CoreTests.testEnemiesEnrageAfterTheFightCap' started at 2026-12-19 18:22:26.212
+Test Case 'CoreTests.testEnemiesEnrageAfterTheFightCap' passed (0.0 seconds)
+Test Case 'CoreTests.testEveryHeroStartsWithFourOfAFamily' started at 2026-12-19 18:22:26.212
+Test Case 'CoreTests.testEveryHeroStartsWithFourOfAFamily' passed (0.0 seconds)
+Test Case 'CoreTests.testEveryStarIsWorthMoreThanTheLast' started at 2026-12-19 18:22:26.212
+Test Case 'CoreTests.testEveryStarIsWorthMoreThanTheLast' passed (0.0 seconds)
+Test Case 'CoreTests.testFinalBossSkipsRewardAndWins' started at 2026-12-19 18:22:26.212
+Test Case 'CoreTests.testFinalBossSkipsRewardAndWins' passed (0.001 seconds)
+Test Case 'CoreTests.testKeyPaysForTheCursesItCleanses' started at 2026-12-19 18:22:26.214
+Test Case 'CoreTests.testKeyPaysForTheCursesItCleanses' passed (0.0 seconds)
+Test Case 'CoreTests.testKillingStrikeWinsEvenIfSelfDamageDropsHeroToZero' started at 2026-12-19 18:22:26.214
+Test Case 'CoreTests.testKillingStrikeWinsEvenIfSelfDamageDropsHeroToZero' passed (0.001 seconds)
+Test Case 'CoreTests.testLostGambleCanKill' started at 2026-12-19 18:22:26.215
+Test Case 'CoreTests.testLostGambleCanKill' passed (0.0 seconds)
+Test Case 'CoreTests.testLuckyCellAndHeldSurviveLoad' started at 2026-12-19 18:22:26.215
+Test Case 'CoreTests.testLuckyCellAndHeldSurviveLoad' passed (0.002 seconds)
+Test Case 'CoreTests.testMagicianMakesTwoSymbolLines' started at 2026-12-19 18:22:26.217
+Test Case 'CoreTests.testMagicianMakesTwoSymbolLines' passed (0.001 seconds)
+Test Case 'CoreTests.testMapIsConnected' started at 2026-12-19 18:22:26.218
+Test Case 'CoreTests.testMapIsConnected' passed (0.001 seconds)
+Test Case 'CoreTests.testNudgeStaysInsideStrip' started at 2026-12-19 18:22:26.219
+Test Case 'CoreTests.testNudgeStaysInsideStrip' passed (0.0 seconds)
+Test Case 'CoreTests.testOldRunWithUnknownIdsDecodes' started at 2026-12-19 18:22:26.220
+Test Case 'CoreTests.testOldRunWithUnknownIdsDecodes' passed (0.004 seconds)
+Test Case 'CoreTests.testOnlyFirstDailyAttemptIsScored' started at 2026-12-19 18:22:26.223
+Test Case 'CoreTests.testOnlyFirstDailyAttemptIsScored' passed (0.0 seconds)
+Test Case 'CoreTests.testProfileRoundTripsAndOldProfileDecodes' started at 2026-12-19 18:22:26.224
+Test Case 'CoreTests.testProfileRoundTripsAndOldProfileDecodes' passed (0.0 seconds)
+Test Case 'CoreTests.testProfileUnlocksAndTalents' started at 2026-12-19 18:22:26.224
+Test Case 'CoreTests.testProfileUnlocksAndTalents' passed (0.0 seconds)
+Test Case 'CoreTests.testRemovePriceGrows' started at 2026-12-19 18:22:26.225
+Test Case 'CoreTests.testRemovePriceGrows' passed (0.0 seconds)
+Test Case 'CoreTests.testRunRoundTripsMidBattle' started at 2026-12-19 18:22:26.225
+Test Case 'CoreTests.testRunRoundTripsMidBattle' passed (0.103 seconds)
+Test Case 'CoreTests.testRunsFinishAndAreNotTrivial' started at 2026-12-19 18:22:26.328
+Test Case 'CoreTests.testRunsFinishAndAreNotTrivial' passed (15.381 seconds)
+Test Case 'CoreTests.testSameSeedSameRun' started at 2026-12-19 18:22:41.709
+Test Case 'CoreTests.testSameSeedSameRun' passed (0.162 seconds)
+Test Case 'CoreTests.testSquadClassAndRaritySurviveLoad' started at 2026-12-19 18:22:41.871
+Test Case 'CoreTests.testSquadClassAndRaritySurviveLoad' passed (0.001 seconds)
+Test Case 'CoreTests.testThreeSwordsMakeALine' started at 2026-12-19 18:22:41.872
+Test Case 'CoreTests.testThreeSwordsMakeALine' passed (0.0 seconds)
+Test Case 'CoreTests.testUnknownEnemyIsDroppedFromSavedBattle' started at 2026-12-19 18:22:41.872
+Test Case 'CoreTests.testUnknownEnemyIsDroppedFromSavedBattle' passed (0.004 seconds)
+Test Case 'CoreTests.testWildExtendsLineAndFiveIsBig' started at 2026-12-19 18:22:41.876
+Test Case 'CoreTests.testWildExtendsLineAndFiveIsBig' passed (0.0 seconds)
+Test Suite 'CoreTests' passed at 2026-12-19 18:22:41.876
+Executed 38 tests, with 0 failures (0 unexpected) in 15.997 (15.997) seconds
+Test Suite 'debug.xctest' passed at 2026-12-19 18:22:41.876
+	 Executed 38 tests, with 0 failures (0 unexpected) in 15.997 (15.997) seconds
+Test Suite 'All tests' passed at 2026-12-19 18:22:41.876
+Executed 38 tests, with 0 failures (0 unexpected) in 15.997 (15.997) seconds

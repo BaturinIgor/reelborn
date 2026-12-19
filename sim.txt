@@ -1,0 +1,29 @@
+[0/1] Planning build
+Building for production...
+[0/2] Write swift-version-24593BA9C3E375BF.txt
+Build complete! (0.18s)
+Reelborn balance sim, 200 runs per hero and omen
+
+hero         omen  win   act1  act2  act3  floors  battles  turns  min/run  min/win  ult/run  evo/run  bestHit
+knight       0     29%   36%   31%   5%    25      15       80     22       34       14       3        818000
+witch        0     33%   15%   27%   27%   31      18       59     21       28       13       5        925000
+rogue        0     35%   38%   14%   13%   27      16       68     21       32       17       5        753000
+necromancer  0     34%   27%   32%   8%    28      17       63     21       30       11       5        974000
+alchemist    0     30%   14%   47%   10%   30      18       119    31       40       20       5        621000
+
+knight       5     21%   40%   33%   6%    24      14       79     22       34       13       3        1107000
+witch        5     16%   27%   32%   26%   27      16       54     19       28       11       5        804000
+rogue        5     21%   51%   22%   8%    22      13       60     18       33       13       5        577000
+necromancer  5     24%   26%   45%   7%    27      17       65     21       29       10       5        923000
+alchemist    5     24%   23%   51%   4%    27      16       116    29       43       19       5        679000
+
+knight       10    9%    67%   20%   5%    17      10       60     16       31       10       2        1136000
+witch        10    8%    51%   26%   16%   20      11       40     14       29       8        5        477000
+rogue        10    7%    71%   19%   4%    16      9        44     13       33       9        5        745000
+necromancer  10    8%    48%   39%   6%    21      12       49     16       28       8        5        1118000
+alchemist    10    10%   50%   35%   6%    21      12       92     23       43       14       4        573000
+
+Battle length check (fresh knight deck, 5x3):
+  goblin             win 100%  avg turns 3.41
+  elite_ogre         win 100%  avg turns 10.175
+  boss_bone_oracle   win 9%  avg turns 16.185

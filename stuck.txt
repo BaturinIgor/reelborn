@@ -1,0 +1,4 @@
+Building for production...
+[0/2] Write swift-version-24593BA9C3E375BF.txt
+Build complete! (0.09s)
+stuck total (shown up to 25): 0
