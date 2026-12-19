@@ -156,6 +156,19 @@ final class CoreTests: XCTestCase {
 
     // MARK: Review fixes
 
+    func testEnemiesEnrageAfterTheFightCap() {
+        var b = Battle(hero: .knight, bag: [SymbolInstance(id: 1, defID: "sword")],
+                       encounter: Encounter(enemies: ["goblin"], tier: .normal, act: 1, easy: true),
+                       hp: 50, maxHP: 50, fate: 0, cols: 5, rows: 3, arcana: [], allies: [], omen: OmenModifiers(), rng: SeededRNG(seed: 1))
+        b.turn = Balance.enrageTurn - 1
+        XCTAssertEqual(b.enrage, 1)
+        b.turn = Balance.enrageTurn
+        XCTAssertEqual(b.enrage, 1.2, accuracy: 1e-9)
+        b.turn = Balance.enrageTurn + 4
+        XCTAssertEqual(b.enrage, 2.0, accuracy: 1e-9)
+        XCTAssertEqual(b.enrageTurn, Balance.enrageTurn, "a normal fight uses the normal cap")
+    }
+
     func testKillingStrikeWinsEvenIfSelfDamageDropsHeroToZero() {
         var b = Battle(hero: .knight, bag: [SymbolInstance(id: 1, defID: "sword")],
                        encounter: Encounter(enemies: ["goblin"], tier: .normal, act: 1, easy: true),

@@ -57,6 +57,9 @@ public enum Balance {
     public static func bossDamage(_ act: Int) -> Double { bossDamageAct[max(0, min(2, act - 1))] }
     public static var enemyDamage = [1.04, 0.95, 1.12]
     public static func hp(_ act: Int) -> Double { enemyHP[max(0, min(2, act - 1))] }
+    /// Fight cap: from this turn enemies enrage (+20% damage a turn), so no fight drags on forever.
+    public static var enrageTurn = 12
+    public static var bossEnrageTurn = 18
     public static func damage(_ act: Int) -> Double { enemyDamage[max(0, min(2, act - 1))] }
     /// Big numbers that mean something: from act 2 the enemies' HP and everything the hero deals to them are
     /// multiplied together (×10 in act 2, ×100 in act 3), so a late hit reads in the thousands and tens of
@@ -476,11 +479,16 @@ public struct Battle: Codable, Equatable {
         events.append(.statusApplied(enemy: enemies[k].id, poison: poison, burn: burn, weaken: weaken))
     }
 
+    /// The turn enemies start to enrage in this fight (bosses later).
+    public var enrageTurn: Int { enemies.contains { $0.def.tier == .boss } ? Balance.bossEnrageTurn : Balance.enrageTurn }
+    /// Enemy damage multiplier from the fight cap: 1 before `enrageTurn`, then +0.2 every turn.
+    public var enrage: Double { turn < enrageTurn ? 1 : 1 + 0.2 * Double(turn - enrageTurn + 1) }
+
     mutating func damagePlayer(_ raw: Int, from enemy: Int) {
         let src = enemies.first { $0.id == enemy }?.def
         let act = src?.act ?? 1
         let bossK = src?.tier == .boss ? Balance.bossDamage(act) : 1
-        let amount = max(0, Int((Double(raw) * Balance.damage(act) * omen.enemyDamage * bossK).rounded()))
+        let amount = max(0, Int((Double(raw) * Balance.damage(act) * omen.enemyDamage * bossK * enrage).rounded()))
         let blocked = min(block, amount)
         block -= blocked
         hp -= amount - blocked

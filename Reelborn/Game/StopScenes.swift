@@ -225,7 +225,7 @@ final class TreasureScene: MenuScene {
         stage.childNode(withName: "tip")?.removeFromParent()
         c.removeAllActions(); c.zRotation = 0
         c.texture = Art.tex("chest_open")
-        Haptics.hit(1); Sound.shared.play(.open); Sound.shared.play(.coinRain); Sound.shared.play(.fanfare, volume: 0.8)
+        Haptics.hit(1); Sound.shared.play(.open); Sound.shared.play(.coinRain); Sound.shared.play(.crit, volume: 0.6)
         FX.shake(stage, strength: 6 * u, duration: 0.3)
         FX.bloom("vfx_rays", in: stage, at: c.position, side: c.size.width * 2.4, z: 4, duration: 1.6, spin: 1.0, peak: 0.9)
         FX.burst(in: stage, at: c.position, count: 30, radius: 200 * u, size: 26 * u, z: 30)

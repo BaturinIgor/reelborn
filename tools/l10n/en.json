@@ -444,6 +444,8 @@
  "pick.remove": "Choose a symbol to remove",
  "pick.upgrade": "Choose a symbol to upgrade",
  "promo.title": "%@ ★★★: choose a path",
+ "rage.on": "Rage ×%@",
+ "rage.soon": "Rage in %d",
  "rarity.0": "Common",
  "rarity.1": "Uncommon",
  "rarity.2": "Rare",

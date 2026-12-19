@@ -38,6 +38,7 @@ final class BattleScene: SKScene {
     private var nudgeBadge = SKSpriteNode()
     private var nudgeBadgeText = OutlinedLabel()
     private var turnText = OutlinedLabel()
+    private var enrageText = OutlinedLabel()
     private var strikeCaption = OutlinedLabel()
     private var floorY: CGFloat = 0
     private var stageH: CGFloat = 0
@@ -323,6 +324,10 @@ final class BattleScene: SKScene {
             hud.addChild(turnRibbon)
         }
         hud.addChild(turnText)
+        enrageText = Theme.label("", size: max(Theme.minText, 13 * u), font: Theme.title, color: Theme.damage, stroke: 3)
+        enrageText.position = CGPoint(x: turnText.position.x, y: barY - topH * 0.62 - 8 * u)
+        enrageText.zPosition = 42
+        hud.addChild(enrageText)
 
         preview = SKNode()
         preview.position = CGPoint(x: reel.position.x, y: area.maxY - topH / 2)
@@ -480,6 +485,16 @@ final class BattleScene: SKScene {
         Theme.set(turnText, Loc.t("turn", b.turn), size: 15 * u, font: Theme.title, color: Theme.cream, stroke: 3)
         turnText.verticalAlignmentMode = .center
         if turnRibbon.parent != nil { Theme.fit(turnText, width: turnRibbon.size.width * 0.5) }
+        // Fight cap: a warning two turns ahead, then a pulsing «Rage ×1.4» while enemies hit harder each turn.
+        let left = b.enrageTurn - b.turn
+        let rageText = b.enrage > 1 ? Loc.t("rage.on", String(format: "%.1f", b.enrage)) : (left >= 1 && left <= 2 ? Loc.t("rage.soon", left) : "")
+        Theme.set(enrageText, rageText, size: max(Theme.minText, 13 * u), font: Theme.title, color: Theme.damage, stroke: 3)
+        Theme.fit(enrageText, width: 150 * u)
+        if b.enrage > 1, enrageText.action(forKey: "rage") == nil {
+            let k = enrageText.xScale
+            enrageText.run(.repeatForever(.sequence([.scale(to: k * 1.12, duration: 0.4), .scale(to: k, duration: 0.4)])), withKey: "rage")
+            if animated { Sound.shared.play(.boom, volume: 0.6); Haptics.hit(0.5) }
+        } else if b.enrage <= 1 { enrageText.removeAction(forKey: "rage") }
         Theme.set(fateText, "\(Loc.t("fate")) \(shownFate)", size: 13 * u, font: Theme.title, color: Theme.fate, stroke: 3)
         fateText.verticalAlignmentMode = .center
         Theme.fit(fateText, width: max(fateFrame.size.width * 2.2, 70 * u))
