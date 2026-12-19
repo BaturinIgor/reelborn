@@ -171,6 +171,31 @@ final class MapScene: SKScene {
         stroke(open, Theme.gold.withAlphaComponent(0.85), 2.4 * u, 1.6)
         stroke(lit, UIColor(red: 1, green: 0.8, blue: 0.35, alpha: 0.35), 9 * u, 1.7)
         stroke(lit, UIColor(red: 1, green: 0.93, blue: 0.7, alpha: 1), 3.2 * u, 1.8)
+        // Little lights run from where you stand toward each place you can go next: the map points the way.
+        let moteArt = Art.has("particle_mote") ? "particle_mote" : "vfx_spark"
+        if Art.has(moteArt), !UIAccessibility.isReduceMotionEnabled {
+            let fromNodes = here.map { [run.map.node($0)] } ?? run.map.nodes.filter { $0.floor == 0 }
+            var k = 0
+            for n in fromNodes {
+                for id in n.next where avail.contains(id) || here == nil {
+                    guard k < 4 else { break }
+                    let a = pos(n), b = pos(run.map.node(id)), mx = (a.x + b.x) / 2
+                    let p = CGMutablePath(); p.move(to: a)
+                    p.addCurve(to: b, control1: CGPoint(x: mx, y: a.y), control2: CGPoint(x: mx, y: b.y))
+                    let m = Art.sprite(moteArt, side: 18 * u)
+                    m.blendMode = .add; m.color = Theme.gold; m.colorBlendFactor = 0.5
+                    m.position = a; m.zPosition = 1.9; m.alpha = 0
+                    world.addChild(m)
+                    let go = SKAction.follow(p, asOffset: false, orientToPath: false, duration: 1.4)
+                    go.timingMode = .easeInEaseOut
+                    m.run(.sequence([.wait(forDuration: 0.35 * Double(k)), .repeatForever(.sequence([
+                        .move(to: a, duration: 0), .fadeAlpha(to: 0.9, duration: 0.2),
+                        .group([go, .sequence([.wait(forDuration: 1.1), .fadeOut(withDuration: 0.3)])]),
+                        .wait(forDuration: 0.9)]))]))
+                    k += 1
+                }
+            }
+        }
 
         // Nodes.
         let visited = Set(trail)

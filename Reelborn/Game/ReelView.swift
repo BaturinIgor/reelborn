@@ -330,6 +330,41 @@ final class ReelView: SKNode {
         }
     }
 
+    /// Cells that will pay a line if you strike now breathe softly, so the player sees the combo before
+    /// pressing. One scale action per paying cell (usually 3–6), removed as soon as the reel moves.
+    func setLive(_ live: Set<Cell>) {
+        for c in 0..<cols { for r in 0..<rows {
+            guard let s = cells[c][safe: r] else { continue }
+            let on = live.contains(Cell(c, r))
+            let base = s.userData?["scale"] as? CGFloat ?? s.xScale
+            if on {
+                if s.action(forKey: "live") == nil {
+                    s.run(.repeatForever(.sequence([.scale(to: base * 1.08, duration: 0.5), .scale(to: base, duration: 0.5)])), withKey: "live")
+                }
+            } else if s.action(forKey: "live") != nil {
+                s.removeAction(forKey: "live"); s.setScale(base)
+            }
+        } }
+    }
+
+    /// A single star glint on one random rare-or-better visible symbol (called every few seconds while idle).
+    func twinkle(u: CGFloat) {
+        let art = Art.has("particle_star") ? "particle_star" : "vfx_spark"
+        guard Art.has(art) else { return }
+        var rare: [SKSpriteNode] = []
+        for c in 0..<cols { for r in 0..<rows {
+            if let s = cells[c][safe: r], let id = s.userData?["id"] as? String,
+               Catalog.symbol(id).rarity >= .rare { rare.append(s) }
+        } }
+        guard let s = rare.randomElement(), let parent = s.parent else { return }
+        let g = Art.sprite(art, side: min(cw, ch) * 0.5)
+        g.blendMode = .add; g.alpha = 0; g.setScale(0.2); g.zPosition = s.zPosition + 2
+        g.position = s.position + CGPoint(x: min(cw, ch) * 0.22, y: min(cw, ch) * 0.22)
+        parent.addChild(g)
+        g.run(.sequence([.group([.fadeIn(withDuration: 0.15), .scale(to: 1, duration: 0.25), .rotate(byAngle: 1.2, duration: 0.5)]),
+                         .fadeOut(withDuration: 0.25), .removeFromParent()]))
+    }
+
     /// Dim curse-silenced cells in the live preview.
     func setSilenced(_ cells: Set<Cell>) {
         for c in 0..<cols { for r in 0..<rows {

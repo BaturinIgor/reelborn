@@ -87,6 +87,8 @@ final class BattleScene: SKScene {
     private var shownBlock = 0
     private var shownGold = 0
     private var shownFate = 0
+    private var lastFateShown = -1
+    private var lastBlockShown = -1
     private var touchStart: CGPoint?
     private var touchColumn: Int?
 
@@ -191,7 +193,7 @@ final class BattleScene: SKScene {
         stage.addChild(reel)
         reel.show(b.reel)
         reel.setHeld(b.held, animated: false)
-        reel.setSilenced(b.preview.silenced)
+        reel.setSilenced(b.preview.silenced); refreshLive()
         let reelTop = reel.position.y + fs.height / 2
         floorY = reelTop + 4 * u
         stageH = area.maxY - topH - floorY
@@ -482,6 +484,19 @@ final class BattleScene: SKScene {
         fateText.verticalAlignmentMode = .center
         Theme.fit(fateText, width: max(fateFrame.size.width * 2.2, 70 * u))
         let k = CGFloat(shownFate) / CGFloat(Battle.fateMax)
+        // Counters hop when they change, so every gain is felt (gold already counts up with its own pop).
+        if animated, lastFateShown >= 0, lastFateShown != shownFate, !UIAccessibility.isReduceMotionEnabled {
+            for n in [fateText, fateFrame] as [SKNode] {
+                n.removeAction(forKey: "hop")
+                n.run(.sequence([.scale(to: 1.18, duration: 0.07), .scale(to: 1, duration: 0.14)]), withKey: "hop")
+            }
+        }
+        lastFateShown = shownFate
+        if animated, lastBlockShown >= 0, lastBlockShown != shownBlock, shownBlock > 0 {
+            blockChip.removeAction(forKey: "hop")
+            blockChip.run(.sequence([.scale(to: 1.2, duration: 0.07), .scale(to: 1, duration: 0.14)]), withKey: "hop")
+        }
+        lastBlockShown = shownBlock
         fateMask.removeAllActions()
         if animated { fateMask.run(.scaleY(to: max(0.001, k), duration: 0.35)) } else { fateMask.yScale = max(0.001, k) }
         refreshControls()
@@ -751,12 +766,28 @@ final class BattleScene: SKScene {
     private func clearIdleHint() {
         lastInput = 0
         idleHint?.removeFromParent(); idleHint = nil
-        strikeButton?.removeAction(forKey: "idle"); strikeButton?.setScale(1)
+        strikeButton?.removeAction(forKey: "idle"); strikeButton?.removeAction(forKey: "wink"); strikeButton?.setScale(1); strikeButton?.zRotation = 0
     }
+    /// Paying cells breathe while it is the player's move (see ReelView.setLive).
+    private func refreshLive() {
+        guard canAct, !UIAccessibility.isReduceMotionEnabled else { reel.setLive([]); return }
+        reel.setLive(Set(battle.preview.combos.flatMap(\.cells)))
+    }
+    private var lastTwinkle: TimeInterval = 0
     private func checkIdle(_ now: TimeInterval) {
         guard Director.shared.shot == nil, strikeButton != nil else { return }
-        if !canAct { if idleHint != nil { clearIdleHint() }; lastInput = 0; return }
+        if !canAct { if idleHint != nil { clearIdleHint() }; strikeButton.removeAction(forKey: "wink"); lastInput = 0; return }
         if lastInput == 0 { lastInput = now; return }
+        // Alive while waiting: the dial winks after 1.5 s, a rare symbol glints every 3.5 s (one sprite at a time).
+        if now - lastInput > 1.5, strikeButton.action(forKey: "wink") == nil, idleHint == nil, !UIAccessibility.isReduceMotionEnabled {
+            let w = SKAction.sequence([.rotate(toAngle: 0.06, duration: 0.09), .rotate(toAngle: -0.06, duration: 0.12),
+                                       .rotate(toAngle: 0, duration: 0.09), .wait(forDuration: 2.2)])
+            strikeButton.run(.repeatForever(w), withKey: "wink")
+        }
+        if now - lastTwinkle > 3.5, now - lastInput > 1 {
+            lastTwinkle = now
+            if !UIAccessibility.isReduceMotionEnabled { reel.twinkle(u: u) }
+        }
         guard idleHint == nil, now - lastInput > 4 else { return }
         let b = strikeButton!
         let n = SKNode(); n.zPosition = 140
@@ -839,7 +870,7 @@ final class BattleScene: SKScene {
             guard let self else { return }
             self.busy = false
             self.reel.setHeld(self.battle.held, animated: false)
-            self.reel.setSilenced(self.battle.preview.silenced)
+            self.reel.setSilenced(self.battle.preview.silenced); self.refreshLive()
             self.refreshControls()
         }
         Haptics.tick(); Sound.shared.play(.nudge)
@@ -892,7 +923,7 @@ final class BattleScene: SKScene {
             guard let self else { return }
             self.busy = false
             self.reel.setHeld(self.battle.held, animated: false)
-            self.reel.setSilenced(self.battle.preview.silenced)
+            self.reel.setSilenced(self.battle.preview.silenced); self.refreshLive()
             self.refreshControls()
             self.celebratePreview()
         }
@@ -925,7 +956,7 @@ final class BattleScene: SKScene {
             self.chargeMachine()
             self.reel.spin(columns: changed, to: self.battle.reel, fillers: self.fillers(), fast: true, tease: self.worthTease(self.battle.preview)) {
                 self.busy = false
-                self.reel.setSilenced(self.battle.preview.silenced)
+                self.reel.setSilenced(self.battle.preview.silenced); self.refreshLive()
                 self.refreshControls()
             }
         }]))
@@ -1063,6 +1094,7 @@ final class BattleScene: SKScene {
 
     private func tapStrike() {
         guard canAct else { return }
+        reel.setLive([])
         // The dial turns under the thumb, with its own heavy clunk.
         let turnIn = SKAction.rotate(byAngle: -.pi / 2, duration: 0.18); turnIn.timingMode = .easeIn
         let settle = SKAction.rotate(toAngle: -.pi / 2 - 0.12, duration: 0.08); settle.timingMode = .easeOut
@@ -1755,7 +1787,7 @@ final class BattleScene: SKScene {
             reel.spin(columns: Array(0..<b.reel.cols), to: b.reel, fillers: fillers(), tease: worthTease(b.preview)) { [weak self] in
                 guard let self else { return }
                 self.busy = false
-                self.reel.setSilenced(self.battle.preview.silenced)
+                self.reel.setSilenced(self.battle.preview.silenced); self.refreshLive()
                 self.refreshHUD(animated: false)
                 self.celebratePreview()
                 if Director.shared.shot != nil { self.run(.wait(forDuration: 0.9)) { [weak self] in self?.tapStrike() } }

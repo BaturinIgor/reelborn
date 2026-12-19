@@ -40,8 +40,8 @@ final class ActFinaleScene: MenuScene {
             boss.color = .black
             boss.run(.sequence([.wait(forDuration: 0.25),
                                 .run { Sound.shared.play(.shatter); Haptics.hit(0.9) },
-                                .group([.colorize(withColorBlendFactor: 0.9, duration: 0.5), .scaleY(to: 0.96, duration: 0.5)]),
-                                .group([.fadeOut(withDuration: 0.9), .moveBy(x: 30 * u, y: 24 * u, duration: 0.9)]),
+                                .group([.colorize(withColorBlendFactor: 0.9, duration: 0.8), .scaleY(to: 0.96, duration: 0.8)]),
+                                .group([.fadeOut(withDuration: 2.2), .moveBy(x: 40 * u, y: 30 * u, duration: 2.2)]),
                                 .removeFromParent()]))
             let c = boss.position
             run(.wait(forDuration: 0.3)) { [weak self] in
@@ -102,13 +102,21 @@ final class ActFinaleScene: MenuScene {
             (Loc.t("end.gold"), s.goldEarned),
         ]
         let colX = area.midX + 20 * u
-        var y = titleY - 70 * u
+        if Art.has("panel_large") {
+            let plate = Art.sprite("panel_large", width: area.width * 0.6)
+            plate.size = CGSize(width: area.width * 0.6, height: 4 * 38 * u + 70 * u)
+            plate.position = CGPoint(x: colX, y: titleY - 82 * u - 1.5 * 38 * u - 14 * u)
+            plate.zPosition = 11; plate.alpha = 0
+            stage.addChild(plate)
+            plate.run(.sequence([.wait(forDuration: 1.9), .fadeAlpha(to: 0.92, duration: 0.25)]))
+        }
+        var y = titleY - 82 * u
         let rowStart = 2.0
         for (i, (k, v)) in rows.enumerated() {
-            let a = Theme.label(k, size: 16 * u, font: Theme.title, color: Theme.cream, stroke: 3)
+            let a = Theme.label(k, size: 19 * u, font: Theme.title, color: Theme.cream, stroke: 3)
             a.horizontalAlignmentMode = .right; a.position = CGPoint(x: colX - 10 * u, y: y)
             Theme.fit(a, width: area.width * 0.28)
-            let b = Theme.label("0", size: 22 * u, color: Theme.gold, stroke: 4)
+            let b = Theme.label("0", size: 28 * u, color: Theme.gold, stroke: 4)
             b.horizontalAlignmentMode = .left; b.position = CGPoint(x: colX + 10 * u, y: y)
             let at = rowStart + 0.45 * Double(i)
             for n in [a, b] { n.alpha = 0; n.zPosition = 12; n.run(.sequence([.wait(forDuration: at), .fadeIn(withDuration: 0.12)])); stage.addChild(n) }
@@ -117,7 +125,7 @@ final class ActFinaleScene: MenuScene {
                              .customAction(withDuration: dur) { [weak self] node, e in
                                  guard let self, let l = node as? SKLabelNode else { return }
                                  let f = min(1, e / CGFloat(dur))
-                                 Theme.set(l, "\(Int((Double(v) * Double(f * f)).rounded()))", size: 22 * self.u, color: Theme.gold)
+                                 Theme.set(l, "\(Int((Double(v) * Double(f * f)).rounded()))", size: 28 * self.u, color: Theme.gold)
                              },
                              .run { [weak self] in
                                  guard let self else { return }
@@ -126,7 +134,7 @@ final class ActFinaleScene: MenuScene {
                                  if i == 1 { FX.burst(in: self.stage, at: b.position + CGPoint(x: 30 * self.u, y: 0), count: 10, radius: 50 * self.u, size: 12 * self.u, z: 13, color: Theme.gold) }
                              },
                              .scale(to: 1.3, duration: 0.06), .scale(to: 1, duration: 0.1)]))
-            y -= 30 * u
+            y -= 38 * u
         }
 
         // 5. Gold rain over everything, and the Weaver's warning for the next act.
@@ -136,9 +144,9 @@ final class ActFinaleScene: MenuScene {
             Sound.shared.play(.coinRain); Sound.shared.play(.fanfare, volume: 0.7)
             if !quiet { self.coinRain() }
         }
-        let line = Theme.label(Loc.t("finale.line\(min(cleared, 2))"), size: 15 * u, font: Theme.title, color: Theme.fate, stroke: 3)
+        let line = Theme.label(Loc.t("finale.line\(min(cleared, 2))"), size: 17 * u, font: Theme.title, color: Theme.fate, stroke: 3.5)
         line.position = CGPoint(x: colX, y: y - 12 * u); line.zPosition = 12; line.alpha = 0
-        Theme.fit(line, width: area.width * 0.5)
+        Theme.fit(line, width: area.width * 0.56)
         stage.addChild(line)
         line.run(.sequence([.wait(forDuration: rainAt + 0.5), .fadeIn(withDuration: 0.6)]))
 

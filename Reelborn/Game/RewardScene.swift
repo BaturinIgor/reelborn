@@ -308,11 +308,22 @@ final class RewardScene: SKScene {
     }
 
     private func intro() {
-        for (i, (c, _)) in cards.enumerated() {
+        for (i, (c, id)) in cards.enumerated() {
             let to = c.position
             c.position = CGPoint(x: to.x, y: to.y - 60 * u); c.alpha = 0
-            c.run(.sequence([.wait(forDuration: 0.25 + Double(i) * 0.12),
-                             .group([.fadeIn(withDuration: 0.25), .move(to: to, duration: 0.3)])]))
+            // Each card lands with a flash in its rarity colour; rare and better get a bigger one and a sting.
+            let r = Catalog.symbol(id).rarity
+            let land = SKAction.run { [weak self] in
+                guard let self, r >= .uncommon else { return }
+                let col = Describe.rarityColor(r)
+                FX.bloom("vfx_rays", in: self.stage, at: to, side: c.size.width * (r >= .rare ? 2.2 : 1.5), z: c.zPosition - 1,
+                         duration: r >= .rare ? 1.0 : 0.6, spin: 0.8, peak: r >= .rare ? 0.8 : 0.5)
+                FX.burst(in: self.stage, at: to, count: r >= .rare ? 14 : 7, radius: c.size.width * 0.8, size: 14 * self.u, z: c.zPosition + 1, color: col)
+                if r >= .rare { Sound.shared.play(.crit, volume: 0.7); Haptics.hit(0.6) } else { Sound.shared.play(.sparkle, volume: 0.5, pitch: 1.1) }
+            }
+            c.run(.sequence([.wait(forDuration: 0.25 + Double(i) * 0.12 + (r >= .rare ? 0.15 : 0)),
+                             .group([.fadeIn(withDuration: 0.25), .move(to: to, duration: 0.3)]), land,
+                             .scale(to: r >= .rare ? 1.1 : 1.04, duration: 0.07), .scale(to: 1, duration: 0.12)]))
             c.run(.repeatForever(.sequence([.wait(forDuration: 1.2 + Double(i) * 0.3),
                                              .scale(to: 1.03, duration: 0.35), .scale(to: 1, duration: 0.35)])))
         }
