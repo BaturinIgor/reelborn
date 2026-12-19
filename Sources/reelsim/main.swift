@@ -65,30 +65,46 @@ if CommandLine.arguments.count > 4, CommandLine.arguments[2] == "mass" {
     exit(0)
 }
 
-// Tune mode: reelsim 120 tune → win% per hero at omen 0 / 10 for several enemy HP multipliers.
-if CommandLine.arguments.count > 2, CommandLine.arguments[2] == "tune" {
-    let base = Balance.enemyHP
-    print("hpMul  omen  " + HeroID.allCases.map { $0.rawValue.padding(13) }.joined() + "avgTurns")
-    for mul in [0.85, 1.0, 1.15, 1.3, 1.5, 1.75] {
-        Balance.enemyHP = base.map { $0 * mul }
-        for omen in [0, 10] {
-            var line = "\(mul)".padding(7) + "\(omen)".padding(6)
-            var turns = 0, total = 0
-            for hero in HeroID.allCases {
-                var wins = 0
-                for i in 0..<runs {
-                    var run = RunState(hero: hero, seed: UInt64(i * 7919 + omen * 104_729 + 17), omen: omen)
-                    var rng = SeededRNG(seed: UInt64(i * 31 + 5))
-                    Bot(skill: 0.8).playRun(&run, rng: &rng)
-                    if run.screen == .victory { wins += 1 }
-                    turns += run.stats.turns; total += 1
-                }
-                line += "\(wins * 100 / runs)%".padding(13)
+// Stuck mode: reelsim 2000 stuck → print the state of runs the bot could not finish (first 25).
+if CommandLine.arguments.count > 2, CommandLine.arguments[2] == "stuck" {
+    var shown = 0, count = 0
+    for hero in HeroID.allCases { for omen in [0, 5, 10, 15, 20] {
+        for i in 0..<runs where shown < 25 {
+            var run = RunState(hero: hero, seed: UInt64(i) &* 2_654_435_761 &+ UInt64(omen * 7), omen: omen)
+            var rng = SeededRNG(seed: UInt64(i) &* 40_503 &+ 11)
+            Bot(skill: 0.8).playRun(&run, rng: &rng)
+            if run.screen != .victory && run.screen != .defeat {
+                count += 1; shown += 1
+                print("STUCK \(hero.rawValue) omen \(omen) seed \(i): screen \(run.screen) act \(run.act) floor \(run.currentFloor) hp \(run.hp)/\(run.maxHP) gold \(run.gold) nodes \(run.availableNodes.count) bag \(run.bag.count) allies \(run.allies.count) promo \(String(describing: run.promotion)) battlePhase \(String(describing: run.battle?.phase)) reward \(run.reward != nil)")
             }
-            print(line + "\(turns / max(1, total))")
         }
-    }
-    Balance.enemyHP = base
+    } }
+    print("stuck total (shown up to 25): \(count)")
+    exit(0)
+}
+
+// Tune mode: reelsim 120 tune → win% per hero, omen 0/5/10/15/20, without and with a full constellation.
+if CommandLine.arguments.count > 2, CommandLine.arguments[2] == "tune" {
+    var full = Profile(); full.stardust = 1_000_000
+    for h in HeroID.allCases { for t in Constellation.talents(for: h) { _ = full.buy(talent: t.id, hero: h) } }
+    print("meta  omen  " + HeroID.allCases.map { $0.rawValue.padding(13) }.joined() + "avgTurns")
+    for meta in [0, 1] { for omen in [0, 5, 10, 15, 20] {
+        var line = (meta == 1 ? "full" : "none").padding(6) + "\(omen)".padding(6)
+        var turns = 0, total = 0
+        for hero in HeroID.allCases {
+            var wins = 0
+            for i in 0..<runs {
+                let bonus = meta == 1 ? full.runBonus(for: hero) : RunStartBonus()
+                var run = RunState(hero: hero, seed: UInt64(i * 7919 + omen * 104_729 + 17), omen: omen, bonus: bonus)
+                var rng = SeededRNG(seed: UInt64(i * 31 + 5))
+                Bot(skill: 0.8).playRun(&run, rng: &rng)
+                if run.screen == .victory { wins += 1 }
+                turns += run.stats.turns; total += 1
+            }
+            line += "\(wins * 100 / runs)%".padding(13)
+        }
+        print(line + "\(turns / max(1, total))")
+    } }
     exit(0)
 }
 

@@ -79,6 +79,8 @@ public struct OmenModifiers: Codable, Equatable {
         if level >= 8 { enemyDamage += 0.10 }
         if level >= 12 { eliteHP += 0.10 }
         if level >= 16 { bossHP += 0.15 }
+        // Past 10 the climb steepens, so a full constellation still meets a wall near 20.
+        if level > 10 { enemyHP += 0.035 * Double(level - 10); enemyDamage += 0.02 * Double(level - 10) }
     }
 }
 

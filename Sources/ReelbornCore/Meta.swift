@@ -32,21 +32,21 @@ public enum Constellation {
         func fate(_ v: Int) -> Int { Int((Double(v) * fateK).rounded()) }
         let restK = hero == .alchemist ? 2 : 1
         return [
-            t(1) { $0.maxHP = hp(4) },
-            t(2) { $0.gold = gold(30) },
-            t(3) { $0.fate = fate(20) },
+            t(1) { $0.maxHP = hp(3) },
+            t(2) { $0.gold = gold(15) },
+            t(3) { $0.fate = fate(10) },
             t(4) { $0.extraSymbols = [sig] },
-            t(5) { $0.maxHP = hp(8); $0.extraSymbols = [ally.summonSymbol] },
-            t(6) { $0.shopDiscount = 0.1; $0.gold = gold(20) },
-            t(7) { $0.restHealBonus = 8 * restK; $0.fate = fate(20) },
-            t(8) { $0.removeStarting = 1; $0.gold = gold(40) },
-            t(9) { $0.maxHP = hp(12); $0.fate = fate(25) },
+            t(5) { $0.maxHP = hp(4); $0.gold = gold(15) },
+            t(6) { $0.shopDiscount = 0.05; $0.fate = fate(10) },
+            t(7) { $0.restHealBonus = 5 * restK; $0.gold = gold(20) },
+            t(8) { $0.removeStarting = 1 },
+            t(9) { $0.maxHP = hp(5); $0.fate = fate(15) },
             t(10) { $0.ally = ally },
-            t(11) { $0.extraSymbols = [sig]; $0.gold = gold(60) },
-            t(12) { $0.shopDiscount = 0.1; $0.maxHP = hp(14) },
-            t(13) { $0.removeStarting = 1; $0.restHealBonus = 10 * restK; $0.fate = fate(30) },
-            t(14) { $0.allyLevel = 1; $0.maxHP = hp(16); $0.gold = gold(80) },
-            t(15) { $0.arcana = [.fool]; $0.extraSymbols = [ally.summonSymbol]; $0.fate = fate(40) },
+            t(11) { $0.extraSymbols = [sig]; $0.gold = gold(30) },
+            t(12) { $0.shopDiscount = 0.05; $0.maxHP = hp(6) },
+            t(13) { $0.removeStarting = 1; $0.restHealBonus = 5 * restK; $0.fate = fate(15) },
+            t(14) { $0.allyLevel = 1; $0.maxHP = hp(7) },
+            t(15) { $0.arcana = [.fool]; $0.extraSymbols = [ally.summonSymbol]; $0.fate = fate(20) },
         ]
     }
 }

@@ -152,7 +152,7 @@ public struct RunState: Codable, Equatable {
         var mapRNG = r.fork()
         self.map = ActMap.generate(act: 1, rng: &mapRNG)
         self.rng = r
-        maxHP = h.maxHP + (Heroes.hpOffset[hero] ?? 0) + bonus.maxHP - (omen >= 7 ? 5 : 0)
+        maxHP = h.maxHP + (Heroes.hpOffset[hero] ?? 0) + bonus.maxHP - (omen >= 9 ? 5 : 0)
         hp = maxHP
         gold = h.startingGold + bonus.gold
         fate = bonus.fate
@@ -165,7 +165,7 @@ public struct RunState: Codable, Equatable {
                let i = start.lastIndex(of: common) { start.remove(at: i) }
         }
         for s in start + bonus.extraSymbols { addSymbol(s) }
-        if omen >= 8 { addSymbol("curse_chain") }
+        if omen >= 12 { addSymbol("curse_chain") }
         for s in bag { stats.symbolsOwned.insert(s.defID) }
     }
 
@@ -280,7 +280,7 @@ public struct RunState: Codable, Equatable {
     mutating func makeReward(_ kind: NodeKind) -> RewardOffer {
         let actMult = 1 + 0.5 * Double(act - 1)
         let base: Int = kind == .boss ? 90 : kind == .elite ? 35 : rng.int(in: 12...20)
-        let g = Int(Double(base) * actMult * (omenLevel >= 10 ? 0.8 : 1))
+        let g = Int(Double(base) * actMult * (omenLevel >= 14 ? 0.9 : 1))
         let minRarity: Rarity = kind == .boss ? .rare : kind == .elite ? .uncommon : .common
         var symbols: [String] = []
         for _ in 0..<3 {
