@@ -149,6 +149,19 @@ final class ActFinaleScene: MenuScene {
         Theme.fit(line, width: area.width * 0.56)
         stage.addChild(line)
         line.run(.sequence([.wait(forDuration: rainAt + 0.5), .fadeIn(withDuration: 0.6)]))
+        // The hook for what comes next: the best hit, ghosted ×10, as it will read in the next act.
+        if cleared == 1, s.biggestHit > 0 {
+            let ghost = Theme.label(Loc.t("finale.next", "\(s.biggestHit * 10)"), size: 20 * u, font: Theme.title, color: Theme.gold, stroke: 4)
+            ghost.position = CGPoint(x: colX, y: line.position.y - 32 * u); ghost.zPosition = 12; ghost.alpha = 0
+            Theme.fit(ghost, width: area.width * 0.5)
+            stage.addChild(ghost)
+            let k = ghost.xScale
+            ghost.setScale(k * 1.6)
+            ghost.run(.sequence([.wait(forDuration: rainAt + 1.0),
+                                 .group([.fadeAlpha(to: 0.75, duration: 0.3), .scale(to: k, duration: 0.3)]),
+                                 .run { Sound.shared.play(.boom, volume: 0.5, pitch: 1.2) },
+                                 .repeatForever(.sequence([.fadeAlpha(to: 0.45, duration: 0.9), .fadeAlpha(to: 0.8, duration: 0.9)]))]))
+        }
 
         let b = ButtonNode(art: "btn_primary", size: CGSize(width: 200 * u, height: 44 * u))
         b.setCaption(Loc.t("btn.continue"), size: 17 * u)

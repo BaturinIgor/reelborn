@@ -266,6 +266,7 @@
  "fate": "Fate",
  "finale.line1": "The Oracle's thread is cut. Far below, the Weaver feels it.",
  "finale.line2": "The Bishop's tide has turned. Only the Weaver remains.",
+ "finale.next": "Act II: your best hit becomes %@",
  "finale.title": "Act %@ Cleared",
  "forge.column": "Add a column",
  "forge.column.d": "The machine grows wider: %d → %d",
