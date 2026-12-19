@@ -34,6 +34,33 @@ if CommandLine.arguments.count > 2, CommandLine.arguments[2] == "heroes" {
     exit(0)
 }
 
+// Tune mode: reelsim 120 tune → win% per hero at omen 0 / 10 for several enemy HP multipliers.
+if CommandLine.arguments.count > 2, CommandLine.arguments[2] == "tune" {
+    let base = Balance.enemyHP
+    print("hpMul  omen  " + HeroID.allCases.map { $0.rawValue.padding(13) }.joined() + "avgTurns")
+    for mul in [0.85, 1.0, 1.15, 1.3, 1.5, 1.75] {
+        Balance.enemyHP = base.map { $0 * mul }
+        for omen in [0, 10] {
+            var line = "\(mul)".padding(7) + "\(omen)".padding(6)
+            var turns = 0, total = 0
+            for hero in HeroID.allCases {
+                var wins = 0
+                for i in 0..<runs {
+                    var run = RunState(hero: hero, seed: UInt64(i * 7919 + omen * 104_729 + 17), omen: omen)
+                    var rng = SeededRNG(seed: UInt64(i * 31 + 5))
+                    Bot(skill: 0.8).playRun(&run, rng: &rng)
+                    if run.screen == .victory { wins += 1 }
+                    turns += run.stats.turns; total += 1
+                }
+                line += "\(wins * 100 / runs)%".padding(13)
+            }
+            print(line + "\(turns / max(1, total))")
+        }
+    }
+    Balance.enemyHP = base
+    exit(0)
+}
+
 // Sweep mode: reelsim 120 sweep  → tries several enemy HP/damage scales at omen 0 and 10.
 if CommandLine.arguments.count > 2, CommandLine.arguments[2] == "sweep" {
     print("hpScale dmgScale omen  win%  diedAct1  diedAct2  turns/run  bossTurns")

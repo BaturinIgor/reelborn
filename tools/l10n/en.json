@@ -628,6 +628,7 @@
  "tag.tool": "Tool",
  "tag.wild": "Wild",
  "tal.ally": "start with %@",
+ "tal.allylvl": "fighter starts at ★★",
  "tal.arcana": "start with %@",
  "tal.discount": "shop prices -%d%%",
  "tal.fate": "+%d starting fate",

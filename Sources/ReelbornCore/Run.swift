@@ -67,6 +67,8 @@ public struct RunStartBonus: Codable, Equatable {
     public var shopDiscount = 0.0
     public var restHealBonus = 0
     public var removeStarting = 0
+    /// Extra starting level for the constellation ally (star 14).
+    public var allyLevel = 0
     /// Achievement arcana the player has earned; they join the run's arcana pool.
     public var unlockedArcana: [ArcanaID] = []
     public init() {}
@@ -154,7 +156,7 @@ public struct RunState: Codable, Equatable {
         hp = maxHP
         gold = h.startingGold + bonus.gold
         fate = bonus.fate
-        bag = []; arcana = bonus.arcana; allies = bonus.ally.map { [AllyInstance(id: $0)] } ?? []
+        bag = []; arcana = bonus.arcana; allies = bonus.ally.map { [AllyInstance(id: $0, level: min(3, 1 + bonus.allyLevel))] } ?? []
         var start = h.startingBag
         for _ in 0..<max(0, min(bonus.removeStarting, 2)) where start.count > Self.minBagSize {
             // Drop a copy of the most common starter, never the hero's one-of-a-kind signature symbol.

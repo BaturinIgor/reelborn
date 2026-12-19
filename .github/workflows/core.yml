@@ -24,7 +24,7 @@ jobs:
         run: |
           set -o pipefail
           swift run -c release reelsim 200 2>&1 | tee sim.txt
-          swift run -c release reelsim 150 heroes 2>&1 | tee sweep.txt || true
+          swift run -c release reelsim 100 tune 2>&1 | tee sweep.txt || true
       - name: Publish logs to the ci-out branch
         if: always()
         shell: bash

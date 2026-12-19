@@ -9,26 +9,44 @@ public struct Talent: Codable, Equatable, Identifiable {
 }
 
 public enum Constellation {
-    /// 10 stars per hero. Same shape for everyone; the hero-specific bits are the symbol and the ally.
+    /// 15 stars per hero. Costs grow ~25% per star and every star is worth more than the one before it,
+    /// so the constellation fills over roughly 20–25 runs of one hero instead of two. Stars 5, 10 and 15
+    /// are the big ones (★). Each hero leans on its own stat: knight HP, witch fate, rogue gold,
+    /// necromancer a thinner bag, alchemist rests.
+    public static let costs = [25, 35, 45, 60, 80, 100, 130, 160, 200, 250, 310, 380, 460, 560, 680]
+    public static func isMajor(_ n: Int) -> Bool { n % 5 == 0 }
+
     public static func talents(for hero: HeroID) -> [Talent] {
         let h = hero.rawValue
-        func t(_ n: Int, _ cost: Int, _ b: (inout RunStartBonus) -> Void) -> Talent {
+        func t(_ n: Int, _ b: (inout RunStartBonus) -> Void) -> Talent {
             var bonus = RunStartBonus(); b(&bonus)
-            return Talent(id: "\(h)_\(n)", cost: cost, requires: n == 1 ? nil : "\(h)_\(n - 1)", bonus: bonus, art: "talent_k_\(((n - 1) % 8) + 1)")
+            return Talent(id: "\(h)_\(n)", cost: costs[n - 1], requires: n == 1 ? nil : "\(h)_\(n - 1)", bonus: bonus, art: "talent_k_\(((n - 1) % 8) + 1)")
         }
         let sig: String = ["knight": "longsword", "witch": "candle", "rogue": "horseshoe", "necromancer": "skull", "alchemist": "emerald"][h]!
-        let ally: AllyID = ["knight": .swordsman, "witch": .battlemage, "rogue": .archer, "necromancer": .battlemage, "alchemist": .priestess][h]!
+        let ally: AllyID = ["knight": .swordsman, "witch": .battlemage, "rogue": .archer, "necromancer": .hound, "alchemist": .golem][h]!
+        let hpK: Double = ["knight": 1.3, "witch": 0.9, "rogue": 1.0, "necromancer": 1.0, "alchemist": 0.9][h]!
+        let goldK: Double = ["knight": 1.0, "witch": 1.0, "rogue": 1.5, "necromancer": 1.0, "alchemist": 1.1][h]!
+        let fateK: Double = ["knight": 1.0, "witch": 1.5, "rogue": 1.1, "necromancer": 1.2, "alchemist": 1.0][h]!
+        func hp(_ v: Int) -> Int { Int((Double(v) * hpK).rounded()) }
+        func gold(_ v: Int) -> Int { Int((Double(v) * goldK).rounded()) }
+        func fate(_ v: Int) -> Int { Int((Double(v) * fateK).rounded()) }
+        let restK = hero == .alchemist ? 2 : 1
         return [
-            t(1, 20) { $0.maxHP = 5 },
-            t(2, 30) { $0.gold = 40 },
-            t(3, 45) { $0.fate = 30 },
-            t(4, 60) { $0.extraSymbols = [sig] },
-            t(5, 80) { $0.maxHP = 8 },
-            t(6, 100) { $0.shopDiscount = 0.1 },
-            t(7, 130) { $0.restHealBonus = 10 },
-            t(8, 160) { $0.removeStarting = 1 },
-            t(9, 200) { $0.ally = ally },
-            t(10, 260) { $0.arcana = [.fool] },
+            t(1) { $0.maxHP = hp(4) },
+            t(2) { $0.gold = gold(30) },
+            t(3) { $0.fate = fate(20) },
+            t(4) { $0.extraSymbols = [sig] },
+            t(5) { $0.maxHP = hp(8); $0.extraSymbols = [ally.summonSymbol] },
+            t(6) { $0.shopDiscount = 0.1; $0.gold = gold(20) },
+            t(7) { $0.restHealBonus = 8 * restK; $0.fate = fate(20) },
+            t(8) { $0.removeStarting = 1; $0.gold = gold(40) },
+            t(9) { $0.maxHP = hp(12); $0.fate = fate(25) },
+            t(10) { $0.ally = ally },
+            t(11) { $0.extraSymbols = [sig]; $0.gold = gold(60) },
+            t(12) { $0.shopDiscount = 0.1; $0.maxHP = hp(14) },
+            t(13) { $0.removeStarting = 1; $0.restHealBonus = 10 * restK; $0.fate = fate(30) },
+            t(14) { $0.allyLevel = 1; $0.maxHP = hp(16); $0.gold = gold(80) },
+            t(15) { $0.arcana = [.fool]; $0.extraSymbols = [ally.summonSymbol]; $0.fate = fate(40) },
         ]
     }
 }
@@ -38,7 +56,7 @@ public enum Milestone: String, Codable, CaseIterable {
     case fool, magician, highPriestess, empress, emperor, hierophant, lovers, chariot, strength, hermit, wheel
     case justice, hangedMan, death, temperance, devil, tower, star, moon, sun, judgement, world
 
-    public var reward: Int { 25 + 10 * (Milestone.allCases.firstIndex(of: self) ?? 0) }
+    public var reward: Int { 15 + 5 * (Milestone.allCases.firstIndex(of: self) ?? 0) }
     public var art: String { "milestone_\(rawValue)" }
 }
 
@@ -102,6 +120,7 @@ public struct Profile: Codable, Equatable {
             if let a = t.bonus.ally { b.ally = a }
             b.shopDiscount += t.bonus.shopDiscount; b.restHealBonus += t.bonus.restHealBonus
             b.removeStarting += t.bonus.removeStarting
+            b.allyLevel += t.bonus.allyLevel
         }
         b.unlockedArcana = ArcanaID.unlocked(by: milestones)
         return b

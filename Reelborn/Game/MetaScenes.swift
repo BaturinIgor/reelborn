@@ -13,12 +13,44 @@ final class ConstellationScene: MenuScene {
 
     static let icons = ["talent_k_lion", "talent_k_loot", "talent_k_crystal", "talent_k_attack_heal", "talent_k_block_heal",
                         "talent_k_sun_wheel", "talent_k_nudge", "talent_k_arcana"]
-    // Star layout (0…1) — a sword-like constellation.
-    private static let shape: [CGPoint] = [
-        CGPoint(x: 0.10, y: 0.30), CGPoint(x: 0.20, y: 0.55), CGPoint(x: 0.30, y: 0.38), CGPoint(x: 0.40, y: 0.65),
-        CGPoint(x: 0.50, y: 0.45), CGPoint(x: 0.58, y: 0.75), CGPoint(x: 0.68, y: 0.52), CGPoint(x: 0.77, y: 0.30),
-        CGPoint(x: 0.85, y: 0.62), CGPoint(x: 0.93, y: 0.40),
-    ]
+    /// Every hero draws its own figure (15 stars): knight a sword, witch a crescent, rogue a lightning cut,
+    /// necromancer a spiral, alchemist a flask.
+    static func shape(for hero: HeroID) -> [CGPoint] {
+        let n = 15
+        switch hero {
+        case .knight:
+            return (0..<n).map { i in
+                let t = CGFloat(i) / CGFloat(n - 1)
+                let guardBump: CGFloat = i == 3 ? 0.16 : (i == 4 ? -0.16 : 0)
+                return CGPoint(x: 0.06 + 0.88 * t, y: 0.18 + 0.62 * t + guardBump)
+            }
+        case .witch:
+            return (0..<n).map { i in
+                let a = (200 - 220 * Double(i) / Double(n - 1)) * .pi / 180
+                let r = 0.42 - 0.08 * abs(Double(i) / Double(n - 1) - 0.5)
+                return CGPoint(x: 0.5 + CGFloat(cos(a) * r * 1.05), y: 0.42 + CGFloat(sin(a) * r * 1.2))
+            }
+        case .rogue:
+            return (0..<n).map { i in
+                let t = CGFloat(i) / CGFloat(n - 1)
+                return CGPoint(x: 0.05 + 0.9 * t, y: (i % 2 == 0 ? 0.28 : 0.72) + (t - 0.5) * 0.2)
+            }
+        case .necromancer:
+            return (0..<n).map { i in
+                let t = Double(i) / Double(n - 1)
+                let a = 3.2 * .pi * t + .pi / 2
+                let r = 0.06 + 0.4 * t
+                return CGPoint(x: 0.5 + CGFloat(cos(a) * r * 1.1), y: 0.5 + CGFloat(sin(a) * r * 1.05))
+            }
+        case .alchemist:
+            var p = [CGPoint(x: 0.5, y: 0.97), CGPoint(x: 0.5, y: 0.78)]
+            for i in 0..<13 {
+                let a = (110 + 320 * Double(i) / 12) * .pi / 180
+                p.append(CGPoint(x: 0.5 + CGFloat(cos(a) * 0.36), y: 0.38 + CGFloat(sin(a) * 0.38)))
+            }
+            return p
+        }
+    }
 
     override func build() {
         let p = Store.profile
@@ -44,7 +76,8 @@ final class ConstellationScene: MenuScene {
 
         let talents = Constellation.talents(for: hero)
         let box = CGRect(x: area.minX + 120 * u, y: area.minY + 90 * u, width: area.width - 140 * u, height: area.height - 150 * u)
-        func pos(_ i: Int) -> CGPoint { CGPoint(x: box.minX + Self.shape[i].x * box.width, y: box.minY + Self.shape[i].y * box.height) }
+        let shape = Self.shape(for: hero)
+        func pos(_ i: Int) -> CGPoint { CGPoint(x: box.minX + shape[i].x * box.width, y: box.minY + shape[i].y * box.height) }
         for i in 1..<talents.count {
             let a = pos(i - 1), b = pos(i)
             let path = CGMutablePath(); path.move(to: a); path.addLine(to: b)
@@ -60,9 +93,10 @@ final class ConstellationScene: MenuScene {
             let learned = p.talents.contains(t.id)
             let open = !learned && (t.requires.map { p.talents.contains($0) } ?? true)
             let art = learned ? "talent_star_learned" : open ? "talent_star_available" : "talent_star_locked"
-            let b = ButtonNode(art: art, size: CGSize(width: 54 * u, height: 54 * u))
+            let side = (Constellation.isMajor(i + 1) ? 60 : 46) * u
+            let b = ButtonNode(art: art, size: CGSize(width: side, height: side))
             b.position = pos(i); b.zPosition = 3
-            let ic = Art.sprite(Self.icons[i % Self.icons.count], side: 26 * u); ic.zPosition = 1
+            let ic = Art.sprite(Self.icons[i % Self.icons.count], side: side * 0.48); ic.zPosition = 1
             ic.alpha = learned || open ? 1 : 0.4
             b.addChild(ic)
             if open {
@@ -119,6 +153,7 @@ final class ConstellationScene: MenuScene {
         if b.shopDiscount > 0 { p.append(Loc.t("tal.discount", Int(b.shopDiscount * 100))) }
         if b.restHealBonus > 0 { p.append(Loc.t("tal.rest", b.restHealBonus)) }
         if b.removeStarting > 0 { p.append(Loc.t("tal.remove", b.removeStarting)) }
+        if b.allyLevel > 0 { p.append(Loc.t("tal.allylvl")) }
         if let a = b.ally { p.append(Loc.t("tal.ally", Loc.t("ally.\(a.rawValue)"))) }
         for a in b.arcana { p.append(Loc.t("tal.arcana", Loc.t("arc.\(a.rawValue)"))) }
         return p.joined(separator: ", ")
