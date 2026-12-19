@@ -132,7 +132,7 @@ public enum AllyClass: String, Codable, CaseIterable {
         var e = e
         switch self {
         case .guardian: e.block += 10; e.damage = e.damage * 2 / 3
-        case .berserker: e.damage *= 2; e.selfDamage = 0
+        case .berserker: e.damage *= 2; e.selfDamage += 2   // a real trade, not a free ×2
         case .sniper: e.damage += e.aoe * 3; e.aoe = 0
         case .volley: e.aoe = e.aoe * 3 / 2 + 2
         case .saint: e.heal *= 2; e.block += 4
@@ -141,7 +141,7 @@ public enum AllyClass: String, Codable, CaseIterable {
         case .stormcaller: e.aoe *= 2; e.weaken += 1
         case .alpha: e.damage += 3 * squad
         case .hellhound: e.burn += 5; e.poison += 2
-        case .bastion: e.block *= 2
+        case .bastion: e.block = e.block * 3 + 6   // a wall worth choosing over the Titan
         case .titan: e.damage *= 3; e.weaken += 2
         }
         return e
