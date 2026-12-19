@@ -1722,7 +1722,7 @@ final class BattleScene: SKScene {
         // Igor (playtest 2): fighters hid behind the hero and were tiny. They now stand IN FRONT of the hero,
         // between him and the enemy (that ground was empty), big, in two ranks of three; never under the hero.
         let h = hero.height * 0.68
-        let start = hero.position.x + hero.height * 0.40
+        let start = hero.position.x + hero.height * 0.52
         let end = area.minX + area.width * 0.63
         let step = max(h * 0.62, min(h * 0.9, (end - start) / 2.6))
         let col = i % 3, row = i / 3

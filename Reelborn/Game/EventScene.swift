@@ -95,7 +95,7 @@ final class EventScene: SKScene {
         // Title line + odds lines. A long odds line breaks at its " · " (success / else), never mid-word,
         // and every button is as tall as the tallest one's real lines.
         let capS = max(Theme.minText, 16 * u), subS = max(Theme.minText, 12.5 * u), gap = 8 * u
-        let textW = colW * 0.6, textX = colW * 0.06   // between the gem cap on the left and the ornament cap on the right
+        let textW = colW * 0.64, textX = colW * 0.06   // between the gem cap on the left and the ornament cap on the right
         func oddsLines(_ c: EventChoice) -> [String] {
             guard !c.outcomes.isEmpty else { return [] }
             // A riddle's answers keep their outcome hidden: knowing the story is the edge.
@@ -117,9 +117,13 @@ final class EventScene: SKScene {
         let capLines = names.map { Theme.wrap($0, font: Theme.title, size: capS, width: textW * 0.92) }
         let maxN = CGFloat(lines.map(\.count).max() ?? 0)
         let maxCap = CGFloat(min(2, capLines.map(\.count).max() ?? 1))
-        // The plate's carved frame takes ~23% of the art's natural height top and bottom; text lives on the face only.
-        let frameBand = colW / 2.65 * 0.24
-        let bh = max(58 * u, capS * 1.25 * maxCap + maxN * subS * 1.25 + 2 * frameBand + 8 * u)
+        // The plate's carved frame takes ~23% of its height top and bottom: the text lives on the gold face (~54%).
+        // The stack must also fit under the story text (on a phone the buttons covered the title).
+        let textH = capS * 1.25 * maxCap + maxN * subS * 1.25
+        let storyBottom = story.position.y - story.frame.height - 8 * u
+        let n = CGFloat(ev.choices.count)
+        let roomH = max(58 * u, (storyBottom - area.minY - 4 * u - gap * (n - 1)) / n)
+        let bh = min(max(58 * u, textH / 0.56), roomH)
         var y = area.minY + bh / 2 + 4 * u + CGFloat(ev.choices.count - 1) * (bh + gap)
         for (ci, c) in ev.choices.enumerated() {
             let b = ButtonNode(art: "btn_primary", disabledArt: "btn_disabled", size: CGSize(width: colW, height: bh))
@@ -139,6 +143,13 @@ final class EventScene: SKScene {
                 sub.position = CGPoint(x: textX, y: block / 2 - capH - (CGFloat(i) + 0.5) * subS * 1.25); sub.zPosition = 1
                 Theme.fit(sub, width: textW)
                 b.addChild(sub)
+            }
+            // A capped (short) button squeezes its text block onto the face instead of letting it spill.
+            let k = min(1, bh * 0.56 / max(1, block))
+            if k < 1 {
+                for n in [b.caption as SKNode] + b.children.filter({ $0 is SKLabelNode && $0 !== b.caption }) {
+                    n.position.y *= k; n.xScale *= k; n.yScale *= k
+                }
             }
             b.isEnabled = run.canChoose(event: eventID, choice: buttons.count)
             b.userData = ["id": c.id]

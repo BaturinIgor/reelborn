@@ -50,7 +50,7 @@ final class ConstellationScene: MenuScene {
             let b = ButtonNode(art: h == hero ? "btn_primary" : "btn_secondary", size: CGSize(width: 96 * u, height: 30 * u))
             Theme.set(b.caption, Loc.t("hero.\(h.rawValue)"), size: 12.5 * u, font: Theme.title)
             b.caption.verticalAlignmentMode = .center
-            Theme.fit(b.caption, width: 74 * u)
+            Theme.fit(b.caption, width: 68 * u)
             b.position = CGPoint(x: area.minX + 52 * u, y: area.maxY - 64 * u - CGFloat(i) * 36 * u)
             b.action = { [weak self] in self?.hero = h; self?.selected = nil; self?.layout() }
             stage.addChild(b); buttons.append(b)
