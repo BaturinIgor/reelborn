@@ -40,6 +40,12 @@ final class Director {
         case "home": present(HomeScene()); return
         case "select": present(HeroSelectScene()); return
         case "stars": Store.profile.stardust = 120; present(ConstellationScene(hero: .knight)); return
+        case let s where s.hasPrefix("stars_"):
+            // Every hero's figure (Igor: they overlapped). All heroes unlocked so the tabs show too.
+            Store.profile.stardust = 400
+            Store.profile.unlockedHeroes = Set(HeroID.allCases)
+            present(ConstellationScene(hero: HeroID(rawValue: String(s.dropFirst(6))) ?? .knight)); return
+        case "map", "pause": break
         case "codex": present(CodexScene()); return
         case "paywall": present(UnlockScene { [weak self] in self?.present(HomeScene()) }); return
         case "finale":

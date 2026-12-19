@@ -408,6 +408,19 @@ final class MapScene: SKScene {
 
     /// CI: pick the first fight automatically after a beat.
     func autoPick() {
+        // CI: "map" shows a node's scroll, "pause" the pause menu and then the abandon question.
+        if Director.shared.shot == "map" {
+            run(.wait(forDuration: 1.2)) { [weak self] in
+                guard let self, let n = self.run.availableNodes.first, let s = self.nodeSprites[n.id] else { return }
+                self.showTooltip(n.id, s)
+            }
+            return
+        }
+        if Director.shared.shot == "pause" {
+            run(.wait(forDuration: 1.0)) { [weak self] in self?.openPause() }
+            run(.wait(forDuration: 3.5)) { [weak self] in self?.pauseMenu?.askAbandonForShot() }
+            return
+        }
         run(.wait(forDuration: 1.5)) { [weak self] in
             guard let self, let n = self.run.availableNodes.first(where: { $0.kind == .fight }) ?? self.run.availableNodes.first else { return }
             Director.shared.enter(n.id)

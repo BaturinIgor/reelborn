@@ -241,6 +241,8 @@ final class PauseMenu: SKNode {
         }
     }
 
+    func askAbandonForShot() { askAbandon() }
+
     private func askAbandon() {
         clear()
         let c = CGPoint(x: screen.width / 2, y: screen.height / 2)

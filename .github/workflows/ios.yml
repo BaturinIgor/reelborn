@@ -48,7 +48,7 @@ jobs:
           xcrun simctl install "$SIM" "$APP"
           BID=$(/usr/libexec/PlistBuddy -c "Print CFBundleIdentifier" "$APP/Info.plist")
           xcrun simctl launch "$SIM" "$BID" -seed 1; sleep 10   # warm-up: first launch is slow
-          for job in strike:3:24 reward:5:7 reward_elite:6:7 shop:7:8 rest:8:7 forge:9:7 event:10:8 treasure:11:8 boss:12:12 home:1:5 select:1:5 stars:1:5 codex:1:5 settings:1:5 end:2:6 story:1:16 paywall:1:6 finale:1:8 promo:13:6 squad:14:22; do
+          for job in strike:3:24 reward:5:7 reward_elite:6:7 shop:7:8 rest:8:7 forge:9:7 event:10:8 treasure:11:8 boss:12:12 home:1:5 select:1:5 stars:1:5 codex:1:5 settings:1:5 end:2:6 story:1:16 paywall:1:6 finale:1:8 promo:13:6 squad:14:22 map:1:5 pause:1:6 stars_witch:1:4 stars_rogue:1:4 stars_necromancer:1:4 stars_alchemist:1:4; do
             IFS=: read SHOT SEED WAIT <<< "$job"
             xcrun simctl terminate "$SIM" "$BID" 2>/dev/null || true
             xcrun simctl launch "$SIM" "$BID" -seed $SEED -shot $SHOT
@@ -63,7 +63,7 @@ jobs:
           xcrun simctl bootstatus "$SMALL" -b
           xcrun simctl install "$SMALL" "$APP"
           xcrun simctl launch "$SMALL" "$BID" -seed 1; sleep 8
-          for job in strike:3:10 shop:7:5 select:1:4 reward:5:5 event:10:5; do
+          for job in strike:3:10 shop:7:5 select:1:4 reward:5:5 event:10:5 map:1:5 pause:1:6 stars_necromancer:1:4 codex:1:5 squad:14:22; do
             IFS=: read SHOT SEED WAIT <<< "$job"
             xcrun simctl terminate "$SMALL" "$BID" 2>/dev/null || true
             xcrun simctl launch "$SMALL" "$BID" -seed $SEED -shot $SHOT
@@ -73,7 +73,7 @@ jobs:
           done
           # Language pass on the small screen: long words (de, fi), CJK and Thai glyphs.
           for L in de fi ja th zh-Hant ru; do
-            for job in strike:3:9 event:10:5 select:1:4 shop:7:5; do
+            for job in strike:3:9 event:10:5 select:1:4 shop:7:5 map:1:5 codex:1:5; do
               IFS=: read SHOT SEED WAIT <<< "$job"
               xcrun simctl terminate "$SMALL" "$BID" 2>/dev/null || true
               xcrun simctl launch "$SMALL" "$BID" -seed $SEED -shot $SHOT -lang $L
