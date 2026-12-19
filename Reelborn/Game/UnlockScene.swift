@@ -69,6 +69,17 @@ final class UnlockScene: MenuScene {
         buy.run(.repeatForever(.sequence([.scale(to: 1.05, duration: 0.6), .scale(to: 1, duration: 0.6)])))
         buy.action = { [weak self] in self?.purchase() }
         stage.addChild(buy); buttons.append(buy)
+        // Launch discount (App Store price $2.99 until Jan 8, then $4.99): a red ribbon on the button says so.
+        if Purchase.launchUntil > Date() {
+            let df = DateFormatter(); df.locale = Locale(identifier: Loc.lang); df.setLocalizedDateFormatFromTemplate("d MMMM")
+            let rib = Theme.label(Loc.t("unlock.launch", df.string(from: Purchase.launchUntil)), size: max(Theme.minText, 13 * u),
+                                  font: Theme.title, color: Theme.damage, stroke: 3)
+            rib.position = CGPoint(x: buy.position.x + buy.size.width * 0.5 + 8 * u, y: buy.position.y + buy.size.height * 0.42)
+            rib.horizontalAlignmentMode = .left; rib.zRotation = 0.1; rib.zPosition = 6
+            Theme.fit(rib, width: max(80 * u, area.maxX - rib.position.x - 8 * u))
+            stage.addChild(rib)
+            rib.run(.repeatForever(.sequence([.scale(to: rib.xScale * 1.08, duration: 0.5), .scale(to: rib.xScale, duration: 0.5)])))
+        }
 
         let keep = Theme.label(Loc.t("unlock.keep"), size: max(Theme.minText, 13 * u), font: Theme.number, color: Theme.cream, stroke: 3)
         keep.position = CGPoint(x: area.midX, y: buy.position.y - 40 * u)

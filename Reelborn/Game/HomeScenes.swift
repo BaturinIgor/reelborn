@@ -33,7 +33,7 @@ final class HomeScene: MenuScene {
             }))
             entries.append(("btn_primary", Loc.t("confirm.no"), { [weak self] in self?.confirmNew = false; self?.confirmDaily = false; self?.layout() }))
         } else if let r = saved {
-            entries.append(("btn_primary", Loc.t("home.continue"), { Director.shared.resume(r) }))
+            entries.append(("btn_primary", r.act >= 2 && !Purchase.shared.unlocked ? Loc.t("home.continueAct", ["I", "II", "III"][min(r.act, 3) - 1]) : Loc.t("home.continue"), { Director.shared.resume(r) }))
             entries.append(("btn_secondary", Loc.t("home.new"), { [weak self] in self?.confirmNew = true; self?.confirmDaily = false; self?.layout() }))
         } else {
             entries.append(("btn_primary", Loc.t("home.play"), {
