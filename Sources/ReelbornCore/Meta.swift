@@ -13,7 +13,8 @@ public enum Constellation {
     /// so the constellation fills over roughly 20–25 runs of one hero instead of two. Stars 5, 10 and 15
     /// are the big ones (★). Each hero leans on its own stat: knight HP, witch fate, rogue gold,
     /// necromancer a thinner bag, alchemist rests.
-    public static let costs = [25, 35, 45, 60, 80, 100, 130, 160, 200, 250, 310, 380, 460, 560, 680]
+    /// Each star costs more and gives more than the one before (Igor, Dec 19: smooth over the whole game, every upgrade bigger).
+    public static let costs = [40, 55, 70, 90, 115, 145, 180, 215, 255, 300, 345, 395, 450, 510, 590]
     public static func isMajor(_ n: Int) -> Bool { n % 5 == 0 }
 
     public static func talents(for hero: HeroID) -> [Talent] {
@@ -32,21 +33,21 @@ public enum Constellation {
         func fate(_ v: Int) -> Int { Int((Double(v) * fateK).rounded()) }
         let restK = hero == .alchemist ? 2 : 1
         return [
-            t(1) { $0.maxHP = hp(3) },
+            t(1) { $0.maxHP = hp(2) },
             t(2) { $0.gold = gold(15) },
-            t(3) { $0.fate = fate(10) },
-            t(4) { $0.extraSymbols = [sig] },
-            t(5) { $0.maxHP = hp(4); $0.gold = gold(15) },
-            t(6) { $0.shopDiscount = 0.05; $0.fate = fate(10) },
-            t(7) { $0.restHealBonus = 5 * restK; $0.gold = gold(20) },
-            t(8) { $0.removeStarting = 1 },
-            t(9) { $0.maxHP = hp(5); $0.fate = fate(15) },
-            t(10) { $0.ally = ally },
-            t(11) { $0.extraSymbols = [sig]; $0.gold = gold(30) },
-            t(12) { $0.shopDiscount = 0.05; $0.maxHP = hp(6) },
-            t(13) { $0.removeStarting = 1; $0.restHealBonus = 5 * restK; $0.fate = fate(15) },
-            t(14) { $0.allyLevel = 1; $0.maxHP = hp(7) },
-            t(15) { $0.arcana = [.fool]; $0.extraSymbols = [ally.summonSymbol]; $0.fate = fate(20) },
+            t(3) { $0.fate = fate(20) },
+            t(4) { $0.extraSymbols = [sig]; $0.gold = gold(5) },
+            t(5) { $0.maxHP = hp(3); $0.shopDiscount = 0.05 },
+            t(6) { $0.removeStarting = 1; $0.fate = fate(20) },
+            t(7) { $0.maxHP = hp(5); $0.gold = gold(15) },
+            t(8) { $0.extraSymbols = [sig]; $0.restHealBonus = 5 * restK; $0.gold = gold(15) },
+            t(9) { $0.maxHP = hp(6); $0.fate = fate(20) },
+            t(10) { $0.ally = ally; $0.gold = gold(5) },
+            t(11) { $0.shopDiscount = 0.05; $0.maxHP = hp(6); $0.gold = gold(15) },
+            t(12) { $0.removeStarting = 1; $0.extraSymbols = [sig]; $0.fate = fate(30) },
+            t(13) { $0.maxHP = hp(8); $0.restHealBonus = 5 * restK; $0.gold = gold(20) },
+            t(14) { $0.allyLevel = 1; $0.maxHP = hp(5); $0.fate = fate(20) },
+            t(15) { $0.arcana = [.fool]; $0.extraSymbols = [ally.summonSymbol]; $0.maxHP = hp(8) },
         ]
     }
 }
@@ -56,7 +57,7 @@ public enum Milestone: String, Codable, CaseIterable {
     case fool, magician, highPriestess, empress, emperor, hierophant, lovers, chariot, strength, hermit, wheel
     case justice, hangedMan, death, temperance, devil, tower, star, moon, sun, judgement, world
 
-    public var reward: Int { 15 + 5 * (Milestone.allCases.firstIndex(of: self) ?? 0) }
+    public var reward: Int { 5 + 2 * (Milestone.allCases.firstIndex(of: self) ?? 0) }
     public var art: String { "milestone_\(rawValue)" }
 }
 

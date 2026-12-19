@@ -388,6 +388,7 @@ final class RunEndScene: MenuScene {
             }
         }
         stage.addChild(dust)
+        addNextStarBar(below: dust.position, appearAt: dustAt + 0.3)
         // A newly unlocked hero gets a card: portrait, name, a fanfare.
         for (i, h) in earned.heroes.prefix(2).enumerated() {
             let def = Heroes.all.first { $0.id == h }
@@ -438,6 +439,37 @@ final class RunEndScene: MenuScene {
         b.position = CGPoint(x: area.maxX - 100 * u, y: area.minY + 20 * u)
         b.action = { Director.shared.present(HomeScene()) }
         stage.addChild(b); buttons.append(b)
+    }
+
+    /// Progress to this hero's next constellation star: the bar fills from before this run to now, so every run visibly moves it.
+    private func addNextStarBar(below p: CGPoint, appearAt t: TimeInterval) {
+        let p0 = Store.profile
+        guard let next = Constellation.talents(for: summary.hero).first(where: { !p0.talents.contains($0.id) }) else { return }
+        let now = p0.stardust, before = max(0, now - earned.stardust)
+        let w = 220 * u, h = 12 * u
+        let node = SKNode(); node.position = CGPoint(x: p.x, y: p.y - 30 * u); node.alpha = 0; node.zPosition = 5
+        let back = SKShapeNode(rectOf: CGSize(width: w, height: h), cornerRadius: h / 2)
+        back.fillColor = UIColor(white: 0, alpha: 0.55); back.strokeColor = Theme.fate.withAlphaComponent(0.6); back.lineWidth = 1.5 * u
+        node.addChild(back)
+        let fill = SKSpriteNode(color: Theme.fate, size: CGSize(width: w - 4 * u, height: h - 4 * u))
+        fill.anchorPoint = CGPoint(x: 0, y: 0.5); fill.position = CGPoint(x: -w / 2 + 2 * u, y: 0)
+        let f0 = min(1, CGFloat(before) / CGFloat(next.cost)), f1 = min(1, CGFloat(now) / CGFloat(next.cost))
+        fill.xScale = max(0.001, f0); node.addChild(fill)
+        let ready = now >= next.cost
+        let text = ready ? Loc.t("end.starready") : Loc.t("end.nextstar", min(now, next.cost), next.cost)
+        let l = Theme.label(text, size: 13 * u, color: ready ? Theme.gold : Theme.cream, stroke: 3)
+        l.position = CGPoint(x: 0, y: -h - 6 * u); Theme.fit(l, width: w + 60 * u); node.addChild(l)
+        stage.addChild(node)
+        node.run(.sequence([.wait(forDuration: t), .fadeIn(withDuration: 0.2)]))
+        fill.run(.sequence([.wait(forDuration: t + 0.25), .scaleX(to: max(0.001, f1), duration: 0.9)]))
+        if ready {
+            l.run(.sequence([.wait(forDuration: t + 1.2), .repeatForever(.sequence([.scale(to: 1.08, duration: 0.5), .scale(to: 1, duration: 0.5)]))]))
+            run(.wait(forDuration: t + 1.15)) { [weak self] in
+                guard let self else { return }
+                Sound.shared.play(.fateFull); Haptics.hit(0.5)
+                FX.burst(in: self.stage, at: node.position, count: 18, radius: 80 * self.u, size: 9 * self.u, color: Theme.gold)
+            }
+        }
     }
 }
 
