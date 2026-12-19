@@ -82,7 +82,7 @@ public enum Bestiary {
               pattern: [.attack(14), .attack(5, times: 3), .block(12), .attack(18)]),
         .init("elite_lich", act: 1, tier: .elite, hp: 64...70, opening: [.summon("bone_guard")],
               pattern: [.curse(2), .attack(9, times: 2), .drain(20), .attack(16)]),
-        .init("boss_bone_oracle", act: 1, tier: .boss, hp: 140...140, opening: [.hex(2)],
+        .init("boss_bone_oracle", act: 1, tier: .boss, hp: 130...130, opening: [.hex(2)],
               pattern: [.attack(12), .attack(4, times: 4), .hex(3), .block(20), .attack(18)],
               phase2: [.summon("skeleton_archer"), .attack(6, times: 4), .hex(4), .attack(24), .buff(3)]),
 

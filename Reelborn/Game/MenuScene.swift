@@ -127,8 +127,9 @@ class MenuScene: SKScene, SafeScene {
         b.isEnabled = enabled
         if !enabled {
             // A card you can't take reads as greyed out all over, not just its plaque.
+            // Text stays readable (R9 iPad player: dimmed names could not be read); the art greys out.
             for c in b.children where c !== b.caption {
-                c.alpha = 0.45
+                c.alpha = c is SKLabelNode ? 0.85 : 0.45
                 if let sp = c as? SKSpriteNode { sp.color = .black; sp.colorBlendFactor = 0.5 }
             }
         }
