@@ -29,13 +29,13 @@ public enum Heroes {
     public static let all: [HeroDef] = [
         HeroDef(id: .knight, maxHP: 57, startingBag: ["summon_swordsman", "summon_swordsman", "sword", "sword", "sword", "sword", "shield", "shield", "shield", "potion", "war_banner"],
                 startingGold: 60, ultimate: .oath, art: "knight"),
-        HeroDef(id: .witch, maxHP: 58, startingBag: ["summon_battlemage", "summon_battlemage", "fireball", "fireball", "fireball", "fireball", "poison", "poison", "candle", "mushroom", "moon"],
+        HeroDef(id: .witch, maxHP: 64, startingBag: ["summon_battlemage", "summon_battlemage", "fireball", "fireball", "fireball", "fireball", "poison", "poison", "candle", "mushroom", "moon"],
                 startingGold: 60, ultimate: .coven, art: "witch"),
-        HeroDef(id: .rogue, maxHP: 70, startingBag: ["summon_archer", "summon_archer", "dagger", "dagger", "dagger", "dagger", "clover", "horseshoe", "gold_nugget", "gold_nugget", "shield"],
+        HeroDef(id: .rogue, maxHP: 78, startingBag: ["summon_archer", "summon_archer", "dagger", "dagger", "dagger", "dagger", "clover", "horseshoe", "gold_nugget", "gold_nugget", "shield"],
                 startingGold: 90, ultimate: .allIn, art: "rogue"),
         HeroDef(id: .necromancer, maxHP: 59, startingBag: ["summon_hound", "summon_hound", "bone", "bone", "bone", "bone", "skull", "skull", "spider_web", "mushroom", "tombstone"],
                 startingGold: 60, ultimate: .harvest, art: "necromancer"),
-        HeroDef(id: .alchemist, maxHP: 59, startingBag: ["summon_golem", "summon_golem", "potion", "potion", "potion", "potion", "bomb", "mortar", "ice_shard", "poison", "shield"],
+        HeroDef(id: .alchemist, maxHP: 54, startingBag: ["summon_golem", "summon_golem", "potion", "potion", "potion", "potion", "bomb", "mortar", "ice_shard", "poison", "shield"],
                 startingGold: 75, ultimate: .magnumOpus, art: "alchemist"),
     ]
     public static func hero(_ id: HeroID) -> HeroDef { all.first { $0.id == id } ?? all[0] }
@@ -86,11 +86,11 @@ public enum AllyID: String, Codable, CaseIterable {
         let l = max(1, level)
         switch self {
         case .swordsman: return Effect(damage: 3 + 2 * l)
-        case .archer: return Effect(aoe: 1 + 2 * l)
+        case .archer: return Effect(aoe: 2 + 2 * l)
         case .priestess: return Effect(block: 2 + l, heal: l)
         case .battlemage: return Effect(aoe: 1 + l, burn: l)
         case .hound: return Effect(damage: 2 + 2 * l, poison: l)
-        case .golem: return Effect(damage: 1 + l, block: 1 + 2 * l)
+        case .golem: return Effect(damage: 2 + l, block: l)
         }
     }
     /// A line of this tag makes the ally strike twice (the "squad combo" moment).
