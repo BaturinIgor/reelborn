@@ -47,7 +47,7 @@ public enum BattleEvent: Codable, Equatable {
 /// Global tuning knobs, set from `reelsim` runs (target: normal fights 3–5 turns, bosses 8–12).
 public enum Balance {
     /// Index = act - 1. Later acts already have bigger base numbers, so their scale is lower.
-    public static var enemyHP = [4.5, 3.35, 4.1]
+    public static var enemyHP = [5.6, 4.2, 5.1]
     /// Bosses use a lower share of the act multiplier so a boss fight lasts ~10–12 turns, not 17.
     /// Index = act - 1. Act 1's boss was only 1.24x an elite (Igor: "too easy"), so it keeps the full share.
     public static var bossShareAct = [1.0, 0.75, 0.75]
