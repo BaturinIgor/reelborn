@@ -31,4 +31,6 @@ sfx_reel_stop(2), sfx_hex, sfx_enemy_die
                   Kenney "Impact Sounds", CC0 - www.kenney.nl
 sfx_curse, sfx_slash, sfx_coins, sfx_hold, sfx_nudge, sfx_reel_spin, sfx_page, sfx_open
                   Kenney "RPG Audio", CC0 - www.kenney.nl
+sfx_act_clear, sfx_boom, sfx_shatter, sfx_toll, sfx_summon, sfx_merge_up, sfx_crit, sfx_whoosh, sfx_coin_rain
+                  layered from Kenney "Impact Sounds", "Music Jingles", "RPG Audio", CC0 - www.kenney.nl
 Changes: trimmed silence, mono 44.1 kHz, level-normalised.

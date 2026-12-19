@@ -16,7 +16,10 @@ enum Sfx: String, CaseIterable {
          hitHeavy = "sfx_hit_heavy", hitHeavy2 = "sfx_hit_heavy2", hitMed = "sfx_hit_med", hitMed2 = "sfx_hit_med2",
          block = "sfx_block", shield = "sfx_shield", stone = "sfx_reel_stop", stone2 = "sfx_reel_stop2",
          curse = "sfx_curse", hex = "sfx_hex", enemyDie = "sfx_enemy_die", slash = "sfx_slash", coins = "sfx_coins",
-         hold = "sfx_hold", nudge = "sfx_nudge", reelSpin = "sfx_reel_spin", page = "sfx_page", open = "sfx_open"
+         hold = "sfx_hold", nudge = "sfx_nudge", reelSpin = "sfx_reel_spin", page = "sfx_page", open = "sfx_open",
+         // Layered from the same CC0 packs for the moments that had no sound of their own.
+         actClear = "sfx_act_clear", boom = "sfx_boom", shatter = "sfx_shatter", toll = "sfx_toll", summon = "sfx_summon",
+         mergeUp = "sfx_merge_up", crit = "sfx_crit", whoosh = "sfx_whoosh", coinRain = "sfx_coin_rain"
 
     /// Two takes of the same impact alternate so repeated hits never sound machine-gunned.
     static func hit(heavy: Bool) -> Sfx {

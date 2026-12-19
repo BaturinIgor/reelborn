@@ -1,0 +1,178 @@
+import SpriteKit
+import ReelbornCore
+
+/// The finale of a cleared act, shown once between the boss fight and the next act's title card.
+/// The boss's painting turns to ash, a gold title slams down, the hero steps forward in light and
+/// the act's numbers count up to a gold rain. Act 1 is the end of the free trial, so this is the
+/// moment the player feels they have won something before the unlock offer.
+final class ActFinaleScene: MenuScene {
+    override var showsRunBar: Bool { false }
+    override var titleKey: String { "" }
+    override var backgroundArt: [String] { ["bg_act\(cleared)_battle", "bg_menu"] }
+    private let cleared: Int
+    private let done: () -> Void
+    private var canLeave = false
+
+    static func key(seed: UInt64, act: Int) -> String { "rb.finale.\(seed).\(act)" }
+
+    init(cleared: Int, done: @escaping () -> Void) {
+        self.cleared = cleared; self.done = done
+        super.init(size: .zero)
+    }
+    required init?(coder: NSCoder) { fatalError() }
+
+    override func build() {
+        let quiet = UIAccessibility.isReduceMotionEnabled
+        Sound.shared.fadeMusicOut(0.3)
+        // Dim the battlefield so the gold reads.
+        let dim = SKSpriteNode(color: .black, size: CGSize(width: size.width * 1.2, height: size.height * 1.2))
+        dim.position = CGPoint(x: size.width / 2, y: size.height / 2); dim.alpha = 0.35; dim.zPosition = 0
+        stage.addChild(dim)
+        dim.run(.fadeAlpha(to: 0.62, duration: 1.2))
+
+        // 1. The boss, already beaten, turns to ash and blows away.
+        let bossArt = ["boss_bone_oracle", "boss_tide_bishop", "boss_fate_weaver"][min(max(cleared, 1), 3) - 1]
+        if Art.has("enemy_\(bossArt)") {
+            let boss = Art.sprite("enemy_\(bossArt)", height: area.height * 0.8)
+            boss.position = CGPoint(x: area.maxX - boss.size.width * 0.42, y: area.midY - 10 * u)
+            boss.zPosition = 2
+            stage.addChild(boss)
+            boss.color = .black
+            boss.run(.sequence([.wait(forDuration: 0.25),
+                                .run { Sound.shared.play(.shatter); Haptics.hit(0.9) },
+                                .group([.colorize(withColorBlendFactor: 0.9, duration: 0.5), .scaleY(to: 0.96, duration: 0.5)]),
+                                .group([.fadeOut(withDuration: 0.9), .moveBy(x: 30 * u, y: 24 * u, duration: 0.9)]),
+                                .removeFromParent()]))
+            let c = boss.position
+            run(.wait(forDuration: 0.3)) { [weak self] in
+                guard let self else { return }
+                if Art.has("vfx_thread_snap_1") { FX.flipbook("vfx_thread_snap", in: self.stage, at: c, width: boss.size.height * 0.9, z: 3, frameTime: 0.14) }
+                FX.smoke(in: self.stage, at: c, side: boss.size.height * 0.5, z: 4, count: 4)
+                FX.burst(in: self.stage, at: c, count: quiet ? 8 : 22, radius: boss.size.height * 0.6, size: 20 * self.u, art: Art.has("particle_mote") ? "particle_mote" : "vfx_spark", z: 4, color: Theme.cream)
+            }
+        }
+
+        // 2. The title slams down with rays and a deep boom.
+        let titleY = area.maxY - 46 * u
+        let banner = Art.sprite(Art.has("banner_victory") ? "banner_victory" : "combo_banner", width: min(area.width * 0.6, 470 * u))
+        banner.position = CGPoint(x: area.midX, y: titleY); banner.zPosition = 20
+        banner.alpha = 0; banner.setScale(2.6)
+        stage.addChild(banner)
+        let roman = ["I", "II", "III"][min(max(cleared, 1), 3) - 1]
+        let t = Theme.label(Loc.t("finale.title", roman), size: 30 * u, font: Theme.title, color: Theme.gold, stroke: 5)
+        t.position = CGPoint(x: 0, y: banner.size.height * 0.02); t.zPosition = 1
+        Theme.fit(t, width: banner.size.width * 0.62)
+        banner.addChild(t)
+        let slam = SKAction.group([.fadeIn(withDuration: 0.08), .scale(to: 1, duration: 0.18)]); slam.timingMode = .easeIn
+        banner.run(.sequence([.wait(forDuration: 1.0), slam, .run { [weak self] in
+            guard let self else { return }
+            Sound.shared.play(.actClear); Sound.shared.play(.boom, volume: 0.8)
+            Haptics.hit(1)
+            FX.shake(self.stage, strength: 9 * self.u, duration: 0.4)
+            FX.bloom("vfx_rays", in: self.stage, at: banner.position, side: self.area.width * 0.9, z: 19, duration: 3.0, spin: 0.5, peak: 0.7)
+            FX.burst(in: self.stage, at: banner.position, count: quiet ? 10 : 30, radius: self.area.width * 0.3, size: 22 * self.u, z: 21, color: Theme.gold)
+        }, .scale(to: 1.04, duration: 0.08), .scale(to: 1, duration: 0.1)]))
+
+        // 3. The hero steps out of the light.
+        let def = Heroes.all.first { $0.id == run.hero }
+        let art = def?.art ?? "knight"
+        let heroName = Art.has("\(art)_master") ? "\(art)_master" : "hero_\(art)_master"
+        if Art.has(heroName) {
+            let h = Art.sprite(heroName, height: area.height * 0.62)
+            h.position = CGPoint(x: area.minX + h.size.width * 0.5 + 10 * u, y: area.minY + h.size.height * 0.5 + 6 * u)
+            h.zPosition = 10; h.alpha = 0
+            let glow = Art.has("vfx_rays") ? Art.sprite("vfx_rays", side: h.size.height * 1.1) : SKSpriteNode()
+            glow.blendMode = .add; glow.alpha = 0; glow.zPosition = -1; glow.color = Theme.gold; glow.colorBlendFactor = 0.4
+            h.addChild(glow)
+            stage.addChild(h)
+            h.position.x -= 60 * u
+            let enter = SKAction.group([.fadeIn(withDuration: 0.35), .moveBy(x: 60 * u, y: 0, duration: 0.45)]); enter.timingMode = .easeOut
+            h.run(.sequence([.wait(forDuration: 1.5), enter,
+                             .repeatForever(.sequence([.scaleY(to: 1.015, duration: 1.4), .scaleY(to: 1, duration: 1.4)]))]))
+            glow.run(.sequence([.wait(forDuration: 1.5), .fadeAlpha(to: 0.45, duration: 0.6),
+                                .repeatForever(.sequence([.rotate(byAngle: 0.3, duration: 3)]))]))
+        }
+
+        // 4. The act's numbers count up one by one, each landing harder than the last.
+        let s = run.stats
+        let rows: [(String, Int)] = [
+            (Loc.t("end.kills"), s.kills),
+            (Loc.t("end.biggest"), s.biggestHit),
+            (Loc.t("end.combos"), s.combos),
+            (Loc.t("end.gold"), s.goldEarned),
+        ]
+        let colX = area.midX + 20 * u
+        var y = titleY - 70 * u
+        let rowStart = 2.0
+        for (i, (k, v)) in rows.enumerated() {
+            let a = Theme.label(k, size: 16 * u, font: Theme.title, color: Theme.cream, stroke: 3)
+            a.horizontalAlignmentMode = .right; a.position = CGPoint(x: colX - 10 * u, y: y)
+            Theme.fit(a, width: area.width * 0.28)
+            let b = Theme.label("0", size: 22 * u, color: Theme.gold, stroke: 4)
+            b.horizontalAlignmentMode = .left; b.position = CGPoint(x: colX + 10 * u, y: y)
+            let at = rowStart + 0.45 * Double(i)
+            for n in [a, b] { n.alpha = 0; n.zPosition = 12; n.run(.sequence([.wait(forDuration: at), .fadeIn(withDuration: 0.12)])); stage.addChild(n) }
+            let dur = 0.35
+            b.run(.sequence([.wait(forDuration: at),
+                             .customAction(withDuration: dur) { [weak self] node, e in
+                                 guard let self, let l = node as? SKLabelNode else { return }
+                                 let f = min(1, e / CGFloat(dur))
+                                 Theme.set(l, "\(Int((Double(v) * Double(f * f)).rounded()))", size: 22 * self.u, color: Theme.gold)
+                             },
+                             .run { [weak self] in
+                                 guard let self else { return }
+                                 Sound.shared.play(i == 1 ? .boom : .tick, volume: i == 1 ? 0.8 : 0.7, pitch: Sound.step(i))
+                                 Haptics.hit(0.4 + 0.15 * CGFloat(i))
+                                 if i == 1 { FX.burst(in: self.stage, at: b.position + CGPoint(x: 30 * self.u, y: 0), count: 10, radius: 50 * self.u, size: 12 * self.u, z: 13, color: Theme.gold) }
+                             },
+                             .scale(to: 1.3, duration: 0.06), .scale(to: 1, duration: 0.1)]))
+            y -= 30 * u
+        }
+
+        // 5. Gold rain over everything, and the Weaver's warning for the next act.
+        let rainAt = rowStart + 0.45 * Double(rows.count) + 0.2
+        run(.wait(forDuration: rainAt)) { [weak self] in
+            guard let self else { return }
+            Sound.shared.play(.coinRain); Sound.shared.play(.fanfare, volume: 0.7)
+            if !quiet { self.coinRain() }
+        }
+        let line = Theme.label(Loc.t("finale.line\(min(cleared, 2))"), size: 15 * u, font: Theme.title, color: Theme.fate, stroke: 3)
+        line.position = CGPoint(x: colX, y: y - 12 * u); line.zPosition = 12; line.alpha = 0
+        Theme.fit(line, width: area.width * 0.5)
+        stage.addChild(line)
+        line.run(.sequence([.wait(forDuration: rainAt + 0.5), .fadeIn(withDuration: 0.6)]))
+
+        let b = ButtonNode(art: "btn_primary", size: CGSize(width: 200 * u, height: 44 * u))
+        b.setCaption(Loc.t("btn.continue"), size: 17 * u)
+        b.position = CGPoint(x: area.maxX - 110 * u, y: area.minY + 26 * u)
+        b.zPosition = 30; b.alpha = 0
+        b.action = { [weak self] in self?.leave() }
+        stage.addChild(b); buttons.append(b)
+        b.run(.sequence([.wait(forDuration: rainAt + 0.8), .fadeIn(withDuration: 0.25),
+                         .run { [weak self] in self?.canLeave = true },
+                         .repeatForever(.sequence([.scale(to: 1.05, duration: 0.6), .scale(to: 1, duration: 0.6)]))]))
+    }
+
+    /// Thirty painted coins fall from the top with a spin, landing behind the hero.
+    private func coinRain() {
+        let art = Art.has("particle_coin") ? "particle_coin" : "vfx_coin"
+        guard Art.has(art) else { return }
+        for i in 0..<30 {
+            let c = Art.sprite(art, side: CGFloat.random(in: 16...28) * u)
+            c.position = CGPoint(x: CGFloat.random(in: area.minX...area.maxX), y: size.height + 20 * u)
+            c.zPosition = 8
+            stage.addChild(c)
+            let fall = SKAction.moveTo(y: area.minY - 30 * u, duration: Double.random(in: 1.1...1.8))
+            fall.timingMode = .easeIn
+            c.run(.repeatForever(.sequence([.scaleX(to: 0.2, duration: 0.12), .scaleX(to: 1, duration: 0.12)])))
+            c.run(.sequence([.wait(forDuration: Double(i) * 0.04), .group([fall, .rotate(byAngle: .pi, duration: 1.4)]), .removeFromParent()]))
+        }
+    }
+
+    private func leave() {
+        guard canLeave, !locked else { return }
+        locked = true
+        UserDefaults.standard.set(true, forKey: Self.key(seed: run.seed, act: cleared))
+        done()
+    }
+}

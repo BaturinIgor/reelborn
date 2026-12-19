@@ -42,6 +42,9 @@ final class Director {
         case "stars": Store.profile.stardust = 120; present(ConstellationScene(hero: .knight)); return
         case "codex": present(CodexScene()); return
         case "paywall": present(UnlockScene { [weak self] in self?.present(HomeScene()) }); return
+        case "finale":
+            run.stats.kills = 14; run.stats.biggestHit = 860; run.stats.combos = 9; run.stats.goldEarned = 212
+            present(ActFinaleScene(cleared: 1) { [weak self] in self?.present(HomeScene()) }); return
         case "promo":
             run.allies = [AllyInstance(id: .swordsman, level: 3), AllyInstance(id: .archer, level: 2)]
             run.promotion = 0
@@ -214,6 +217,12 @@ final class Director {
         case .map:
             // Free trial = act 1. Acts 2–3 need the one-time unlock; the run waits, saved, on this screen.
             // The act-2 title card plays first: the new world is the hook, then the unlock.
+            // The act just cleared gets its finale once (kept per run, so it does not replay on relaunch).
+            if shot == nil && run.act >= 2 && run.act != actShown
+                && !UserDefaults.standard.bool(forKey: ActFinaleScene.key(seed: run.seed, act: run.act - 1)) {
+                present(ActFinaleScene(cleared: run.act - 1) { [weak self] in self?.route() })
+                return
+            }
             if shot == nil && run.act != actShown {
                 actShown = run.act
                 present(StoryScene.actCard(act: run.act) { [weak self] in self?.route() })
