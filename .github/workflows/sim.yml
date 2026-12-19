@@ -1,5 +1,8 @@
 name: Mass bot sim
 on:
+  push:
+    branches-ignore: [ci-out, ci-ios]
+    paths: [tools/sim/run.txt]
   workflow_dispatch:
     inputs:
       runs: { description: "runs per config (50 configs)", default: "4000" }
@@ -15,7 +18,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - run: swift build -c release --product reelsim
-      - run: .build/release/reelsim ${{ github.event.inputs.runs }} mass ${{ matrix.shard }} 20 > shard_${{ matrix.shard }}.csv
+      - run: .build/release/reelsim ${{ github.event.inputs.runs || '4000' }} mass ${{ matrix.shard }} 20 > shard_${{ matrix.shard }}.csv
       - uses: actions/upload-artifact@v4
         with: { name: "shard-${{ matrix.shard }}", path: "shard_${{ matrix.shard }}.csv" }
   report:
