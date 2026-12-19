@@ -748,7 +748,7 @@ def cmd_iap_shots():
     rows, subs = _iap_rows()
     done = skipped = failed = 0
     for r in rows + subs:
-        if r["shot"] and _shot_state(r["shot"]) in ("COMPLETE", "UPLOAD_COMPLETE"):
+        if r["shot"] and _shot_state(r["shot"]) in ("COMPLETE", "UPLOAD_COMPLETE") and not os.environ.get("IAP_SHOTS_FORCE"):
             skipped += 1; continue
         fn = m.get(r["pid"]) or m.get("default")
         if not fn: say(f"- {r['pid']}: no file mapped"); failed += 1; continue
@@ -1060,6 +1060,7 @@ def cmd_app_avail(confirm=None):
 if __name__ == "__main__":
     argv = (" ".join(sys.argv[1:]) or "status").split()
     c, args = argv[0], argv[1:]
+    if c == "iap_shots" and "force" in args: os.environ["IAP_SHOTS_FORCE"] = "1"   # replace a finished review shot
     try:
         if c in ("meta_push", "shots_push"):
             {"meta_push": cmd_meta_push, "shots_push": cmd_shots_push}[c](set(",".join(args).split(",")) - {""} or None)
