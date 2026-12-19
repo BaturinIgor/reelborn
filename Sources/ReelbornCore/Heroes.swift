@@ -31,11 +31,11 @@ public enum Heroes {
                 startingGold: 60, ultimate: .oath, art: "knight"),
         HeroDef(id: .witch, maxHP: 64, startingBag: ["summon_battlemage", "summon_battlemage", "fireball", "fireball", "fireball", "fireball", "poison", "poison", "candle", "mushroom", "moon"],
                 startingGold: 60, ultimate: .coven, art: "witch"),
-        HeroDef(id: .rogue, maxHP: 78, startingBag: ["summon_archer", "summon_archer", "dagger", "dagger", "dagger", "dagger", "clover", "horseshoe", "gold_nugget", "gold_nugget", "shield"],
+        HeroDef(id: .rogue, maxHP: 84, startingBag: ["summon_archer", "summon_archer", "dagger", "dagger", "dagger", "dagger", "clover", "horseshoe", "gold_nugget", "gold_nugget", "shield"],
                 startingGold: 90, ultimate: .allIn, art: "rogue"),
         HeroDef(id: .necromancer, maxHP: 59, startingBag: ["summon_hound", "summon_hound", "bone", "bone", "bone", "bone", "skull", "skull", "spider_web", "mushroom", "tombstone"],
                 startingGold: 60, ultimate: .harvest, art: "necromancer"),
-        HeroDef(id: .alchemist, maxHP: 46, startingBag: ["summon_golem", "summon_golem", "potion", "potion", "potion", "potion", "bomb", "mortar", "ice_shard", "poison", "shield"],
+        HeroDef(id: .alchemist, maxHP: 51, startingBag: ["summon_golem", "summon_golem", "potion", "potion", "potion", "potion", "bomb", "mortar", "ice_shard", "poison", "shield"],
                 startingGold: 75, ultimate: .magnumOpus, art: "alchemist"),
     ]
     public static func hero(_ id: HeroID) -> HeroDef { all.first { $0.id == id } ?? all[0] }

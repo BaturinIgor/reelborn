@@ -25,13 +25,13 @@ public enum Constellation {
         }
         let sig: String = ["knight": "longsword", "witch": "candle", "rogue": "horseshoe", "necromancer": "skull", "alchemist": "emerald"][h]!
         let ally: AllyID = ["knight": .swordsman, "witch": .battlemage, "rogue": .archer, "necromancer": .hound, "alchemist": .golem][h]!
-        let hpK: Double = ["knight": 1.3, "witch": 0.9, "rogue": 1.0, "necromancer": 1.0, "alchemist": 0.9][h]!
+        let hpK: Double = ["knight": 1.3, "witch": 1.0, "rogue": 1.25, "necromancer": 1.0, "alchemist": 0.8][h]!
         let goldK: Double = ["knight": 1.0, "witch": 1.0, "rogue": 1.5, "necromancer": 1.0, "alchemist": 1.1][h]!
         let fateK: Double = ["knight": 1.0, "witch": 1.5, "rogue": 1.1, "necromancer": 1.2, "alchemist": 1.0][h]!
         func hp(_ v: Int) -> Int { Int((Double(v) * hpK).rounded()) }
         func gold(_ v: Int) -> Int { Int((Double(v) * goldK).rounded()) }
         func fate(_ v: Int) -> Int { Int((Double(v) * fateK).rounded()) }
-        let restK = hero == .alchemist ? 2 : 1
+        let restK = hero == .alchemist ? 1.4 : 1.0
         return [
             t(1) { $0.maxHP = hp(2) },
             t(2) { $0.gold = gold(15) },
@@ -40,12 +40,12 @@ public enum Constellation {
             t(5) { $0.maxHP = hp(3); $0.shopDiscount = 0.05 },
             t(6) { $0.removeStarting = 1; $0.fate = fate(20) },
             t(7) { $0.maxHP = hp(5); $0.gold = gold(15) },
-            t(8) { $0.extraSymbols = [sig]; $0.restHealBonus = 5 * restK; $0.gold = gold(15) },
+            t(8) { $0.extraSymbols = [sig]; $0.restHealBonus = Int(5 * restK); $0.gold = gold(15) },
             t(9) { $0.maxHP = hp(6); $0.fate = fate(20) },
             t(10) { $0.ally = ally; $0.gold = gold(5) },
             t(11) { $0.shopDiscount = 0.05; $0.maxHP = hp(6); $0.gold = gold(15) },
             t(12) { $0.removeStarting = 1; $0.extraSymbols = [sig]; $0.fate = fate(30) },
-            t(13) { $0.maxHP = hp(8); $0.restHealBonus = 5 * restK; $0.gold = gold(20) },
+            t(13) { $0.maxHP = hp(8); $0.restHealBonus = Int(5 * restK); $0.gold = gold(20) },
             t(14) { $0.allyLevel = 1; $0.maxHP = hp(5); $0.fate = fate(20) },
             t(15) { $0.arcana = [.fool]; $0.extraSymbols = [ally.summonSymbol]; $0.maxHP = hp(8) },
         ]
