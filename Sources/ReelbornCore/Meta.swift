@@ -25,13 +25,13 @@ public enum Constellation {
         }
         let sig: String = ["knight": "longsword", "witch": "candle", "rogue": "horseshoe", "necromancer": "skull", "alchemist": "emerald"][h]!
         let ally: AllyID = ["knight": .swordsman, "witch": .battlemage, "rogue": .archer, "necromancer": .hound, "alchemist": .golem][h]!
-        let hpK: Double = ["knight": 1.3, "witch": 1.0, "rogue": 1.25, "necromancer": 1.0, "alchemist": 0.8][h]!
+        let hpK: Double = ["knight": 1.3, "witch": 1.0, "rogue": 1.25, "necromancer": 1.0, "alchemist": 0.6][h]!
         let goldK: Double = ["knight": 1.0, "witch": 1.0, "rogue": 1.5, "necromancer": 1.0, "alchemist": 1.1][h]!
         let fateK: Double = ["knight": 1.0, "witch": 1.5, "rogue": 1.1, "necromancer": 1.2, "alchemist": 1.0][h]!
         func hp(_ v: Int) -> Int { Int((Double(v) * hpK).rounded()) }
         func gold(_ v: Int) -> Int { Int((Double(v) * goldK).rounded()) }
         func fate(_ v: Int) -> Int { Int((Double(v) * fateK).rounded()) }
-        let restK = hero == .alchemist ? 1.4 : 1.0
+        let restK = hero == .alchemist ? 1.2 : 1.0
         return [
             t(1) { $0.maxHP = hp(2) },
             t(2) { $0.gold = gold(15) },
