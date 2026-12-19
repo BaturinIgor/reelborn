@@ -68,8 +68,14 @@ jobs:
           echo "${GITHUB_SHA} $(date -u)" > commit.txt
           git init -q && git checkout -qb store-raw
           git config user.name ci && git config user.email ci@users.noreply.github.com
-          git add -A && git commit -qm "store raw ${GITHUB_SHA}"
-          git push -qf "https://x-access-token:${TOKEN}@github.com/${GITHUB_REPOSITORY}" store-raw
+          git config http.postBuffer 524288000
+          R="https://x-access-token:${TOKEN}@github.com/${GITHUB_REPOSITORY}"
+          # One big push of 260 full-size PNGs hit HTTP 500: push one language folder at a time.
+          git add commit.txt && git commit -qm "store raw ${GITHUB_SHA}" && git push -qf "$R" store-raw
+          for d in */*/; do
+            git add "$d" && git commit -qm "raw $d" || continue
+            for i in 1 2 3 4; do git push -q "$R" store-raw && break; sleep $((i*10)); done
+          done
   compose:
     needs: shots
     runs-on: ubuntu-latest
@@ -93,5 +99,10 @@ jobs:
           cd /tmp/shots
           git init -q && git checkout -qb store-shots
           git config user.name ci && git config user.email ci@users.noreply.github.com
-          git add -A && git commit -qm "store shots ${GITHUB_SHA}"
-          git push -qf "https://x-access-token:${TOKEN}@github.com/${GITHUB_REPOSITORY}" store-shots
+          git config http.postBuffer 524288000
+          R="https://x-access-token:${TOKEN}@github.com/${GITHUB_REPOSITORY}"
+          touch .keep && git add .keep && git commit -qm "store shots ${GITHUB_SHA}" && git push -qf "$R" store-shots
+          for d in */; do
+            git add "$d" && git commit -qm "shots $d" || continue
+            for i in 1 2 3 4; do git push -q "$R" store-shots && break; sleep $((i*10)); done
+          done
