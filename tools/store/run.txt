@@ -1,0 +1,3 @@
+LANGS=en
+JOBS=store_battle:3:24:0 store_boss:12:14:0 store_select:1:5:0 reward_elite:6:7:0 finale:1:8:0 map:1:5:0
+DEVICES=phone pad
