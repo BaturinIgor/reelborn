@@ -34,6 +34,37 @@ if CommandLine.arguments.count > 2, CommandLine.arguments[2] == "heroes" {
     exit(0)
 }
 
+// Mass mode: reelsim <runsPerConfig> mass <shard> <shards> → CSV lines for the 200k-run check.
+// Config = hero × omen {0,5,10,15,20} × meta {none, full constellation}. Each shard plays its slice of seeds.
+if CommandLine.arguments.count > 4, CommandLine.arguments[2] == "mass" {
+    let shard = Int(CommandLine.arguments[3]) ?? 0, shards = max(1, Int(CommandLine.arguments[4]) ?? 1)
+    var full = Profile(); full.stardust = 1_000_000
+    for h in HeroID.allCases { for t in Constellation.talents(for: h) { _ = full.buy(talent: t.id, hero: h) } }
+    for hero in HeroID.allCases { for omen in [0, 5, 10, 15, 20] { for meta in [0, 1] {
+        var wins = 0, d1 = 0, d2 = 0, d3 = 0, stuck = 0, turns = 0, gold = 0, maxHit = 0, dust = 0, n = 0
+        var battleTurnsMax = 0, curses = 0
+        var i = shard
+        while i < runs {
+            let bonus = meta == 1 ? full.runBonus(for: hero) : RunStartBonus()
+            var run = RunState(hero: hero, seed: UInt64(i) &* 2_654_435_761 &+ UInt64(omen * 7 + meta), omen: omen, bonus: bonus)
+            var rng = SeededRNG(seed: UInt64(i) &* 40_503 &+ 11)
+            Bot(skill: 0.8).playRun(&run, rng: &rng)
+            n += 1; turns += run.stats.turns; gold += run.stats.goldEarned; maxHit = max(maxHit, run.stats.biggestHit)
+            dust += RunSummary(run: run).stardust
+            battleTurnsMax = max(battleTurnsMax, run.stats.turns / max(1, run.stats.battlesWon + 1))
+            curses += run.bag.filter { Catalog.symbol($0.defID).isCurse }.count
+            switch run.screen {
+            case .victory: wins += 1
+            case .defeat: if run.act == 1 { d1 += 1 } else if run.act == 2 { d2 += 1 } else { d3 += 1 }
+            default: stuck += 1
+            }
+            i += shards
+        }
+        print("\(hero.rawValue),\(omen),\(meta),\(n),\(wins),\(d1),\(d2),\(d3),\(stuck),\(turns),\(gold),\(maxHit),\(dust),\(battleTurnsMax),\(curses)")
+    } } }
+    exit(0)
+}
+
 // Tune mode: reelsim 120 tune → win% per hero at omen 0 / 10 for several enemy HP multipliers.
 if CommandLine.arguments.count > 2, CommandLine.arguments[2] == "tune" {
     let base = Balance.enemyHP

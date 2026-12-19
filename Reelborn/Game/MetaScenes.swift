@@ -19,34 +19,52 @@ final class ConstellationScene: MenuScene {
         let n = 15
         switch hero {
         case .knight:
-            return (0..<n).map { i in
-                let t = CGFloat(i) / CGFloat(n - 1)
-                let guardBump: CGFloat = i == 3 ? 0.16 : (i == 4 ? -0.16 : 0)
-                return CGPoint(x: 0.06 + 0.88 * t, y: 0.18 + 0.62 * t + guardBump)
+            var pts: [CGPoint] = []
+            for i in 0..<n {
+                let t: CGFloat = CGFloat(i) / CGFloat(n - 1)
+                let bump: CGFloat = i == 3 ? 0.16 : (i == 4 ? -0.16 : 0)
+                pts.append(CGPoint(x: 0.06 + 0.88 * t, y: 0.18 + 0.62 * t + bump))
             }
+            return pts
         case .witch:
-            return (0..<n).map { i in
-                let a = (200 - 220 * Double(i) / Double(n - 1)) * .pi / 180
-                let r = 0.42 - 0.08 * abs(Double(i) / Double(n - 1) - 0.5)
-                return CGPoint(x: 0.5 + CGFloat(cos(a) * r * 1.05), y: 0.42 + CGFloat(sin(a) * r * 1.2))
+            var pts: [CGPoint] = []
+            for i in 0..<n {
+                let t: Double = Double(i) / Double(n - 1)
+                let deg: Double = 200.0 - 220.0 * t
+                let a: Double = deg * Double.pi / 180.0
+                let r: Double = 0.42 - 0.08 * abs(t - 0.5)
+                let x: Double = 0.5 + cos(a) * r * 1.05
+                let y: Double = 0.42 + sin(a) * r * 1.2
+                pts.append(CGPoint(x: x, y: y))
             }
+            return pts
         case .rogue:
-            return (0..<n).map { i in
-                let t = CGFloat(i) / CGFloat(n - 1)
-                return CGPoint(x: 0.05 + 0.9 * t, y: (i % 2 == 0 ? 0.28 : 0.72) + (t - 0.5) * 0.2)
+            var pts: [CGPoint] = []
+            for i in 0..<n {
+                let t: CGFloat = CGFloat(i) / CGFloat(n - 1)
+                let base: CGFloat = i % 2 == 0 ? 0.28 : 0.72
+                pts.append(CGPoint(x: 0.05 + 0.9 * t, y: base + (t - 0.5) * 0.2))
             }
+            return pts
         case .necromancer:
-            return (0..<n).map { i in
-                let t = Double(i) / Double(n - 1)
-                let a = 3.2 * .pi * t + .pi / 2
-                let r = 0.06 + 0.4 * t
-                return CGPoint(x: 0.5 + CGFloat(cos(a) * r * 1.1), y: 0.5 + CGFloat(sin(a) * r * 1.05))
+            var pts: [CGPoint] = []
+            for i in 0..<n {
+                let t: Double = Double(i) / Double(n - 1)
+                let a: Double = 3.2 * Double.pi * t + Double.pi / 2
+                let r: Double = 0.06 + 0.4 * t
+                let x: Double = 0.5 + cos(a) * r * 1.1
+                let y: Double = 0.5 + sin(a) * r * 1.05
+                pts.append(CGPoint(x: x, y: y))
             }
+            return pts
         case .alchemist:
             var p = [CGPoint(x: 0.5, y: 0.97), CGPoint(x: 0.5, y: 0.78)]
             for i in 0..<13 {
-                let a = (110 + 320 * Double(i) / 12) * .pi / 180
-                p.append(CGPoint(x: 0.5 + CGFloat(cos(a) * 0.36), y: 0.38 + CGFloat(sin(a) * 0.38)))
+                let deg: Double = 110.0 + 320.0 * Double(i) / 12.0
+                let a: Double = deg * Double.pi / 180.0
+                let x: Double = 0.5 + cos(a) * 0.36
+                let y: Double = 0.38 + sin(a) * 0.38
+                p.append(CGPoint(x: x, y: y))
             }
             return p
         }
