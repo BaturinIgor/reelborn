@@ -142,7 +142,7 @@ public enum Catalog {
         add(.init("aegis", family: "shield", tags: [.shield, .holy], rarity: .rare,
                   base: Effect(block: 9, heal: 1), evolvedOnly: true))
         add(.init("elixir", family: "potion", tags: [.potion, .gem, .holy], rarity: .rare,
-                  base: Effect(heal: 7, gold: 3), evolvedOnly: true))
+                  base: Effect(heal: 6, gold: 1), evolvedOnly: true))   // gold 3 gave the alchemist ~5× the gold of other heroes
         // Evolutions for witch, rogue and necromancer. Art "sym_<id>" is owed (prompts 311–313);
         // until it arrives the base symbol's art stands in (drop the art: argument then).
         add(.init("hellfire", family: "fireball", tags: [.fire], rarity: .rare,
