@@ -1,5 +1,6 @@
 import Foundation
 import StoreKit
+import ReelbornCore
 
 /// Free download: act 1 is the trial; one non-consumable unlocks acts 2–3 for good.
 /// StoreKit 2; the entitlement is cached so the game opens offline.
