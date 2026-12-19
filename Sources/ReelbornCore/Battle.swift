@@ -356,6 +356,7 @@ public struct Battle: Codable, Equatable {
                 applyStatus(poison: e.poison, burn: e.burn, weaken: e.weaken)
                 if e.fate > 0 { fate = min(Self.fateMax, fate + e.fate) }
                 goldGained += e.gold
+                if e.selfDamage > 0 { hp = max(1, hp - e.selfDamage) }   // Berserker's price never kills you on its own
             }
         }
         if ultArmed == .harvest { let h = min(maxHP - hp, (damageDealt - before) / 2 / numberScale, maxHP * 3 / 10); hp += max(0, h) }
