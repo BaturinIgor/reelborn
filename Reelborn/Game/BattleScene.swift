@@ -528,8 +528,8 @@ final class BattleScene: SKScene {
             Theme.set(nudgeCount, b.nudgesLeft > 0 ? "\(Loc.t("nudge")) ×\(b.nudgesLeft)" : "", size: 13 * u, font: Theme.title, color: Theme.cream, stroke: 3)
         }
         // Guided first run: lessons come when they matter and carry over to the next fights until learnt.
-        if canAct { lesson = pickLesson() }
-        showLesson(canAct ? lesson : nil)
+        if canAct && !entrance { lesson = pickLesson() }
+        showLesson(canAct && !entrance ? lesson : nil)   // never over the reel while the boss makes its entrance
         strikeButton.removeAction(forKey: "ready")
         strikeButton.setScale(1)
         if canAct {
@@ -985,7 +985,7 @@ final class BattleScene: SKScene {
         // Three heavy beats.
         Haptics.hit(1)
         run(.sequence([.wait(forDuration: 0.14), .run { Haptics.hit(0.85); Sound.shared.play(.hitHeavy2, volume: 0.9, pitch: 0.7) },
-                       .wait(forDuration: 0.2), .run { Haptics.hit(0.7); Sound.shared.play(.mega, volume: 0.8); Sound.shared.play(.ult, volume: 0.6, pitch: 0.8) }]))
+                       .wait(forDuration: 0.2), .run { Haptics.hit(0.7); Sound.shared.play(.mega, volume: 0.8); Sound.shared.play(.evolve, volume: 0.5, pitch: 0.7) }]))
         let hold: TimeInterval = 1.45
         dim.run(.sequence([.wait(forDuration: hold - 0.25), .fadeOut(withDuration: 0.25)]))
         layer.run(.sequence([.wait(forDuration: hold + 0.1), .removeFromParent()]))
@@ -1142,7 +1142,7 @@ final class BattleScene: SKScene {
         // Balatro beat: base damage counts up, the multiplier slams in beside it, then both burn into the total.
         let chipsShown = min(total, chips * max(1, battle.numberScale))
         let mult = chipsShown > 0 ? Double(total) / Double(chipsShown) : 1
-        let showMult = mult >= 1.45 && chipsShown > 0
+        let showMult = mult >= 1.1 && chipsShown > 0
         var acts: [SKAction] = []
         if showMult {
             let s1 = max(4, min(10, Int(d * 0.4 / 0.045)))
@@ -1342,9 +1342,10 @@ final class BattleScene: SKScene {
         // 2b. The big number of the turn counts up over the machine (the Balatro moment), then the hero delivers it.
         let turnDamage = after.events.reduce(0) { acc, e in if case .hit(_, let a, _, _) = e { return acc + a }; return acc }
         if turnDamage > 0 {
-            let d = min(1.1, max(0.35, 0.3 + 0.3 * log10(Double(turnDamage))))
+            let rel = turnDamage / max(1, after.numberScale)
+            let d = min(1.1, max(0.35, 0.3 + 0.3 * log10(Double(max(1, rel)))))
             let chips = result.baseDamage
-            let multBeat = chips > 0 && Double(turnDamage) / Double(chips * max(1, after.numberScale)) >= 1.45
+            let multBeat = chips > 0 && Double(turnDamage) / Double(chips * max(1, after.numberScale)) >= 1.1
             steps.append(.run { [weak self] in self?.tally(turnDamage, chips: chips, duration: d) })
             steps.append(.wait(forDuration: d + 0.25 + (multBeat ? d * 0.4 + 0.46 : 0)))
         }
@@ -1420,13 +1421,13 @@ final class BattleScene: SKScene {
                         let numAt = CGPoint(x: p.x - v.height * 0.42, y: p.y)
                         FX.number("\(amount)", in: self.stage, at: numAt, size: size, color: Self.tierColor(tier), z: 85, rise: 34)
                         if blocked > 0 { FX.number(Loc.t("blocked", blocked), in: self.stage, at: numAt + CGPoint(x: 0, y: -size * 0.9), size: 14 * self.u, color: Theme.block, z: 85, delay: 0.1) }
-                        FX.burst(in: self.stage, at: p, count: min(14, 4 + amount / 3), radius: v.height * 0.5, size: 22 * self.u, z: 62)
+                        FX.burst(in: self.stage, at: p, count: min(14, 4 + rel / 3), radius: v.height * 0.5, size: 22 * self.u, z: 62)
                         let shakes: [CGFloat] = [3, 5, 8, 12, 18], times = [0.2, 0.25, 0.3, 0.4, 0.55]
                         FX.shake(self.stage, strength: shakes[tier] * self.u, duration: times[tier])
                         Haptics.hit([0.4, 0.6, 0.8, 1, 1][tier]); Sound.shared.play(Sfx.hit(heavy: tier >= 1), pitch: tier >= 2 ? 0.85 : (tier == 1 ? 0.95 : 1.05))
                         if tier >= 3 { Sound.shared.play(.hitHeavy2, volume: 0.9, pitch: 0.7) }   // a low second layer: the boom
-                        if first && tier >= 1 {
-                            self.hitStop([0, 0.04, 0.06, 0.08, 0.09][tier])
+                        if tier >= 1 && (first || tier >= 3) {
+                            self.hitStop(first ? [0, 0.04, 0.06, 0.08, 0.09][tier] : 0.05)
                             if tier >= 2 { FX.bloom("vfx_rays", in: self.stage, at: p, side: v.height * (2.2 + 0.4 * CGFloat(tier)), z: 58, duration: 0.6, spin: 0.6) }
                         }
                         if first && tier >= 4 && !UIAccessibility.isReduceMotionEnabled {
@@ -1501,7 +1502,7 @@ final class BattleScene: SKScene {
                                      size: (star ? 40 : 32) * self.u, color: star ? UIColor(red: 0.75, green: 0.9, blue: 1, alpha: 1) : Theme.gold, z: 121, hold: star ? 1.1 : 0.7,
                                      maxWidth: self.area.width * 0.7, banner: "combo_banner")
                             FX.burst(in: self.hud, at: CGPoint(x: self.area.midX, y: self.area.midY + 40 * self.u), count: star ? 50 : 26, radius: self.area.width * 0.35, size: 26 * self.u, z: 111, color: Theme.gold)
-                            if star { Sound.shared.duck(for: 1.8); Sound.shared.play(.fateFull); Sound.shared.play(.victory, volume: 1) } else { Sound.shared.duck(for: 1.0); Sound.shared.play(.win, volume: 0.9) }
+                            if star { Sound.shared.duck(for: 1.8); Sound.shared.play(.fateFull); Sound.shared.play(.victory, volume: 1) } else { Sound.shared.duck(for: 1.0); Sound.shared.play(.coins, volume: 0.9, pitch: 1.1); Sound.shared.play(.chime, volume: 0.8, pitch: 1.25) }
                             Haptics.hit(1)
                         }
                     }
@@ -1671,13 +1672,14 @@ final class BattleScene: SKScene {
     private var squadActIndex: [AllyID: Int] = [:]
 
     private func squadSlot(_ i: Int) -> (CGPoint, CGFloat) {
+        // Two loose ranks behind the hero, each fighter on its own spot so the squad reads at a glance (R8: «a clump»).
         let h = hero.height * 0.55
-        let room = max(hero.position.x - area.minX - hero.height * 0.2, h * 0.9)
-        let step = min(hero.height * 0.24, room / 3)
+        let room = max(hero.position.x - area.minX - hero.height * 0.25, h * 1.6)
+        let step = min(h * 0.78, room / 3.1)
         let col = i % 3, row = i / 3
-        let x = hero.position.x - hero.height * 0.3 - CGFloat(col) * step - CGFloat(row) * step * 0.5
-        let y = hero.position.y + CGFloat(row) * hero.height * 0.1
-        return (CGPoint(x: x, y: y), row == 0 ? h : h * 0.88)
+        let x = hero.position.x - hero.height * 0.36 - CGFloat(col) * step - CGFloat(row) * step * 0.5
+        let y = hero.position.y + CGFloat(row) * hero.height * 0.17
+        return (CGPoint(x: x, y: y), row == 0 ? h : h * 0.84)
     }
 
     /// Draws the squad from the battle state. `fresh` = index of the member that just joined / merged.
@@ -1715,6 +1717,12 @@ final class BattleScene: SKScene {
                                     color: r == 2 ? UIColor(red: 0.75, green: 0.9, blue: 1, alpha: 1) : Theme.gold, stroke: 3)
             stars.position = CGPoint(x: 0, y: h + 8 * u)
             stars.zPosition = 2
+            if Art.has("chip_preview") {
+                // A small carved plaque behind the stars, so the level reads over any background.
+                let pl = Art.sprite("chip_preview", width: max(stars.frame.width * 1.5, 34 * u))
+                pl.position = CGPoint(x: 0, y: h + 8 * u + 1 * u); pl.zPosition = 1.5
+                s.addChild(pl)
+            }
             s.addChild(stars)
             if !UIAccessibility.isReduceMotionEnabled { FX.warpIdle(s, amount: 0.016, period: 2 + Double(i) * 0.17, phase: Float(i)) }
             stage.addChild(s)
@@ -1774,7 +1782,7 @@ final class BattleScene: SKScene {
         let bossLeft = v.position.x - v.height * 0.4
         let cx = min(max((heroRight + bossLeft) / 2, area.minX + 150 * u), area.maxX - 150 * u)
         box.position = CGPoint(x: cx, y: min(v.position.y + v.height * 0.25, area.maxY - 80 * u - bg.size.height / 2))
-        box.zPosition = 96
+        box.zPosition = 150   // above HP bars and their numbers (R8: the HP label covered the line)
         box.alpha = 0; box.setScale(0.9)
         stage.addChild(box)
         box.run(.sequence([.group([.fadeIn(withDuration: 0.2), .scale(to: 1, duration: 0.2)]), .wait(forDuration: 2.8), .fadeOut(withDuration: 0.4), .removeFromParent()]))

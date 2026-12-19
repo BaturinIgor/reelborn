@@ -276,7 +276,12 @@ final class PromotionScene: MenuScene {
     override var backgroundArt: [String] { ["bg_act\(run.act)_battle"] }
 
     override func build() {
-        guard let k = run.promotion, run.allies.indices.contains(k) else { Director.shared.run.promotion = nil; Director.shared.route(); return }
+        guard let k = run.promotion, run.allies.indices.contains(k) else {
+            // Never present a scene from inside build(): route on the next run-loop turn.
+            Director.shared.run.promotion = nil
+            DispatchQueue.main.async { Director.shared.route() }
+            return
+        }
         let al = run.allies[k]
         let name = Loc.t("ally.\(al.id.rawValue)")
         let title = Theme.label(Loc.t("promo.title", name), size: 24 * u, font: Theme.title, color: Theme.gold, stroke: 3)

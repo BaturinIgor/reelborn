@@ -202,13 +202,15 @@ extension SymbolInstance {
 
 /// Keys match the property names, so they read what the synthesized `encode(to:)` writes.
 private enum AllyInstanceKey: String, CodingKey {
-    case id, level
+    case id, level, cls, rarity
 }
 
 extension AllyInstance {
     public init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: AllyInstanceKey.self)
-        self.init(id: try c.decode(AllyID.self, forKey: .id), level: c.value(.level, or: 1))
+        // Class and rarity must survive a relaunch (R8 QA: they were dropped, so ★★★ was offered again and golden was lost).
+        self.init(id: try c.decode(AllyID.self, forKey: .id), level: c.value(.level, or: 1),
+                  cls: try? c.decodeIfPresent(AllyClass.self, forKey: .cls), rarity: try? c.decodeIfPresent(Int.self, forKey: .rarity))
     }
 }
 

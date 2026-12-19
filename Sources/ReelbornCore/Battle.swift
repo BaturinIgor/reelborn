@@ -61,7 +61,8 @@ public enum Balance {
     /// Big numbers that mean something: from act 2 the enemies' HP and everything the hero deals to them are
     /// multiplied together (×10 in act 2, ×100 in act 3), so a late hit reads in the thousands and tens of
     /// thousands without changing the balance. Damage taken by the hero, gold and prices are not scaled.
-    public static var numberScale = [1, 10, 100]
+    /// Owner's rule: act 1 hundreds, act 2 thousands, act 3 tens of thousands (R8: the free act must show big numbers too).
+    public static var numberScale = [10, 100, 1000]
     public static func scale(_ act: Int) -> Int { numberScale[max(0, min(2, act - 1))] }
     public static func block(_ act: Int) -> Double { hp(act) * 0.8 }
     public static func heal(_ act: Int) -> Double { hp(act) }

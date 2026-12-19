@@ -22,15 +22,23 @@ final class Purchase {
     func start() {
         updates = Task { [weak self] in
             for await r in Transaction.updates {
-                if case .verified(let t) = r { self?.apply(t); await t.finish() }
+                switch r {
+                case .verified(let t): self?.apply(t); await t.finish()
+                case .unverified(let t, _): await t.finish()   // never grant it, but don't leave it pending forever
+                }
             }
         }
         Task { await refresh() }
     }
 
     func refresh() async {
+        // A refund made while the app was closed drops the item from current entitlements: clear the cache then.
+        var entitled = false
         for await r in Transaction.currentEntitlements {
-            if case .verified(let t) = r, t.productID == Self.productID { apply(t) }
+            if case .verified(let t) = r, t.productID == Self.productID { apply(t); entitled = entitled || t.revocationDate == nil }
+        }
+        if !entitled, let latest = await Transaction.latest(for: Self.productID), case .verified(let t) = latest, t.revocationDate != nil {
+            UserDefaults.standard.set(false, forKey: key)
         }
         if product == nil, let p = try? await Product.products(for: [Self.productID]).first {
             await MainActor.run { self.product = p }   // read from scenes on the main thread

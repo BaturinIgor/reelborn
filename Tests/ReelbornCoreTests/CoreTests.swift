@@ -279,6 +279,25 @@ final class CoreTests: XCTestCase {
         XCTAssertEqual(try JSONDecoder().decode(RunState.self, from: data), run)
     }
 
+    func testEveryStarIsWorthMoreThanTheLast() {
+        for hero in HeroID.allCases {
+            let v = Constellation.talents(for: hero).map { Constellation.value($0.bonus, hero: hero) }
+            for i in 1..<v.count {
+                XCTAssertGreaterThan(v[i], v[i - 1], "\(hero) star \(i + 1) must beat star \(i)")
+            }
+            let costs = Constellation.talents(for: hero).map(\.cost)
+            XCTAssertEqual(costs, costs.sorted(), "costs rise")
+        }
+    }
+
+    func testSquadClassAndRaritySurviveLoad() throws {
+        var run = RunState(hero: .knight, seed: 31)
+        run.allies = [AllyInstance(id: .swordsman, level: 3, cls: AllyClass.allCases.first, rarity: 2),
+                      AllyInstance(id: .archer, level: 1)]
+        let back = try JSONDecoder().decode(RunState.self, from: JSONEncoder().encode(run))
+        XCTAssertEqual(back.allies, run.allies, "class and golden/starborn rarity must survive a save")
+    }
+
     func testLuckyCellAndHeldSurviveLoad() throws {
         var run = RunState(hero: .rogue, seed: 21)
         run.enter(run.availableNodes[0].id)
@@ -380,7 +399,7 @@ final class CoreTests: XCTestCase {
         p.stardust = 1000
         XCTAssertFalse(p.buy(talent: "knight_2", hero: .knight), "needs the first star")
         XCTAssertTrue(p.buy(talent: "knight_1", hero: .knight))
-        XCTAssertEqual(p.runBonus(for: .knight).maxHP, 3)
+        XCTAssertEqual(p.runBonus(for: .knight).maxHP, 4)
     }
 
     func testDailyIsStable() {

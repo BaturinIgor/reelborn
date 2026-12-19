@@ -202,10 +202,17 @@ enum Theme {
         let floorK = min(1, minText / max(1, l.fontSize))
         let k = width / w
         if k >= floorK { l.setScale(k); return }
-        l.setScale(floorK)
+        // Never break inside a word ("HIEROPHA / NT", "Verkauf / t"): a word that cannot fit on its own line
+        // shrinks below the usual floor instead, and a single word is never wrapped at all.
+        let text = l.text ?? ""
+        let words = text.split(whereSeparator: { $0 == " " || $0 == "\n" })
+        if words.count <= 1 && text.count <= 18 { l.setScale(k); return }   // one word; CJK/Thai sentences still wrap
+        let longest = words.count <= 1 ? 0 : CGFloat(words.map(\.count).max() ?? 1) / CGFloat(max(1, text.count)) * w * 1.08
+        let scale = min(floorK, width / max(1, longest))
+        l.setScale(scale)
         l.lineBreakMode = .byWordWrapping
         l.numberOfLines = 0
-        l.preferredMaxLayoutWidth = width / floorK
+        l.preferredMaxLayoutWidth = width / scale
         if l.userData == nil { l.userData = [:] }
         l.userData?["fitWrapped"] = true
     }
@@ -313,12 +320,13 @@ final class OutlinedLabel: SKLabelNode {
         let fill = UIGraphicsImageRenderer(size: size, format: fmt).image { _ in ns.draw(with: textRect, options: [.usesLineFragmentOrigin, .usesFontLeading], attributes: attrs, context: nil) }
         var stroke: SKTexture? = nil
         if ow > 0 {
-            var sa = attrs; sa[.foregroundColor] = oc
-            let img = UIGraphicsImageRenderer(size: size, format: fmt).image { _ in
-                for i in 0..<12 {
-                    let a = CGFloat(i) * .pi / 6
-                    ns.draw(with: textRect.offsetBy(dx: cos(a) * ow, dy: sin(a) * ow), options: [.usesLineFragmentOrigin, .usesFontLeading], attributes: sa, context: nil)
-                }
+            // One stroked pass instead of 12 offset copies (R8 perf: every new number cost 13 text layouts).
+            // strokeWidth is a percentage of the font size and straddles the glyph edge, so 2×ow shows ow outside.
+            var sa = attrs; sa[.foregroundColor] = oc; sa[.strokeColor] = oc
+            sa[.strokeWidth] = 200 * ow / max(1, font.pointSize)
+            let img = UIGraphicsImageRenderer(size: size, format: fmt).image { ctx in
+                ctx.cgContext.setLineJoin(.round); ctx.cgContext.setLineCap(.round)
+                ns.draw(with: textRect, options: [.usesLineFragmentOrigin, .usesFontLeading], attributes: sa, context: nil)
             }
             stroke = SKTexture(image: img)
         }

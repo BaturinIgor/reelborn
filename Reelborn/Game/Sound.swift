@@ -118,6 +118,19 @@ final class Sound {
         v.node.volume = volume
         v.node.scheduleBuffer(b, at: nil, options: .interrupts, completionHandler: nil)
         v.node.play()
+        scheduleSleep()
+    }
+
+    /// The effects engine pauses after a few silent seconds (R8 perf/heat: it rendered silence at 48 kHz all session).
+    /// The longest effect (fanfare) is under 5 s; play() restarts the engine.
+    private var sleepToken = 0
+    private func scheduleSleep() {
+        sleepToken += 1
+        let token = sleepToken
+        DispatchQueue.main.asyncAfter(deadline: .now() + 6) { [weak self] in
+            guard let self, self.sleepToken == token, self.engine.isRunning else { return }
+            self.engine.pause()
+        }
     }
 
     /// A looping ratchet under the spinning reels (RPG pack, not the casino pack), stopped when the last reel lands.

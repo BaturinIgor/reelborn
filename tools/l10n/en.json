@@ -673,6 +673,7 @@
  "unlock.buy": "Unlock for %@",
  "unlock.buy0": "Unlock",
  "unlock.fail": "Purchase failed. Try again",
+ "unlock.keep": "Your run continues right here, with this bag and squad.",
  "unlock.later": "Later",
  "unlock.none": "No purchase found",
  "unlock.pending": "Waiting for approval",

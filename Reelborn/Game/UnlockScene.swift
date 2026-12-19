@@ -5,7 +5,7 @@ import ReelbornCore
 /// The run stays saved, so buying later continues exactly here.
 final class UnlockScene: MenuScene {
     override var showsRunBar: Bool { false }
-    override var backgroundArt: [String] { ["story_08_dawn", "bg_menu"] }
+    override var backgroundArt: [String] { ["bg_act2_battle", "bg_menu"] }
     override var titleKey: String { "unlock.title" }
     private let done: () -> Void
     private var status: OutlinedLabel?
@@ -37,9 +37,9 @@ final class UnlockScene: MenuScene {
         if Art.has("enemy_boss_tide_bishop") {
             let boss = Art.sprite("enemy_boss_tide_bishop", height: area.height * 0.72)
             boss.position = CGPoint(x: area.maxX - boss.size.width * 0.32, y: area.midY - 6 * u)
-            boss.color = UIColor(red: 0.05, green: 0.08, blue: 0.16, alpha: 1); boss.colorBlendFactor = 0.78
+            boss.color = UIColor(red: 0.05, green: 0.08, blue: 0.16, alpha: 1); boss.colorBlendFactor = 0.93
             boss.alpha = 0; boss.zPosition = 1
-            boss.run(.sequence([.wait(forDuration: 0.3), .fadeAlpha(to: 0.92, duration: 1.2),
+            boss.run(.sequence([.wait(forDuration: 0.3), .fadeAlpha(to: 0.85, duration: 1.2),
                                 .repeatForever(.sequence([.scaleY(to: 1.02, duration: 1.6), .scaleY(to: 1, duration: 1.6)]))]))
             stage.addChild(boss)
         }
@@ -70,8 +70,13 @@ final class UnlockScene: MenuScene {
         buy.action = { [weak self] in self?.purchase() }
         stage.addChild(buy); buttons.append(buy)
 
+        let keep = Theme.label(Loc.t("unlock.keep"), size: max(Theme.minText, 13 * u), font: Theme.number, color: Theme.cream, stroke: 3)
+        keep.position = CGPoint(x: area.midX, y: buy.position.y - 40 * u)
+        Theme.fit(keep, width: min(area.width * 0.6, 520 * u))
+        stage.addChild(keep)
+
         let st = Theme.label("", size: max(Theme.minText, 13 * u), font: Theme.number, color: Theme.gold, stroke: 3)
-        st.position = CGPoint(x: area.midX, y: buy.position.y - 38 * u)
+        st.position = CGPoint(x: area.midX, y: buy.position.y - 62 * u)
         stage.addChild(st); status = st
 
         let restore = ButtonNode(art: "btn_secondary", size: CGSize(width: 190 * u, height: 40 * u))
@@ -129,6 +134,7 @@ final class UnlockScene: MenuScene {
     }
 
     private func celebrate() {
+        guard !locked else { return }
         locked = true
         say("unlock.thanks")
         Haptics.hit(1); Sound.shared.play(.fanfare)

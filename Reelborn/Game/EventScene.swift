@@ -215,11 +215,13 @@ final class EventScene: SKScene {
         let x = first.position.x
         let res = SKNode()
         let rs = 17 * u, lineH = rs * 1.3
+        // Lines are centred on x: never wider than twice the room to the nearer screen edge (R8: cut in DE/FI/SE).
+        let room = max(120 * u, 2 * (min(area.maxX - x, x - area.minX) - 16 * u))
         var lineCount = 0
         var flavourH: CGFloat = 0
         if let flavour {
             let fs = 14 * u
-            let fw = first.size.width * 1.15
+            let fw = min(first.size.width * 1.15, room)
             let lines = Theme.wrap(flavour, font: Theme.number, size: fs, width: fw)
             let blk = Theme.block(lines, size: fs, font: Theme.number, color: Theme.cream, stroke: 3, width: fw)
             flavourH = CGFloat(lines.count) * fs * 1.3 + 10 * u
@@ -229,8 +231,9 @@ final class EventScene: SKScene {
             res.addChild(blk)
         }
         for (text, loss) in parts {
-            let lines = Theme.wrap(text, font: Theme.title, size: rs, width: first.size.width)
-            let blk = Theme.block(lines, size: rs, font: Theme.title, color: loss ? Theme.damage : Theme.gold, stroke: 4, width: first.size.width)
+            let pw = min(first.size.width, room)
+            let lines = Theme.wrap(text, font: Theme.title, size: rs, width: pw)
+            let blk = Theme.block(lines, size: rs, font: Theme.title, color: loss ? Theme.damage : Theme.gold, stroke: 4, width: pw)
             blk.position = CGPoint(x: 0, y: -CGFloat(lineCount) * lineH)
             res.addChild(blk)
             lineCount += max(1, lines.count)

@@ -408,7 +408,7 @@ final class RunEndScene: MenuScene {
             card.alpha = 0; card.setScale(0.3)
             card.run(.sequence([.wait(forDuration: dustAt + 0.5 + 0.3 * Double(i)),
                                 .group([.fadeIn(withDuration: 0.2), .scale(to: 1.08, duration: 0.2)]), .scale(to: 1, duration: 0.1),
-                                .run { Sound.shared.play(.fanfare, volume: 0.8) }]))
+                                .run { if i == 0 { Sound.shared.play(.fanfare, volume: 0.8) } else { Sound.shared.play(.sparkle) } }]))
             card.zPosition = 6
             stage.addChild(card)
         }
@@ -435,7 +435,7 @@ final class RunEndScene: MenuScene {
         let extra: [String] = earned.milestones.filter { !shownArcana.contains($0) }.map { Loc.t("end.milestone", Loc.t("ms.\($0.rawValue)")) }
         if !extra.isEmpty {
             let e = Theme.label(extra.prefix(3).joined(separator: "  ·  "), size: 13 * u, font: Theme.title, color: Theme.gold, stroke: 3)
-            e.position = CGPoint(x: area.midX, y: dust.position.y - 22 * u)
+            e.position = CGPoint(x: area.midX, y: dust.position.y - 70 * u)
             Theme.fit(e, width: area.width * 0.9)
             stage.addChild(e)
         }

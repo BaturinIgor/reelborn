@@ -17,6 +17,24 @@ public enum Constellation {
     public static let costs = [40, 55, 70, 90, 115, 145, 180, 215, 255, 300, 345, 395, 450, 510, 590]
     public static func isMajor(_ n: Int) -> Bool { n % 5 == 0 }
 
+    /// How much a star is worth, in "max HP" points, normalised by the hero's own multipliers,
+    /// so a unit test can hold the promise that every star beats the one before it.
+    public static func value(_ b: RunStartBonus, hero: HeroID) -> Double {
+        let k = multipliers(hero)
+        return Double(b.maxHP) / k.hp + Double(b.gold) * 0.25 / k.gold + Double(b.fate) * 0.2 / k.fate
+            + Double(b.extraSymbols.count) * 5 + b.shopDiscount * 120 + Double(b.removeStarting) * 6
+            + Double(b.restHealBonus) * 0.8 / k.rest + (b.ally != nil ? 16 : 0) + Double(b.allyLevel) * 16
+            + Double(b.arcana.count) * 16 + (b.extraSymbols.contains { $0.hasPrefix("summon_") } ? 5 : 0)
+    }
+
+    static func multipliers(_ hero: HeroID) -> (hp: Double, gold: Double, fate: Double, rest: Double) {
+        let h = hero.rawValue
+        return (["knight": 1.3, "witch": 1.0, "rogue": 1.25, "necromancer": 1.0, "alchemist": 0.6][h]!,
+                ["knight": 1.0, "witch": 1.0, "rogue": 1.5, "necromancer": 1.0, "alchemist": 1.1][h]!,
+                ["knight": 1.0, "witch": 1.5, "rogue": 1.1, "necromancer": 1.2, "alchemist": 1.0][h]!,
+                hero == .alchemist ? 1.2 : 1.0)
+    }
+
     public static func talents(for hero: HeroID) -> [Talent] {
         let h = hero.rawValue
         func t(_ n: Int, _ b: (inout RunStartBonus) -> Void) -> Talent {
@@ -25,28 +43,26 @@ public enum Constellation {
         }
         let sig: String = ["knight": "longsword", "witch": "candle", "rogue": "horseshoe", "necromancer": "skull", "alchemist": "emerald"][h]!
         let ally: AllyID = ["knight": .swordsman, "witch": .battlemage, "rogue": .archer, "necromancer": .hound, "alchemist": .golem][h]!
-        let hpK: Double = ["knight": 1.3, "witch": 1.0, "rogue": 1.25, "necromancer": 1.0, "alchemist": 0.6][h]!
-        let goldK: Double = ["knight": 1.0, "witch": 1.0, "rogue": 1.5, "necromancer": 1.0, "alchemist": 1.1][h]!
-        let fateK: Double = ["knight": 1.0, "witch": 1.5, "rogue": 1.1, "necromancer": 1.2, "alchemist": 1.0][h]!
+        let (hpK, goldK, fateK, _) = multipliers(hero)
         func hp(_ v: Int) -> Int { Int((Double(v) * hpK).rounded()) }
         func gold(_ v: Int) -> Int { Int((Double(v) * goldK).rounded()) }
         func fate(_ v: Int) -> Int { Int((Double(v) * fateK).rounded()) }
         let restK = hero == .alchemist ? 1.2 : 1.0
         return [
-            t(1) { $0.maxHP = hp(2) },
-            t(2) { $0.gold = gold(15) },
-            t(3) { $0.fate = fate(20) },
-            t(4) { $0.extraSymbols = [sig]; $0.gold = gold(5) },
-            t(5) { $0.maxHP = hp(3); $0.shopDiscount = 0.05 },
-            t(6) { $0.removeStarting = 1; $0.fate = fate(20) },
-            t(7) { $0.maxHP = hp(5); $0.gold = gold(15) },
-            t(8) { $0.extraSymbols = [sig]; $0.restHealBonus = Int(5 * restK); $0.gold = gold(15) },
-            t(9) { $0.maxHP = hp(6); $0.fate = fate(20) },
-            t(10) { $0.ally = ally; $0.gold = gold(5) },
-            t(11) { $0.shopDiscount = 0.05; $0.maxHP = hp(6); $0.gold = gold(15) },
-            t(12) { $0.removeStarting = 1; $0.extraSymbols = [sig]; $0.fate = fate(30) },
-            t(13) { $0.maxHP = hp(8); $0.restHealBonus = Int(5 * restK); $0.gold = gold(20) },
-            t(14) { $0.allyLevel = 1; $0.maxHP = hp(5); $0.fate = fate(20) },
+            t(1) { $0.maxHP = hp(3) },
+            t(2) { $0.gold = gold(16) },
+            t(3) { $0.fate = fate(25) },
+            t(4) { $0.extraSymbols = [sig]; $0.gold = gold(4) },
+            t(5) { $0.shopDiscount = 0.05; $0.gold = gold(4) },
+            t(6) { $0.removeStarting = 1; $0.fate = fate(15) },
+            t(7) { $0.maxHP = hp(7); $0.gold = gold(15) },
+            t(8) { $0.extraSymbols = [sig]; $0.restHealBonus = Int(5 * restK); $0.gold = gold(12) },
+            t(9) { $0.maxHP = hp(9); $0.fate = fate(25) },
+            t(10) { $0.ally = ally },
+            t(11) { $0.shopDiscount = 0.05; $0.maxHP = hp(8); $0.gold = gold(16) },
+            t(12) { $0.removeStarting = 1; $0.extraSymbols = [sig]; $0.fate = fate(45) },
+            t(13) { $0.maxHP = hp(12); $0.restHealBonus = Int(5 * restK); $0.gold = gold(30) },
+            t(14) { $0.allyLevel = 1; $0.maxHP = hp(6); $0.fate = fate(25) },
             t(15) { $0.arcana = [.fool]; $0.extraSymbols = [ally.summonSymbol]; $0.maxHP = hp(8) },
         ]
     }
@@ -80,7 +96,7 @@ public struct RunSummary: Codable, Equatable {
     /// Stardust earned. Every run gives something, so a loss still moves the constellation.
     public var stardust: Int {
         let s = stats
-        let base = 2 * s.nodesVisited + 4 * s.elitesWon + 20 * s.bossesWon + (won ? 40 : 0)
+        let base = 2 * s.nodesVisited + 4 * s.elitesWon + 20 * s.bossesWon + (won ? 40 + 8 * omen : 0)
         return Int((Double(base) * (1 + 0.1 * Double(omen))).rounded())
     }
 
