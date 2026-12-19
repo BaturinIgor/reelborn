@@ -49,7 +49,7 @@ final class UnlockScene: MenuScene {
         let plateW = min(area.width * 0.62, 520 * u), plateH = 150 * u
         let plate = Art.has("panel_large") ? Art.sprite("panel_large", width: plateW) : SKSpriteNode(color: UIColor(white: 0, alpha: 0.6), size: .zero)
         plate.size = CGSize(width: plateW, height: plateH)
-        plate.position = CGPoint(x: area.midX, y: area.midY + 34 * u)
+        plate.position = CGPoint(x: area.midX, y: area.midY + 46 * u)
         stage.addChild(plate)
         for (i, k) in ["unlock.b1", "unlock.b2", "unlock.b3"].enumerated() {
             let y = plate.position.y + plateH / 2 - 34 * u - CGFloat(i) * 40 * u
@@ -71,37 +71,46 @@ final class UnlockScene: MenuScene {
         buy.run(.repeatForever(.sequence([.scale(to: 1.05, duration: 0.6), .scale(to: 1, duration: 0.6)])))
         buy.action = { [weak self] in self?.purchase() }
         stage.addChild(buy); buttons.append(buy)
-        // Launch discount (App Store price $2.99 until Jan 8, then $4.99): a red ribbon on the button says so.
-        // The launch price, with the full price struck through beside the button.
-        if Purchase.launchUntil > Date(), let full = Purchase.shared.fullPrice {
-            let was = Theme.label(full, size: max(Theme.minText, 15 * u), font: Theme.number, color: Theme.cream, stroke: 3)
-            was.horizontalAlignmentMode = .right
-            was.position = CGPoint(x: buy.position.x - buy.size.width * 0.5 - 12 * u, y: buy.position.y - 6 * u)
-            was.zPosition = 6; was.alpha = 0.85
-            stage.addChild(was)
-            let w = was.frame.width
-            let bar = SKSpriteNode(color: Theme.damage, size: CGSize(width: w + 6 * u, height: 2.5 * u))
-            bar.position = CGPoint(x: was.position.x - w / 2, y: was.position.y + 6 * u); bar.zRotation = -0.12; bar.zPosition = 7
-            stage.addChild(bar)
-        }
+        // Launch discount: one straight row under the button, centred as a group:
+        // the full price struck through by a level bar, then "-40% launch price until Jan 8" in gold.
+        var below: CGFloat = 40 * u
         if Purchase.launchUntil > Date(), Purchase.shared.product != nil {
             let df = DateFormatter(); df.locale = Locale(identifier: Loc.lang); df.setLocalizedDateFormatFromTemplate("d MMMM")
-            let rib = Theme.label(Loc.t("unlock.launch", df.string(from: Purchase.launchUntil)), size: max(Theme.minText, 13 * u),
-                                  font: Theme.title, color: Theme.damage, stroke: 3)
-            rib.position = CGPoint(x: buy.position.x + buy.size.width * 0.5 + 8 * u, y: buy.position.y + buy.size.height * 0.42)
-            rib.horizontalAlignmentMode = .left; rib.zRotation = 0.1; rib.zPosition = 6
-            Theme.fit(rib, width: max(80 * u, area.maxX - rib.position.x - 8 * u))
-            stage.addChild(rib)
-            rib.run(.repeatForever(.sequence([.scale(to: rib.xScale * 1.08, duration: 0.5), .scale(to: rib.xScale, duration: 0.5)])))
+            let row = SKNode(); row.zPosition = 6
+            let rs = max(Theme.minText, 14 * u)
+            let deal = Theme.label(Loc.t("unlock.launch", df.string(from: Purchase.launchUntil)), size: rs,
+                                   font: Theme.number, color: Theme.gold, stroke: 3)
+            deal.horizontalAlignmentMode = .left; deal.verticalAlignmentMode = .center
+            var x: CGFloat = 0
+            if let full = Purchase.shared.fullPrice {
+                let was = Theme.label(full, size: rs, font: Theme.number, color: Theme.cream, stroke: 3)
+                was.horizontalAlignmentMode = .left; was.verticalAlignmentMode = .center
+                was.alpha = 0.7
+                row.addChild(was)
+                let w = was.frame.width
+                let bar = SKSpriteNode(color: Theme.damage, size: CGSize(width: w + 4 * u, height: max(2, 2 * u)))
+                bar.position = CGPoint(x: w / 2, y: 0); bar.zPosition = 1
+                row.addChild(bar)
+                x = w + 10 * u
+            }
+            deal.position = CGPoint(x: x, y: 0)
+            row.addChild(deal)
+            let total = x + deal.frame.width
+            let maxW = min(area.width * 0.7, 560 * u)
+            let k = total > maxW ? maxW / total : 1
+            row.setScale(k)
+            row.position = CGPoint(x: area.midX - total * k / 2, y: buy.position.y - 38 * u)
+            stage.addChild(row)
+            below = 62 * u
         }
 
         let keep = Theme.label(Loc.t("unlock.keep"), size: max(Theme.minText, 13 * u), font: Theme.number, color: Theme.cream, stroke: 3)
-        keep.position = CGPoint(x: area.midX, y: buy.position.y - 40 * u)
+        keep.position = CGPoint(x: area.midX, y: buy.position.y - below)
         Theme.fit(keep, width: min(area.width * 0.6, 520 * u))
         stage.addChild(keep)
 
         let st = Theme.label("", size: max(Theme.minText, 13 * u), font: Theme.number, color: Theme.gold, stroke: 3)
-        st.position = CGPoint(x: area.midX, y: buy.position.y - 62 * u)
+        st.position = CGPoint(x: area.midX, y: buy.position.y - below - 22 * u)
         stage.addChild(st); status = st
 
         let restore = ButtonNode(art: "btn_secondary", size: CGSize(width: 190 * u, height: 40 * u))
