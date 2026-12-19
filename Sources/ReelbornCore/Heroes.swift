@@ -35,7 +35,7 @@ public enum Heroes {
                 startingGold: 90, ultimate: .allIn, art: "rogue"),
         HeroDef(id: .necromancer, maxHP: 59, startingBag: ["summon_hound", "summon_hound", "bone", "bone", "bone", "bone", "skull", "skull", "spider_web", "mushroom", "tombstone"],
                 startingGold: 60, ultimate: .harvest, art: "necromancer"),
-        HeroDef(id: .alchemist, maxHP: 48, startingBag: ["summon_golem", "summon_golem", "potion", "potion", "potion", "potion", "bomb", "mortar", "ice_shard", "poison", "shield"],
+        HeroDef(id: .alchemist, maxHP: 50, startingBag: ["summon_golem", "summon_golem", "potion", "potion", "potion", "potion", "bomb", "mortar", "ice_shard", "poison", "shield"],
                 startingGold: 75, ultimate: .magnumOpus, art: "alchemist"),
     ]
     public static func hero(_ id: HeroID) -> HeroDef { all.first { $0.id == id } ?? all[0] }
@@ -141,7 +141,7 @@ public enum AllyClass: String, Codable, CaseIterable {
         case .stormcaller: e.aoe *= 2; e.weaken += 1
         case .alpha: e.damage += 3 * squad
         case .hellhound: e.burn += 5; e.poison += 2
-        case .bastion: e.block = e.block * 3 + 6   // a wall worth choosing over the Titan
+        case .bastion: e.block = e.block * 2 + 4   // a wall worth choosing over the Titan (×3+6 made the golem hero win 49%)
         case .titan: e.damage *= 3; e.weaken += 2
         }
         return e
