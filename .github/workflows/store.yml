@@ -1,0 +1,89 @@
+# App Store screenshots at full device resolution (no downscale) -> branch store-raw/<device>/<lang>/<shot>_NN.png
+name: Store screenshots
+on:
+  workflow_dispatch:
+    inputs:
+      langs: { description: "space-separated language codes", default: "en" }
+      jobs: { description: "shot:seed:wait:frame (frame 0 = keep all)", default: "store_battle:3:24:0 store_boss:12:14:0 store_select:1:5:0 reward_elite:6:7:0 finale:1:8:0 home:1:5:0 map:1:5:0" }
+      devices: { description: "phone pad", default: "phone pad" }
+permissions:
+  contents: write
+jobs:
+  shots:
+    runs-on: macos-15
+    timeout-minutes: 150
+    steps:
+      - uses: actions/checkout@v4
+      - name: Xcode
+        run: |
+          XC=$(ls -d /Applications/Xcode_26*.app 2>/dev/null | sort -V | tail -1)
+          [ -z "$XC" ] && XC=$(ls -d /Applications/Xcode_16*.app | sort -V | tail -1)
+          sudo xcode-select -s "$XC"; brew list xcodegen >/dev/null 2>&1 || brew install xcodegen
+      - name: Build
+        working-directory: Reelborn
+        run: |
+          set -o pipefail
+          xcodegen generate
+          xcodebuild build -project Reelborn.xcodeproj -scheme Reelborn -configuration Debug \
+            -destination "generic/platform=iOS Simulator" -derivedDataPath /tmp/dd CODE_SIGNING_ALLOWED=NO 2>&1 | grep -E "error:|BUILD" 
+      - name: Shots
+        run: |
+          APP=$(find /tmp/dd/Build/Products -name "Reelborn.app" -maxdepth 3 | head -1)
+          BID=$(/usr/libexec/PlistBuddy -c "Print CFBundleIdentifier" "$APP/Info.plist")
+          pick() { xcrun simctl list devices available -j | python3 -c "import json,sys; d=json.load(sys.stdin)['devices']; c=[x for k,v in sorted(d.items(), reverse=True) if 'iOS' in k for x in v if '$1' in x['name']]; print(c[0]['udid'] if c else '')"; }
+          for DEV in ${{ inputs.devices }}; do
+            if [ $DEV = phone ]; then SIM=$(pick "Pro Max"); else SIM=$(pick "iPad Pro 13"); fi
+            [ -z "$SIM" ] && { echo "no sim for $DEV"; continue; }
+            xcrun simctl list devices available | grep "$SIM"
+            xcrun simctl boot "$SIM" || true; xcrun simctl bootstatus "$SIM" -b
+            xcrun simctl install "$SIM" "$APP"
+            xcrun simctl launch "$SIM" "$BID" -seed 1; sleep 10
+            for L in ${{ inputs.langs }}; do
+              for job in ${{ inputs.jobs }}; do
+                IFS=: read SHOT SEED WAIT FRAME <<< "$job"
+                xcrun simctl terminate "$SIM" "$BID" 2>/dev/null || true
+                xcrun simctl launch "$SIM" "$BID" -seed $SEED -shot $SHOT -lang $L
+                sleep $WAIT
+                D=$(xcrun simctl get_app_container "$SIM" "$BID" data)
+                O=/tmp/out/$DEV/$L; mkdir -p $O
+                if [ "$FRAME" = 0 ]; then for f in "$D"/Documents/shots/*.png; do cp "$f" "$O/${SHOT}_$(basename $f)"; done
+                else F=$(printf %02d $FRAME); cp "$D/Documents/shots/$F.png" "$O/${SHOT}.png" || echo "missing $DEV $L $SHOT $F"; fi
+              done
+            done
+            xcrun simctl shutdown "$SIM" || true
+          done
+      - name: Publish
+        if: always()
+        env: { TOKEN: "${{ github.token }}" }
+        run: |
+          mkdir -p /tmp/out; cd /tmp/out
+          echo "${GITHUB_SHA} $(date -u)" > commit.txt
+          git init -q && git checkout -qb store-raw
+          git config user.name ci && git config user.email ci@users.noreply.github.com
+          git add -A && git commit -qm "store raw ${GITHUB_SHA}"
+          git push -qf "https://x-access-token:${TOKEN}@github.com/${GITHUB_REPOSITORY}" store-raw
+  compose:
+    needs: shots
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Fonts
+        run: |
+          sudo apt-get -qq update && sudo apt-get -qq install -y fonts-noto-cjk fonts-noto-core >/dev/null
+          mkdir -p /tmp/fonts && cp Reelborn/Resources/Fonts/*.ttf /tmp/fonts/
+          cp $(fc-list | grep -o "^[^:]*NotoSerifCJK-Bold.ttc" | head -1) /tmp/fonts/
+          for f in NotoSerif-Bold.ttf NotoSerifThai-Bold.ttf; do cp $(fc-list | grep -o "^[^:]*/$f" | head -1) /tmp/fonts/; done
+          ls /tmp/fonts
+      - name: Compose
+        run: |
+          pip install --quiet pillow
+          git fetch -q --depth 1 origin store-raw && mkdir -p /tmp/raw && git --work-tree=/tmp/raw checkout FETCH_HEAD -- .
+          python3 tools/store/compose.py /tmp/raw /tmp/shots /tmp/fonts
+      - name: Publish
+        env: { TOKEN: "${{ github.token }}" }
+        run: |
+          cd /tmp/shots
+          git init -q && git checkout -qb store-shots
+          git config user.name ci && git config user.email ci@users.noreply.github.com
+          git add -A && git commit -qm "store shots ${GITHUB_SHA}"
+          git push -qf "https://x-access-token:${TOKEN}@github.com/${GITHUB_REPOSITORY}" store-shots

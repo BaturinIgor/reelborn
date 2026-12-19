@@ -68,6 +68,20 @@ final class Director {
             run.stats.bossesWon = 3; run.stats.elitesWon = 3; run.stats.nodesVisited = 30; run.stats.battlesWon = 17
             finishRun(won: true); return
         case "strike": break
+        case "store_select":
+            // App Store shots: every hero open, as a returning player sees it.
+            Store.profile.unlockedHeroes = Set(HeroID.allCases)
+            present(HeroSelectScene()); return
+        case "store_battle", "store_boss":
+            // App Store shots: a strong mid-run bag in act 2 (big numbers, evolved symbols, a full squad).
+            run.act = 2
+            run.gold = 240
+            for id in ["flame_sword", "hellfire", "thunder_spear", "fortune_blade", "crown", "loaded_dice", "aegis", "wild", "wild", "reaper_scythe"] {
+                _ = run.addSymbol(id, level: 2)
+            }
+            run.allies = [AllyInstance(id: .swordsman, level: 3, cls: .berserker), AllyInstance(id: .archer, level: 2, rarity: 1),
+                          AllyInstance(id: .priestess, level: 2), AllyInstance(id: .golem, level: 2, rarity: 2)]
+            run.debugEnter(shot == "store_boss" ? .boss : .elite)
         default:
             if shot == nil { present(HomeScene()); return }
         }
