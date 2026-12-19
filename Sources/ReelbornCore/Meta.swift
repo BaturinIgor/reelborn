@@ -29,7 +29,7 @@ public enum Constellation {
 
     static func multipliers(_ hero: HeroID) -> (hp: Double, gold: Double, fate: Double, rest: Double) {
         let h = hero.rawValue
-        return (["knight": 1.3, "witch": 1.0, "rogue": 1.25, "necromancer": 1.0, "alchemist": 0.6][h]!,
+        return (["knight": 1.3, "witch": 1.0, "rogue": 1.6, "necromancer": 1.0, "alchemist": 0.5][h]!,
                 ["knight": 1.0, "witch": 1.0, "rogue": 1.5, "necromancer": 1.0, "alchemist": 1.1][h]!,
                 ["knight": 1.0, "witch": 1.5, "rogue": 1.1, "necromancer": 1.2, "alchemist": 1.0][h]!,
                 hero == .alchemist ? 1.2 : 1.0)

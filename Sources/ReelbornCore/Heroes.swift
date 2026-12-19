@@ -35,7 +35,7 @@ public enum Heroes {
                 startingGold: 90, ultimate: .allIn, art: "rogue"),
         HeroDef(id: .necromancer, maxHP: 59, startingBag: ["summon_hound", "summon_hound", "bone", "bone", "bone", "bone", "skull", "skull", "spider_web", "mushroom", "tombstone"],
                 startingGold: 60, ultimate: .harvest, art: "necromancer"),
-        HeroDef(id: .alchemist, maxHP: 50, startingBag: ["summon_golem", "summon_golem", "potion", "potion", "potion", "potion", "bomb", "mortar", "ice_shard", "poison", "shield"],
+        HeroDef(id: .alchemist, maxHP: 45, startingBag: ["summon_golem", "summon_golem", "potion", "potion", "potion", "potion", "bomb", "mortar", "ice_shard", "poison", "shield"],
                 startingGold: 75, ultimate: .magnumOpus, art: "alchemist"),
     ]
     public static func hero(_ id: HeroID) -> HeroDef { all.first { $0.id == id } ?? all[0] }
