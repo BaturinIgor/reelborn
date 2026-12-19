@@ -136,7 +136,8 @@ final class BarNode: SKNode {
             let size = textBelow ? max(13, height * 0.95) : max(slotH * 0.95, height * 0.3)
             Theme.set(text, "\(max(0, v))/\(maxValue)", size: size, color: Theme.cream, stroke: 3)
             text.verticalAlignmentMode = .center
-            if textBelow { text.position = CGPoint(x: textX, y: -height / 2 - size * 0.55) }
+            // Igor (playtest 2): under the bar the digits sat low, over the enemy's head. Now they ride on the bar itself.
+            if textBelow { text.position = CGPoint(x: textX, y: 0); text.zPosition = 3 }
         }
     }
 }

@@ -148,7 +148,7 @@ final class EnemyView: SKNode {
         intentText.zPosition = 6
         addChild(intentText)
         // A boss shows its HP number under the bar, so its status chips sit lower (they covered "385/473").
-        statusRow.position = CGPoint(x: bar.position.x, y: bar.position.y - (boss ? 54 : 36) * unit)
+        statusRow.position = CGPoint(x: bar.position.x, y: bar.position.y - (boss ? 38 : 30) * unit)
         statusRow.zPosition = 6
         addChild(statusRow)
 

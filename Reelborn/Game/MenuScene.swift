@@ -263,10 +263,10 @@ final class BagPicker: SKNode {
         let rowW = CGFloat(min(cols, n)) * (side + gapX) - gapX
         for (i, s) in items.enumerated() {
             let ok = filter(s)
-            let tile = SKSpriteNode(texture: Art.tex("machine_slot"), size: CGSize(width: side, height: side))
+            let tile = SKSpriteNode(texture: Art.tex(Art.has("tile_frame") ? "tile_frame" : "machine_slot"), size: CGSize(width: side, height: side))
             tile.position = CGPoint(x: area.midX - rowW / 2 + side / 2 + CGFloat(i % cols) * (side + gapX),
                                     y: gridTop - side / 2 - CGFloat(i / cols) * (side + labelH + 6 * u))
-            let art = Art.sprite(Catalog.symbol(s.defID).art, side: side * 0.82)
+            let art = Art.sprite(Catalog.symbol(s.defID).art, side: side * 0.72)
             art.zPosition = 1
             tile.addChild(art)
             if s.level > 1 {

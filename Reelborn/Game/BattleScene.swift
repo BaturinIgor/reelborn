@@ -1714,19 +1714,21 @@ final class BattleScene: SKScene {
         run(.sequence(steps), withKey: "play")
     }
 
-    /// The squad standing behind the hero (one sprite per ally, rebuilt on summons).
+    /// The squad standing in front of the hero (one sprite per ally, rebuilt on summons).
     private var squadViews: [SKSpriteNode] = []
     private var squadActIndex: [AllyID: Int] = [:]
 
     private func squadSlot(_ i: Int) -> (CGPoint, CGFloat) {
-        // Two loose ranks behind the hero, each fighter on its own spot so the squad reads at a glance (R8: «a clump»).
-        let h = hero.height * 0.55
-        let room = max(hero.position.x - area.minX - hero.height * 0.25, h * 1.6)
-        let step = min(h * 0.78, room / 3.1)
+        // Igor (playtest 2): fighters hid behind the hero and were tiny. They now stand IN FRONT of the hero,
+        // between him and the enemy (that ground was empty), big, in two ranks of three; never under the hero.
+        let h = hero.height * 0.74
+        let start = hero.position.x + hero.height * 0.42
+        let end = area.minX + area.width * 0.63
+        let step = max(h * 0.5, min(h * 0.82, (end - start) / 2.6))
         let col = i % 3, row = i / 3
-        let x = hero.position.x - hero.height * 0.36 - CGFloat(col) * step - CGFloat(row) * step * 0.5
-        let y = hero.position.y + CGFloat(row) * hero.height * 0.17
-        return (CGPoint(x: x, y: y), row == 0 ? h : h * 0.84)
+        let x = start + h * 0.3 + CGFloat(col) * step + CGFloat(row) * step * 0.5
+        let y = hero.position.y + CGFloat(row) * h * 0.16
+        return (CGPoint(x: x, y: y), row == 0 ? h : h * 0.9)
     }
 
     /// Draws the squad from the battle state. `fresh` = index of the member that just joined / merged.
@@ -1749,7 +1751,7 @@ final class BattleScene: SKScene {
             let s = Art.sprite(art, height: h)
             s.anchorPoint = CGPoint(x: 0.5, y: 0)
             s.position = p
-            s.zPosition = 19 - CGFloat(i / 3)
+            s.zPosition = 22 - CGFloat(i / 3)   // in front of the hero (20)
             let r = a.rarity ?? 0
             if r == 1 { s.color = Theme.gold; s.colorBlendFactor = 0.28 }
             if r >= 1 {

@@ -16,57 +16,13 @@ final class ConstellationScene: MenuScene {
     /// Every hero draws its own figure (15 stars): knight a sword, witch a crescent, rogue a lightning cut,
     /// necromancer a spiral, alchemist a flask.
     static func shape(for hero: HeroID) -> [CGPoint] {
-        let n = 15
+        func P(_ x: CGFloat, _ y: CGFloat) -> CGPoint { CGPoint(x: x, y: y) }
         switch hero {
-        case .knight:
-            var pts: [CGPoint] = []
-            for i in 0..<n {
-                let t: CGFloat = CGFloat(i) / CGFloat(n - 1)
-                let bump: CGFloat = i == 3 ? 0.16 : (i == 4 ? -0.16 : 0)
-                pts.append(CGPoint(x: 0.06 + 0.88 * t, y: 0.18 + 0.62 * t + bump))
-            }
-            return pts
-        case .witch:
-            var pts: [CGPoint] = []
-            for i in 0..<n {
-                let t: Double = Double(i) / Double(n - 1)
-                let deg: Double = 200.0 - 220.0 * t
-                let a: Double = deg * Double.pi / 180.0
-                let r: Double = 0.42 - 0.08 * abs(t - 0.5)
-                let x: Double = 0.5 + cos(a) * r * 1.05
-                let y: Double = 0.42 + sin(a) * r * 1.2
-                pts.append(CGPoint(x: x, y: y))
-            }
-            return pts
-        case .rogue:
-            var pts: [CGPoint] = []
-            for i in 0..<n {
-                let t: CGFloat = CGFloat(i) / CGFloat(n - 1)
-                let base: CGFloat = i % 2 == 0 ? 0.28 : 0.72
-                pts.append(CGPoint(x: 0.05 + 0.9 * t, y: base + (t - 0.5) * 0.2))
-            }
-            return pts
-        case .necromancer:
-            var pts: [CGPoint] = []
-            for i in 0..<n {
-                let t: Double = Double(i) / Double(n - 1)
-                let a: Double = 3.2 * Double.pi * t + Double.pi / 2
-                let r: Double = 0.06 + 0.4 * t
-                let x: Double = 0.5 + cos(a) * r * 1.1
-                let y: Double = 0.5 + sin(a) * r * 1.05
-                pts.append(CGPoint(x: x, y: y))
-            }
-            return pts
-        case .alchemist:
-            var p = [CGPoint(x: 0.5, y: 0.97), CGPoint(x: 0.5, y: 0.78)]
-            for i in 0..<13 {
-                let deg: Double = 110.0 + 320.0 * Double(i) / 12.0
-                let a: Double = deg * Double.pi / 180.0
-                let x: Double = 0.5 + cos(a) * 0.36
-                let y: Double = 0.38 + sin(a) * 0.38
-                p.append(CGPoint(x: x, y: y))
-            }
-            return p
+        case .knight: return [P(0.000, 0.500), P(0.105, 0.500), P(0.200, 0.970), P(0.310, 0.740), P(0.440, 0.740), P(0.570, 0.740), P(0.700, 0.740), P(0.830, 0.700), P(1.000, 0.500), P(0.830, 0.300), P(0.700, 0.260), P(0.570, 0.260), P(0.440, 0.260), P(0.310, 0.260), P(0.200, 0.030)]
+        case .witch: return [P(0.590, 0.933), P(0.456, 0.997), P(0.315, 0.976), P(0.192, 0.872), P(0.109, 0.703), P(0.080, 0.500), P(0.109, 0.297), P(0.192, 0.128), P(0.315, 0.024), P(0.456, 0.003), P(0.590, 0.067), P(0.471, 0.254), P(0.426, 0.412), P(0.426, 0.588), P(0.471, 0.746)]
+        case .rogue: return [P(0.020, 0.100), P(0.089, 0.900), P(0.157, 0.100), P(0.226, 0.900), P(0.294, 0.100), P(0.363, 0.900), P(0.431, 0.100), P(0.500, 0.900), P(0.569, 0.100), P(0.637, 0.900), P(0.706, 0.100), P(0.774, 0.900), P(0.843, 0.100), P(0.911, 0.900), P(0.980, 0.100)]
+        case .necromancer: return [P(0.500, 0.560), P(0.367, 0.502), P(0.457, 0.309), P(0.596, 0.294), P(0.730, 0.383), P(0.760, 0.662), P(0.633, 0.806), P(0.495, 0.854), P(0.356, 0.843), P(0.219, 0.772), P(0.098, 0.603), P(0.104, 0.288), P(0.225, 0.117), P(0.361, 0.034), P(0.500, 0.000)]
+        case .alchemist: return [P(0.400, 1.000), P(0.400, 0.770), P(0.242, 0.673), P(0.096, 0.532), P(0.051, 0.351), P(0.118, 0.174), P(0.282, 0.046), P(0.500, 0.000), P(0.718, 0.046), P(0.882, 0.174), P(0.949, 0.351), P(0.904, 0.532), P(0.758, 0.673), P(0.600, 0.770), P(0.600, 1.000)]
         }
     }
 
@@ -93,7 +49,7 @@ final class ConstellationScene: MenuScene {
         }
 
         let talents = Constellation.talents(for: hero)
-        let box = CGRect(x: area.minX + 120 * u, y: area.minY + 90 * u, width: area.width - 140 * u, height: area.height - 150 * u)
+        let box = CGRect(x: area.minX + 140 * u, y: area.minY + 92 * u, width: area.width - 172 * u, height: area.height - 172 * u)
         let shape = Self.shape(for: hero)
         func pos(_ i: Int) -> CGPoint { CGPoint(x: box.minX + shape[i].x * box.width, y: box.minY + shape[i].y * box.height) }
         for i in 1..<talents.count {
@@ -111,7 +67,9 @@ final class ConstellationScene: MenuScene {
             let learned = p.talents.contains(t.id)
             let open = !learned && (t.requires.map { p.talents.contains($0) } ?? true)
             let art = learned ? "talent_star_learned" : open ? "talent_star_available" : "talent_star_locked"
-            let side = (Constellation.isMajor(i + 1) ? 60 : 46) * u
+            // Never overlap a neighbour, on any screen: size by the nearest star.
+            let near = (0..<talents.count).filter { $0 != i }.map { hypot(pos($0).x - pos(i).x, pos($0).y - pos(i).y) }.min() ?? 100 * u
+            let side = min((Constellation.isMajor(i + 1) ? 60 : 46) * u, near * 0.9)
             let b = ButtonNode(art: art, size: CGSize(width: side, height: side))
             b.position = pos(i); b.zPosition = 3
             let ic = Art.sprite(Self.icons[i % Self.icons.count], side: side * 0.48); ic.zPosition = 1
@@ -283,10 +241,10 @@ final class CodexScene: MenuScene {
         let y0 = grid.maxY - 4 * u
         let selected = detail ?? entries.first(where: \.seen)?.id
         for (i, e) in entries.enumerated() {
-            let b = ButtonNode(art: tab == .enemies ? "machine_slot" : "", size: CGSize(width: tileW, height: tileH))
+            let b = ButtonNode(art: tab == .enemies ? "tile_frame" : "", size: CGSize(width: tileW, height: tileH))
             b.position = CGPoint(x: x0 + tileW / 2 + CGFloat(i % cols) * (tileW + gap), y: y0 - tileH / 2 - CGFloat(i / cols) * (tileH + gap))
             let a = SKSpriteNode(texture: Art.first([e.art, "intent_unknown"]))
-            let fill: CGFloat = tab == .enemies ? 0.84 : 1
+            let fill: CGFloat = tab == .enemies ? 0.74 : 1
             if let t = a.texture { let k = min(tileW * fill / t.size().width, tileH * fill / t.size().height); a.size = CGSize(width: t.size().width * k, height: t.size().height * k) }
             a.zPosition = 1
             if !e.seen { Self.silhouette(a) }

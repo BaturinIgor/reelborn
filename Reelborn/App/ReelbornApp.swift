@@ -26,9 +26,9 @@ final class GameViewController: UIViewController {
 
     override func loadView() {
         let v = SKView()
-        v.ignoresSiblingOrder = true
+        v.ignoresSiblingOrder = false   // draw order = z, then add order (true scrambled same-z siblings on device)
         v.isMultipleTouchEnabled = false
-        v.preferredFramesPerSecond = 120   // ProMotion phones spin at 120, others cap at 60
+        v.preferredFramesPerSecond = 60   // 120 heated phones
         view = v
         NotificationCenter.default.addObserver(forName: UIApplication.didReceiveMemoryWarningNotification, object: nil, queue: .main) { _ in
             Art.purge()
