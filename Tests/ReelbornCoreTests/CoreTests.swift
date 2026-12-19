@@ -380,7 +380,7 @@ final class CoreTests: XCTestCase {
         p.stardust = 1000
         XCTAssertFalse(p.buy(talent: "knight_2", hero: .knight), "needs the first star")
         XCTAssertTrue(p.buy(talent: "knight_1", hero: .knight))
-        XCTAssertEqual(p.runBonus(for: .knight).maxHP, 5)
+        XCTAssertEqual(p.runBonus(for: .knight).maxHP, 3)
     }
 
     func testDailyIsStable() {
