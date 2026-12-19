@@ -1,5 +1,5 @@
 {
- "order": ["store_battle", "store_boss", "store_select", "reward_elite", "map", "finale"],
+ "order": ["store_battle", "store_boss", "store_select", "reward", "map", "finale"],
  "en-US": ["Chain living symbols into giant combos", "Break the bosses of three dark worlds", "Five heroes, five ultimates", "Build a bag that breaks the rules", "Choose your path through the dark", "Cut the thread of the Fate Weaver"],
  "en-GB": ["Chain living symbols into giant combos", "Break the bosses of three dark worlds", "Five heroes, five ultimates", "Build a bag that breaks the rules", "Choose your path through the dark", "Cut the thread of the Fate Weaver"],
  "ru": ["Собирай живые символы в огромные комбо", "Сокруши боссов трёх тёмных миров", "Пять героев, пять ульт", "Собери мешок, ломающий правила", "Выбирай путь сквозь тьму", "Оборви нить Ткачихи Судеб"],

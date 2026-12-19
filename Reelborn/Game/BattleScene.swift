@@ -647,7 +647,9 @@ final class BattleScene: SKScene {
     enum Lesson: String { case strike = "tut.4", lines = "tut.1", hold = "tut.2", nudge = "tut.3", intent = "tut.intent", fate = "tut.5" }
     private static let lessonsKey = "reelborn.lessons.done"
     private static var lessonsDone: Set<String> = Director.shared.shot == nil
-        ? Set(UserDefaults.standard.stringArray(forKey: lessonsKey) ?? []) : []
+        ? Set(UserDefaults.standard.stringArray(forKey: lessonsKey) ?? [])
+        : (Director.shared.shot?.hasPrefix("store_") == true   // store shots: a seasoned player, no lessons
+           ? ["tut.4", "tut.1", "tut.2", "tut.3", "tut.intent", "tut.5"] : [])
 
     private func lessonDone(_ l: Lesson) {
         if lesson == l { lesson = nil }
@@ -2054,8 +2056,8 @@ final class BattleScene: SKScene {
 
     private func runShot(_ name: String) {
         switch name {
-        case "strike":
-            run(.wait(forDuration: 1.2)) { [weak self] in self?.tapStrike() }
+        case "strike", "store_battle", "store_boss":
+            run(.wait(forDuration: name == "strike" ? 1.2 : 2.0)) { [weak self] in self?.tapStrike() }
         default: break
         }
     }
