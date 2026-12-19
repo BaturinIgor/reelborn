@@ -90,7 +90,7 @@ final class UnlockScene: MenuScene {
         later.setCaption(Loc.t("unlock.later"), size: 14 * u)
         later.position = CGPoint(x: area.maxX - 110 * u, y: area.minY + 22 * u)
         later.zPosition = 5
-        later.action = { Director.shared.present(HomeScene()) }
+        later.action = { [weak self] in guard self?.busy != true else { return }; Director.shared.present(HomeScene()) }
         stage.addChild(later); buttons.append(later)
 
         if Purchase.shared.price == nil {

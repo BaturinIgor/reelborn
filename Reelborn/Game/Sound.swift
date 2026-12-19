@@ -107,7 +107,16 @@ final class Sound {
     /// pitch 1 = as recorded; 1.12 ≈ two semitones up (true pitch via varispeed).
     func play(_ s: Sfx, volume: Float = 1, pitch: Float = 1) {
         guard soundOn, !muted, let b = buffers[s], !voices.isEmpty else { return }
-        if !engine.isRunning { try? engine.start() }
+        if !engine.isRunning {
+            // Waking the engine takes a few ms: never on the main thread (R9: a hitch on the first tap after silence).
+            guard !waking else { return }
+            waking = true
+            audioQueue.async { [weak self] in
+                try? self?.engine.start()
+                DispatchQueue.main.async { self?.waking = false; self?.play(s, volume: volume, pitch: pitch) }
+            }
+            return
+        }
         // Prefer an idle voice; otherwise steal the oldest.
         var idx = nextVoice
         for k in 0..<voices.count { let j = (nextVoice + k) % voices.count; if !voices[j].node.isPlaying { idx = j; break } }
@@ -124,12 +133,14 @@ final class Sound {
     /// The effects engine pauses after a few silent seconds (R8 perf/heat: it rendered silence at 48 kHz all session).
     /// The longest effect (fanfare) is under 5 s; play() restarts the engine.
     private var sleepToken = 0
+    private var waking = false
+    private let audioQueue = DispatchQueue(label: "rb.audio", qos: .userInitiated)
     private func scheduleSleep() {
         sleepToken += 1
         let token = sleepToken
         DispatchQueue.main.asyncAfter(deadline: .now() + 6) { [weak self] in
             guard let self, self.sleepToken == token, self.engine.isRunning else { return }
-            self.engine.pause()
+            self.audioQueue.async { self.engine.pause() }
         }
     }
 

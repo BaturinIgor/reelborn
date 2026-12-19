@@ -1142,7 +1142,7 @@ final class BattleScene: SKScene {
         // Balatro beat: base damage counts up, the multiplier slams in beside it, then both burn into the total.
         let chipsShown = min(total, chips * max(1, battle.numberScale))
         let mult = chipsShown > 0 ? Double(total) / Double(chipsShown) : 1
-        let showMult = mult >= 1.1 && chipsShown > 0
+        let showMult = mult >= 1.0 && chipsShown > 0
         var acts: [SKAction] = []
         if showMult {
             let s1 = max(4, min(10, Int(d * 0.4 / 0.045)))
@@ -1164,7 +1164,7 @@ final class BattleScene: SKScene {
                 m.zPosition = 121; m.setScale(2.4); m.alpha = 0
                 self.hud.addChild(m)
                 let slam = SKAction.group([.fadeIn(withDuration: 0.06), .scale(to: 1, duration: 0.14)]); slam.timingMode = .easeIn
-                m.run(.sequence([slam, .run { Sound.shared.play(.heavy, volume: 0.7); Haptics.hit(0.55); FX.shake(self.hud, strength: 5 * self.u, duration: 0.18) },
+                m.run(.sequence([slam, .run { if mult >= 1.1 { Sound.shared.play(.heavy, volume: 0.7); Haptics.hit(0.55); FX.shake(self.hud, strength: 5 * self.u, duration: 0.18) } else { Sound.shared.play(.tick, volume: 0.6) } },
                                  .wait(forDuration: 0.3), .group([.move(to: at, duration: 0.16), .scale(to: 0.3, duration: 0.16), .fadeOut(withDuration: 0.16)]),
                                  .removeFromParent()]))
             })
@@ -1345,7 +1345,7 @@ final class BattleScene: SKScene {
             let rel = turnDamage / max(1, after.numberScale)
             let d = min(1.1, max(0.35, 0.3 + 0.3 * log10(Double(max(1, rel)))))
             let chips = result.baseDamage
-            let multBeat = chips > 0 && Double(turnDamage) / Double(chips * max(1, after.numberScale)) >= 1.1
+            let multBeat = chips > 0 && Double(turnDamage) / Double(chips * max(1, after.numberScale)) >= 1.0
             steps.append(.run { [weak self] in self?.tally(turnDamage, chips: chips, duration: d) })
             steps.append(.wait(forDuration: d + 0.25 + (multBeat ? d * 0.4 + 0.46 : 0)))
         }
@@ -1717,10 +1717,12 @@ final class BattleScene: SKScene {
                                     color: r == 2 ? UIColor(red: 0.75, green: 0.9, blue: 1, alpha: 1) : Theme.gold, stroke: 3)
             stars.position = CGPoint(x: 0, y: h + 8 * u)
             stars.zPosition = 2
-            if Art.has("chip_preview") {
+            if a.level <= 1 { stars.isHidden = true }   // a fresh ★ needs no badge; fewer plaques, less clutter
+            stars.position.y += CGFloat(i / 3) * 18 * u     // the back rank's badges sit above the front rank's
+            if Art.has("chip_preview") && a.level > 1 {
                 // A small carved plaque behind the stars, so the level reads over any background.
                 let pl = Art.sprite("chip_preview", width: max(stars.frame.width * 1.5, 34 * u))
-                pl.position = CGPoint(x: 0, y: h + 8 * u + 1 * u); pl.zPosition = 1.5
+                pl.position = CGPoint(x: 0, y: stars.position.y + 1 * u); pl.zPosition = 1.5
                 s.addChild(pl)
             }
             s.addChild(stars)

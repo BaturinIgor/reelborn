@@ -206,7 +206,7 @@ enum Theme {
         // shrinks below the usual floor instead, and a single word is never wrapped at all.
         let text = l.text ?? ""
         let words = text.split(whereSeparator: { $0 == " " || $0 == "\n" })
-        if words.count <= 1 && text.count <= 18 { l.setScale(k); return }   // one word; CJK/Thai sentences still wrap
+        if words.count <= 1 && text.count <= 18 && text.unicodeScalars.allSatisfy({ $0.value < 0x0E00 }) { l.setScale(k); return }   // one word; CJK/Thai sentences still wrap
         let longest = words.count <= 1 ? 0 : CGFloat(words.map(\.count).max() ?? 1) / CGFloat(max(1, text.count)) * w * 1.08
         let scale = min(floorK, width / max(1, longest))
         l.setScale(scale)
