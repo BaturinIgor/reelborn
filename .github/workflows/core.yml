@@ -18,6 +18,20 @@ jobs:
           set -o pipefail
           swift build -c release 2>&1 | tee build.log
           swift test 2>&1 | tee test.log
+      - name: Publish test logs early
+        if: always()
+        shell: bash
+        env:
+          TOKEN: ${{ github.token }}
+        run: |
+          rm -rf /tmp/early && mkdir -p /tmp/early
+          cp -f build.log test.log /tmp/early/ 2>/dev/null || true
+          echo "${GITHUB_SHA} ${GITHUB_REF_NAME} $(date -u) (tests only, sim running)" > /tmp/early/commit.txt
+          cd /tmp/early
+          git init -q && git checkout -qb ci-out
+          git config user.name "ci" && git config user.email "ci@users.noreply.github.com"
+          git add -A && git commit -qm "CI tests ${GITHUB_SHA}"
+          git push -qf "https://x-access-token:${TOKEN}@github.com/${GITHUB_REPOSITORY}" ci-out
       - name: Balance simulation
         if: always()
         shell: bash
