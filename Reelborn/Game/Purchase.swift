@@ -14,7 +14,7 @@ final class Purchase {
 
     var unlocked: Bool {
         #if DEBUG
-        if Director.shared.shot != nil { return true }   // CI screenshots (Debug only) play every act
+        if let s = Director.shared.shot, s != "settings_locked" { return true }   // CI screenshots (Debug only) play every act
         #endif
         return UserDefaults.standard.bool(forKey: key)
     }

@@ -46,6 +46,7 @@ jobs:
             xcrun simctl launch "$SIM" "$BID" -seed 1; sleep 10
             for L in $LANGS; do
               JL=$JOBS; [ $DEV = pad ] && [ -n "$PAD_JOBS" ] && JL=$PAD_JOBS
+              [ $DEV = phone ] && [ $L = en ] && JL="$JL $REVIEW_JOBS"   # App Review shot of the purchase screen
               for job in $JL; do
                 IFS=: read SHOT SEED WAIT FRAME <<< "$job"
                 xcrun simctl terminate "$SIM" "$BID" 2>/dev/null || true

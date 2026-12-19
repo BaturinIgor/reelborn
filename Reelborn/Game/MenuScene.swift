@@ -128,9 +128,12 @@ class MenuScene: SKScene, SafeScene {
         if !enabled {
             // A card you can't take reads as greyed out all over, not just its plaque.
             // Text stays readable (R9 iPad player: dimmed names could not be read); the art greys out.
+            // R10: at alpha 0.45 the frame and the art all but vanished (the shop showed bare text over the shelves).
+            // The plate keeps full alpha (the button already darkens it); the art greys out but stays visible.
             for c in b.children where c !== b.caption {
-                c.alpha = c is SKLabelNode ? 0.85 : 0.45
-                if let sp = c as? SKSpriteNode { sp.color = .black; sp.colorBlendFactor = 0.5 }
+                if c === b.children.first { continue }   // the plate
+                c.alpha = c is SKLabelNode ? 0.85 : 0.7
+                if let sp = c as? SKSpriteNode { sp.color = .darkGray; sp.colorBlendFactor = 0.6 }
             }
         }
         b.action = action

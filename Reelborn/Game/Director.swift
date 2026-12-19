@@ -59,7 +59,7 @@ final class Director {
                           AllyInstance(id: .priestess, level: 1), AllyInstance(id: .hound, level: 2), AllyInstance(id: .golem, level: 1, rarity: 2)]
             run.debugEnter(.elite)
         case "story": present(StoryScene(pages: StoryScene.intro + StoryScene.ending) { [weak self] in self?.present(HomeScene()) }); return
-        case "settings": present(SettingsScene()); return
+        case "settings", "settings_locked": present(SettingsScene()); return
         case "end":
             // A believable finished run, so the screenshot shows the real count-up (not a fresh run's zeros).
             run.debugReward(.fight)
