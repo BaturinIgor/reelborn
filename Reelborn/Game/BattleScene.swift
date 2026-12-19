@@ -318,8 +318,11 @@ final class BattleScene: SKScene {
         hud.addChild(luckChip)
         turnText = Theme.label("", size: 15 * u, font: Theme.title, color: Theme.cream, stroke: 3)
         turnText.position = CGPoint(x: blockChip.position.x + 76 * u, y: barY)
+        blockChip.zPosition = 41   // never under the Turn ribbon (R10: chip half hidden in every fight)
         if Art.has("plaque_turn") {
             turnRibbon = Art.sprite("plaque_turn", height: topH * 0.95)
+            // The ribbon starts right of the block chip, never over it.
+            turnText.position.x = blockChip.position.x + 22 * u + turnRibbon.size.width / 2
             turnRibbon.position = CGPoint(x: turnText.position.x, y: barY - 1 * u)
             hud.addChild(turnRibbon)
         }
@@ -919,6 +922,9 @@ final class BattleScene: SKScene {
         let a = v.intentAnchor, half = bg.size.width / 2, hh = bg.size.height / 2
         var x = v.infoLeftX - 10 * u - half
         if x - half < area.minX + 4 * u { x = a.x + 30 * u + half }
+        // Never over the hero's face (R10: "Hexes 2 symbols" hid the knight's helmet).
+        let heroRight = hero.position.x + hero.height * 0.3
+        if x - half < heroRight + 8 * u, a.y > hero.position.y { x = max(x, heroRight + 8 * u + half) }
         let y = min(max(a.y, area.minY + hh), area.maxY - hh - 4 * u)
         box.position = CGPoint(x: min(max(x, area.minX + half), area.maxX - half), y: y)
         box.zPosition = 95
@@ -962,10 +968,16 @@ final class BattleScene: SKScene {
         FX.bloom("vfx_rays", in: stage, at: hero.position + CGPoint(x: 0, y: hero.height * 0.5), side: hero.height * 2.4, z: 15, duration: 1.1 + cine, spin: 1.2)
         // Heroes whose ultimate flipbook is not drawn yet (prompts 380–399) borrow the mega impact meanwhile.
         let ultFX = Art.has("vfx_ult_\(battle.heroDef.art)_1") ? "vfx_ult_\(battle.heroDef.art)" : (Art.has("vfx_mega_impact_1") ? "vfx_mega_impact" : "vfx_ult_knight")
-        let t = cine + FX.flipbook(ultFX, in: stage, at: CGPoint(x: hero.position.x + hero.height * 0.2, y: hero.position.y + hero.height * 0.55),
-                            width: hero.height * 1.5, z: 25, frameTime: 0.07)
-        FX.shake(stage, strength: 10 * u, duration: 0.5)
-        Sound.shared.duck(for: 2.6); Sound.shared.play(.whoosh, volume: 0.9); Sound.shared.play(.hitHeavy); Sound.shared.play(.ult)
+        // R10: the flipbook used to play under the cut-in's dim and was never seen. It now bursts when the dim lifts.
+        let fxAt = CGPoint(x: hero.position.x + hero.height * 0.2, y: hero.position.y + hero.height * 0.55)
+        let t = cine + 0.5
+        run(.wait(forDuration: max(0, cine - 0.05))) { [weak self] in
+            guard let self else { return }
+            _ = FX.flipbook(ultFX, in: self.stage, at: fxAt, width: self.hero.height * 1.6, z: 25, frameTime: 0.09)
+            FX.shake(self.stage, strength: 10 * self.u, duration: 0.5)
+            Sound.shared.play(.boom, volume: 0.9)
+        }
+        Sound.shared.duck(for: 2.6); Sound.shared.play(.whoosh, volume: 0.9); Sound.shared.play(.ult)
         let changed = (0..<before.cols).filter { c in (0..<before.rows).contains { before.at(Cell(c, $0)) != battle.reel.at(Cell(c, $0)) } }
         run(.sequence([.wait(forDuration: max(0.6, t)), .run { [weak self] in
             guard let self else { return }
@@ -1098,7 +1110,7 @@ final class BattleScene: SKScene {
 
     private func impactFlash() {
         let f = SKSpriteNode(color: .white, size: size)
-        f.position = .zero; f.zPosition = 500; f.alpha = 0.22; f.blendMode = .add
+        f.position = CGPoint(x: size.width / 2, y: size.height / 2); f.zPosition = 500; f.alpha = 0.22; f.blendMode = .add
         hud.addChild(f)
         f.run(.sequence([.fadeOut(withDuration: 0.12), .removeFromParent()]))
     }
@@ -1180,8 +1192,9 @@ final class BattleScene: SKScene {
         hud.addChild(l)
         // A carved plaque behind the number so it reads over any background.
         var plaque: SKSpriteNode?
+        let plW = max(maxSize * 3.6, 150 * u)
         if Art.has("plaque_tally") {
-            let pl = Art.sprite("plaque_tally", width: max(maxSize * 3.6, 150 * u))
+            let pl = Art.sprite("plaque_tally", width: plW)
             pl.position = CGPoint(x: at.x, y: at.y + maxSize * 0.05)
             pl.zPosition = 119.5; pl.setScale(0.6); pl.alpha = 0
             pl.run(.group([.fadeIn(withDuration: 0.12), .scale(to: 1, duration: 0.18)]))
@@ -1193,6 +1206,8 @@ final class BattleScene: SKScene {
         let mult = chipsShown > 0 ? Double(total) / Double(chipsShown) : 1
         let showMult = mult >= 1.0 && chipsShown > 0
         var acts: [SKAction] = []
+        // Base in the blue half, ×M in the red half (R10: ×1.0 spilled off the plaque onto the reels).
+        if showMult { l.position.x = at.x - plW * 0.25 }
         if showMult {
             let s1 = max(4, min(10, Int(d * 0.4 / 0.045)))
             for i in 1...s1 {
@@ -1209,15 +1224,19 @@ final class BattleScene: SKScene {
                 guard let self else { return }
                 let txt = mult >= 10 ? String(format: "×%.0f", mult) : String(format: "×%.1f", mult)
                 let m = Theme.label(txt, size: maxSize * 0.72, font: Theme.number, color: Theme.gold, stroke: 6)
-                m.position = CGPoint(x: at.x + max(l.frame.width * 0.5, maxSize) + maxSize * 0.9, y: at.y)
-                m.zPosition = 121; m.setScale(2.4); m.alpha = 0
+                m.position = CGPoint(x: at.x + plW * 0.25, y: at.y)
+                Theme.fit(m, width: plW * 0.4)
+                let mk = m.xScale
+                m.zPosition = 121; m.setScale(2.4 * mk); m.alpha = 0
                 self.hud.addChild(m)
-                let slam = SKAction.group([.fadeIn(withDuration: 0.06), .scale(to: 1, duration: 0.14)]); slam.timingMode = .easeIn
+                let slam = SKAction.group([.fadeIn(withDuration: 0.06), .scale(to: mk, duration: 0.14)]); slam.timingMode = .easeIn
                 m.run(.sequence([slam, .run { if mult >= 1.1 { Sound.shared.play(mult >= 3 ? .crit : .heavy, volume: 0.75); Haptics.hit(0.55); FX.shake(self.hud, strength: 5 * self.u, duration: 0.18) } else { Sound.shared.play(.tick, volume: 0.6) } },
                                  .wait(forDuration: 0.3), .group([.move(to: at, duration: 0.16), .scale(to: 0.3, duration: 0.16), .fadeOut(withDuration: 0.16)]),
                                  .removeFromParent()]))
             })
-            acts.append(.wait(forDuration: 0.46))
+            acts.append(.wait(forDuration: 0.3))
+            // Both halves burn into one total in the middle.
+            acts.append(.run { l.run(.move(to: at, duration: 0.12)) })
         }
         let from = showMult ? chipsShown : 0
         let steps = max(6, min(24, Int(d / 0.045)))
@@ -1834,7 +1853,9 @@ final class BattleScene: SKScene {
         let heroRight = hero.position.x + hero.height * 0.3
         let bossLeft = v.position.x - v.height * 0.4
         let cx = min(max((heroRight + bossLeft) / 2, area.minX + 150 * u), area.maxX - 150 * u)
-        box.position = CGPoint(x: cx, y: min(v.position.y + v.height * 0.25, area.maxY - 80 * u - bg.size.height / 2))
+        // Top of the scroll stays under the boss's HP bar and status row (R10: it covered "6700/6700").
+        let underBar = v.position.y + v.height * 0.55 - 56 * u - bg.size.height / 2
+        box.position = CGPoint(x: cx, y: min(v.position.y + v.height * 0.25, area.maxY - 80 * u - bg.size.height / 2, underBar))
         box.zPosition = 150   // above HP bars and their numbers (R8: the HP label covered the line)
         box.alpha = 0; box.setScale(0.9)
         stage.addChild(box)
@@ -1981,7 +2002,7 @@ final class BattleScene: SKScene {
             Haptics.hit(1); Sound.shared.play(.hitHeavy2, volume: 0.9, pitch: 0.6)
             let isBoss = enemyViews.values.contains(where: { $0.def.tier == .boss })
             // Boss: the full brass; a plain fight: a short win jingle (the fanfare was everywhere and stopped meaning anything).
-            run(.wait(forDuration: 0.15)) { if isBoss { Sound.shared.play(.fanfare, volume: 1); Sound.shared.play(.victory, volume: 0.6) } else { Sound.shared.play(.win, volume: 0.85) } }
+            run(.wait(forDuration: 0.15)) { if isBoss { Sound.shared.play(.toll, volume: 0.9); Sound.shared.play(.boom, volume: 0.8); Sound.shared.play(.victory, volume: 0.7) } else { Sound.shared.play(.win, volume: 0.85) } }
             // The boss's golden thread of fate snaps (story beat), then a second wave of light.
             if isBoss, let boss = enemyViews.values.first(where: { $0.def.tier == .boss }), let par = boss.parent,
                Art.has("vfx_thread_snap_1") {

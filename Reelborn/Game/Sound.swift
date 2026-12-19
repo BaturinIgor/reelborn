@@ -116,7 +116,7 @@ final class Sound {
             waking = true
             audioQueue.async { [weak self] in
                 try? self?.engine.start()
-                DispatchQueue.main.async { self?.waking = false; self?.play(s, volume: volume, pitch: pitch) }
+                DispatchQueue.main.async { self?.waking = false; if self?.engine.isRunning == true { self?.play(s, volume: volume, pitch: pitch) } }
             }
             return
         }

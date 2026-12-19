@@ -20,6 +20,16 @@ final class Purchase {
     }
     /// Price in the player's currency (e.g. «2,99 €»); nil until the App Store answers.
     var price: String? { product?.displayPrice }
+    /// The price after the launch discount ($2.99 → $4.99 tier, same ratio in every currency, same cents ending).
+    var fullPrice: String? {
+        guard let p = product else { return nil }
+        let now = NSDecimalNumber(decimal: p.price).doubleValue
+        guard now > 0 else { return nil }
+        let frac = now - now.rounded(.down)
+        var full = (now * 499 / 299).rounded()
+        if frac > 0.001 { full -= (1 - frac) }
+        return Decimal(full).formatted(p.priceFormatStyle)
+    }
 
     func start() {
         updates = Task { [weak self] in

@@ -220,8 +220,8 @@ final class PauseMenu: SKNode {
         addChild(dim)
         panel.position = dim.position
         addChild(panel)
-        let title = Theme.label(Loc.t("pause.title"), size: 28 * u, font: Theme.title, color: Theme.gold)
-        title.position = CGPoint(x: dim.position.x, y: dim.position.y + panel.size.height * 0.3)
+        let title = Theme.label(Loc.t("pause.title"), size: 26 * u, font: Theme.title, color: Theme.gold)
+        title.position = CGPoint(x: dim.position.x, y: dim.position.y + panel.size.height * 0.26)
         Theme.fit(title, width: panel.size.width * 0.7)
         addChild(title)
         showMain()

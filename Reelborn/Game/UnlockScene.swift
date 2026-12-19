@@ -10,6 +10,8 @@ final class UnlockScene: MenuScene {
     private let done: () -> Void
     private var status: OutlinedLabel?
     private var busy = false
+    /// Opened from Settings: «Later» goes back there instead of Home.
+    var laterReturns = false
 
     init(done: @escaping () -> Void) { self.done = done; super.init(size: .zero) }
     required init?(coder: NSCoder) { fatalError() }
@@ -70,7 +72,19 @@ final class UnlockScene: MenuScene {
         buy.action = { [weak self] in self?.purchase() }
         stage.addChild(buy); buttons.append(buy)
         // Launch discount (App Store price $2.99 until Jan 8, then $4.99): a red ribbon on the button says so.
-        if Purchase.launchUntil > Date() {
+        // The launch price, with the full price struck through beside the button.
+        if Purchase.launchUntil > Date(), let full = Purchase.shared.fullPrice {
+            let was = Theme.label(full, size: max(Theme.minText, 15 * u), font: Theme.number, color: Theme.cream, stroke: 3)
+            was.horizontalAlignmentMode = .right
+            was.position = CGPoint(x: buy.position.x - buy.size.width * 0.5 - 12 * u, y: buy.position.y - 6 * u)
+            was.zPosition = 6; was.alpha = 0.85
+            stage.addChild(was)
+            let w = was.frame.width
+            let bar = SKSpriteNode(color: Theme.damage, size: CGSize(width: w + 6 * u, height: 2.5 * u))
+            bar.position = CGPoint(x: was.position.x - w / 2, y: was.position.y + 6 * u); bar.zRotation = -0.12; bar.zPosition = 7
+            stage.addChild(bar)
+        }
+        if Purchase.launchUntil > Date(), Purchase.shared.product != nil {
             let df = DateFormatter(); df.locale = Locale(identifier: Loc.lang); df.setLocalizedDateFormatFromTemplate("d MMMM")
             let rib = Theme.label(Loc.t("unlock.launch", df.string(from: Purchase.launchUntil)), size: max(Theme.minText, 13 * u),
                                   font: Theme.title, color: Theme.damage, stroke: 3)
@@ -101,7 +115,7 @@ final class UnlockScene: MenuScene {
         later.setCaption(Loc.t("unlock.later"), size: 14 * u)
         later.position = CGPoint(x: area.maxX - 110 * u, y: area.minY + 22 * u)
         later.zPosition = 5
-        later.action = { [weak self] in guard self?.busy != true else { return }; Director.shared.present(HomeScene()) }
+        later.action = { [weak self] in guard let self, !self.busy else { return }; if self.laterReturns { self.done() } else { Director.shared.present(HomeScene()) } }
         stage.addChild(later); buttons.append(later)
 
         if Purchase.shared.price == nil {

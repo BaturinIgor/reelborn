@@ -182,7 +182,7 @@ final class SettingsScene: MenuScene {
             un.zPosition = 5
             un.action = { [weak self] in
                 let back = self?.back ?? { Director.shared.present(HomeScene()) }
-                Director.shared.present(UnlockScene { let s = SettingsScene(); s.back = back; Director.shared.present(s) })
+                let pw = UnlockScene { let s = SettingsScene(); s.back = back; Director.shared.present(s) }; pw.laterReturns = true; Director.shared.present(pw)
             }
             stage.addChild(un); buttons.append(un)
         }

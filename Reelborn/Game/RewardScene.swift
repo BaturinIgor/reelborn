@@ -69,7 +69,10 @@ final class RewardScene: SKScene {
             Theme.fit(t, width: 150 * u)
             let d = Theme.label(Loc.t("arcd.\(x.rawValue)"), size: 12 * u, color: Theme.cream, stroke: 2.5)
             d.horizontalAlignmentMode = .left; d.position = CGPoint(x: -14 * u, y: -10 * u); n.addChild(d)
-            Theme.fit(d, width: 200 * u)
+            // R10: "Wheel of Fortun|" ran under the first card; both lines stay in the loot column, above the cards.
+            Theme.fit(t, width: 150 * u)
+            Theme.fit(d, width: 150 * u)
+            n.zPosition = 6
             loot.append(n)
         } else if let a = offer.arcana, let b = offer.arcanaAlt {
             // Two arcana: tap one to keep it (the first is chosen until the player picks the other).
@@ -103,7 +106,10 @@ final class RewardScene: SKScene {
             t.horizontalAlignmentMode = .left; t.position = CGPoint(x: -14 * u, y: 10 * u); n.addChild(t)
             let d = Theme.label(Loc.t("arcd.\(a.rawValue)"), size: 11 * u, color: Theme.cream, stroke: 2.5)
             d.horizontalAlignmentMode = .left; d.position = CGPoint(x: -14 * u, y: -10 * u); n.addChild(d)
-            Theme.fit(d, width: 200 * u)
+            // R10: "Wheel of Fortun|" ran under the first card; both lines stay in the loot column, above the cards.
+            Theme.fit(t, width: 150 * u)
+            Theme.fit(d, width: 150 * u)
+            n.zPosition = 6
             loot.append(n)
         }
         if let al = offer.ally {

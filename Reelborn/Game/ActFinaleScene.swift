@@ -144,7 +144,7 @@ final class ActFinaleScene: MenuScene {
         let rainAt = rowStart + 0.45 * Double(rows.count) + 0.2
         run(.wait(forDuration: rainAt)) { [weak self] in
             guard let self else { return }
-            Sound.shared.play(.coinRain); Sound.shared.play(.fanfare, volume: 0.7)
+            Sound.shared.play(.coinRain)
             if !quiet { self.coinRain() }
         }
         let line = Theme.label(Loc.t("finale.line\(min(cleared, 2))"), size: 17 * u, font: Theme.title, color: Theme.fate, stroke: 3.5)
@@ -155,16 +155,16 @@ final class ActFinaleScene: MenuScene {
         line.run(.sequence([.wait(forDuration: rainAt + 0.5), .fadeIn(withDuration: 0.6)]))
         // The hook for what comes next: the best hit, ghosted ×10, as it will read in the next act.
         if cleared == 1, s.biggestHit > 0 {
-            let ghost = Theme.label(Loc.t("finale.next", "\(s.biggestHit * 10)"), size: 20 * u, font: Theme.title, color: Theme.gold, stroke: 4)
-            ghost.position = CGPoint(x: colX, y: line.position.y - 32 * u); ghost.zPosition = 12; ghost.alpha = 0
-            Theme.fit(ghost, width: area.width * 0.5)
+            let ghost = Theme.label(Loc.t("finale.next", "\(s.biggestHit * 10)"), size: 30 * u, font: Theme.title, color: Theme.gold, stroke: 4)
+            ghost.position = CGPoint(x: colX, y: line.position.y - 38 * u); ghost.zPosition = 12; ghost.alpha = 0
+            Theme.fit(ghost, width: area.width * 0.56)
             stage.addChild(ghost)
             let k = ghost.xScale
             ghost.setScale(k * 1.6)
             ghost.run(.sequence([.wait(forDuration: rainAt + 1.0),
-                                 .group([.fadeAlpha(to: 0.75, duration: 0.3), .scale(to: k, duration: 0.3)]),
-                                 .run { Sound.shared.play(.boom, volume: 0.5, pitch: 1.2) },
-                                 .repeatForever(.sequence([.fadeAlpha(to: 0.45, duration: 0.9), .fadeAlpha(to: 0.8, duration: 0.9)]))]))
+                                 .group([.fadeAlpha(to: 1, duration: 0.3), .scale(to: k, duration: 0.3)]),
+                                 .run { Sound.shared.play(.boom, volume: 0.6, pitch: 1.2); Haptics.hit(1) },
+                                 .repeatForever(.sequence([.scale(to: k * 1.06, duration: 0.7), .scale(to: k, duration: 0.7)]))]))
         }
 
         let b = ButtonNode(art: "btn_primary", size: CGSize(width: 200 * u, height: 44 * u))
