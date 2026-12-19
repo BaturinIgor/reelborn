@@ -1,3 +1,4 @@
-LANGS=en
-JOBS=store_battle:3:30:0 store_boss:12:30:0 store_select:1:5:2 reward:5:7:0 finale:1:14:0 map:1:5:1
+LANGS=en ru de fr es pt it nl pl tr sv da nb fi uk ja ko zh-Hans zh-Hant th id vi
+JOBS=store_battle:3:16:5 store_boss:12:15:7 store_select:1:4:2 reward:5:4:1 finale:1:12:last map:1:4:1
+PAD_JOBS=store_battle:3:16:4 store_boss:12:15:7 store_select:1:4:1 reward:5:4:1 finale:1:20:last map:1:4:1
 DEVICES=phone pad

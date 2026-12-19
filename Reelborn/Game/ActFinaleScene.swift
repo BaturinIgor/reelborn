@@ -79,6 +79,9 @@ final class ActFinaleScene: MenuScene {
         let heroName = Art.has("\(art)_master") ? "\(art)_master" : "hero_\(art)_master"
         if Art.has(heroName) {
             let h = Art.sprite(heroName, height: area.height * 0.62)
+            // On 4:3 screens the hero is wide: keep it left of the plate and the Weaver's line (iPad shot had it over the text).
+            let maxW = (area.midX + 20 * u) - area.width * 0.29 - area.minX - 24 * u
+            if h.size.width > maxW { h.size = CGSize(width: maxW, height: h.size.height * maxW / h.size.width) }
             h.position = CGPoint(x: area.minX + h.size.width * 0.5 + 10 * u, y: area.minY + h.size.height * 0.5 + 6 * u)
             h.zPosition = 10; h.alpha = 0
             let glow = Art.has("vfx_rays") ? Art.sprite("vfx_rays", side: h.size.height * 1.1) : SKSpriteNode()
@@ -145,7 +148,8 @@ final class ActFinaleScene: MenuScene {
             if !quiet { self.coinRain() }
         }
         let line = Theme.label(Loc.t("finale.line\(min(cleared, 2))"), size: 17 * u, font: Theme.title, color: Theme.fate, stroke: 3.5)
-        line.position = CGPoint(x: colX, y: titleY - 82 * u - 1.5 * 38 * u - (2 * 38 + 22) * u - 18 * u)   // under the plate, never on its frame; line.zPosition = 12; line.alpha = 0
+        line.position = CGPoint(x: colX, y: titleY - 82 * u - 1.5 * 38 * u - (2 * 38 + 22) * u - 18 * u)   // under the plate, never on its frame
+        line.zPosition = 12; line.alpha = 0
         Theme.fit(line, width: area.width * 0.56)
         stage.addChild(line)
         line.run(.sequence([.wait(forDuration: rainAt + 0.5), .fadeIn(withDuration: 0.6)]))
