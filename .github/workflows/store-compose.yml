@@ -1,0 +1,37 @@
+# Re-compose store shots from branch store-raw without re-shooting (push tools/store/compose.txt)
+name: Store compose
+on:
+  push:
+    paths: [tools/store/compose.txt]
+permissions:
+  contents: write
+jobs:
+  compose:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Fonts
+        run: |
+          sudo apt-get -qq update && sudo apt-get -qq install -y fonts-noto-cjk fonts-noto-core >/dev/null
+          mkdir -p /tmp/fonts && cp Reelborn/Resources/Fonts/*.ttf /tmp/fonts/
+          cp $(fc-list | grep -o "^[^:]*NotoSerifCJK-Bold.ttc" | head -1) /tmp/fonts/
+          for f in NotoSerif-Bold.ttf NotoSerifThai-Bold.ttf; do cp $(fc-list | grep -o "^[^:]*/$f" | head -1) /tmp/fonts/; done
+          ls /tmp/fonts
+      - name: Compose
+        run: |
+          pip install --quiet pillow
+          git fetch -q --depth 1 origin store-raw && mkdir -p /tmp/raw && git --work-tree=/tmp/raw checkout FETCH_HEAD -- .
+          python3 tools/store/compose.py /tmp/raw /tmp/shots /tmp/fonts
+      - name: Publish
+        env: { TOKEN: "${{ github.token }}" }
+        run: |
+          cd /tmp/shots
+          git init -q && git checkout -qb store-shots
+          git config user.name ci && git config user.email ci@users.noreply.github.com
+          git config http.postBuffer 524288000
+          R="https://x-access-token:${TOKEN}@github.com/${GITHUB_REPOSITORY}"
+          touch .keep && git add .keep && git commit -qm "store shots ${GITHUB_SHA}" && git push -qf "$R" store-shots
+          for d in */; do
+            git add "$d" && git commit -qm "shots $d" || continue
+            for i in 1 2 3 4; do git push -q "$R" store-shots && break; sleep $((i*10)); done
+          done

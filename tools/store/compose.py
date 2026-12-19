@@ -56,7 +56,12 @@ for dev, kind in DEV.items():
         i = 0
         for shot, text in zip(order, lines):
             src = os.path.join(src_dir, shot + ".png")
-            if not os.path.exists(src): print("missing", src); continue
+            if not os.path.exists(src) or os.path.getsize(src) == 0:
+                # A capture that came out empty (a simulator race): the English frame of the same scene stands in.
+                alt = os.path.join(RAW, dev, "en", shot + ".png")
+                print("missing", src, "-> en" if os.path.exists(alt) else "")
+                if not os.path.exists(alt): continue
+                src = alt
             i += 1; n += 1
             compose(src, text, loc).save(os.path.join(out, f"{i:02d}.png"), optimize=True)
 print("composed", n)
