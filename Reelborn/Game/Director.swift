@@ -39,6 +39,7 @@ final class Director {
         case "reward_elite": run.debugReward(.elite)
         case "home": present(HomeScene()); return
         case "select": present(HeroSelectScene()); return
+        case "select_locked": Store.profile.unlockedHeroes = Set(HeroID.allCases); present(HeroSelectScene()); return
         case "stars": Store.profile.stardust = 120; present(ConstellationScene(hero: .knight)); return
         case let s where s.hasPrefix("stars_"):
             // Every hero's figure (Igor: they overlapped). All heroes unlocked so the tabs show too.
@@ -134,7 +135,7 @@ final class Director {
         } else {
             ud.removeObject(forKey: "daily.seed")
         }
-        run = RunState(hero: d.hero(among: Store.profile.unlockedHeroes), seed: d.seed, omen: d.omen, bonus: d.bonus(from: Store.profile))
+        run = RunState(hero: d.hero(among: Store.profile.unlockedHeroes.filter { Purchase.shared.heroOpen($0) }), seed: d.seed, omen: d.omen, bonus: d.bonus(from: Store.profile))
         runStarted = true
         actShown = 0
         route()

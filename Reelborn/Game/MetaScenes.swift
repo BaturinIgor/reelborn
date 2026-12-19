@@ -45,7 +45,7 @@ final class ConstellationScene: MenuScene {
         }
 
         // Hero tabs (unlocked only).
-        let heroes = HeroID.allCases.filter { p.unlockedHeroes.contains($0) }
+        let heroes = HeroID.allCases.filter { p.unlockedHeroes.contains($0) && Purchase.shared.heroOpen($0) }
         for (i, h) in heroes.enumerated() {
             let b = ButtonNode(art: h == hero ? "btn_primary" : "btn_secondary", size: CGSize(width: 96 * u, height: 30 * u))
             Theme.set(b.caption, Loc.t("hero.\(h.rawValue)"), size: 12.5 * u, font: Theme.title)
@@ -73,7 +73,8 @@ final class ConstellationScene: MenuScene {
         }
         for (i, t) in talents.enumerated() {
             let learned = p.talents.contains(t.id)
-            let open = !learned && (t.requires.map { p.talents.contains($0) } ?? true)
+            let paid = !learned && !Purchase.shared.starOpen(i)   // free trial: first stars only
+            let open = !learned && !paid && (t.requires.map { p.talents.contains($0) } ?? true)
             let art = learned ? "talent_star_learned" : open ? "talent_star_available" : "talent_star_locked"
             // Never overlap a neighbour, on any screen: size by the nearest star.
             let near = (0..<talents.count).filter { $0 != i }.map { hypot(pos($0).x - pos(i).x, pos($0).y - pos(i).y) }.min() ?? 100 * u
@@ -98,18 +99,21 @@ final class ConstellationScene: MenuScene {
         // Info + buy.
         guard let id = selected, let t = talents.first(where: { $0.id == id }) else { return }
         let learned = p.talents.contains(t.id)
+        let paid = !learned && !Purchase.shared.starOpen(talents.firstIndex(where: { $0.id == id }) ?? 0)
         let open = !learned && (t.requires.map { p.talents.contains($0) } ?? true)
         let info = Theme.label(Self.describe(t.bonus), size: 15 * u, font: Theme.title, color: Theme.cream, stroke: 3)
         info.position = CGPoint(x: area.midX - 60 * u, y: area.minY + 44 * u)
         Theme.fit(info, width: area.width * 0.5)
         stage.addChild(info)
         let buy = ButtonNode(art: "btn_primary", disabledArt: "btn_disabled", size: CGSize(width: 170 * u, height: 42 * u))
-        Theme.set(buy.caption, learned ? Loc.t("stars.learned") : Loc.t("stars.buy", t.cost), size: 16 * u, font: Theme.title)
+        Theme.set(buy.caption, learned ? Loc.t("stars.learned") : paid ? Loc.t("unlock.full") : Loc.t("stars.buy", t.cost), size: 16 * u, font: Theme.title)
+        Theme.fit(buy.caption, width: buy.size.width * 0.82)
         buy.caption.verticalAlignmentMode = .center
         buy.position = CGPoint(x: area.maxX - 100 * u, y: area.minY + 44 * u)
-        buy.isEnabled = open && p.stardust >= t.cost
+        buy.isEnabled = paid || (open && p.stardust >= t.cost)
         buy.action = { [weak self] in
             guard let self else { return }
+            if paid { let h = self.hero; Purchase.offer { Director.shared.present(ConstellationScene(hero: h)) }; return }
             if Store.profile.buy(talent: t.id, hero: self.hero) {
                 Store.saveProfile()
                 Haptics.hit(0.8); Sound.shared.play(.chime); Sound.shared.play(.sparkle)

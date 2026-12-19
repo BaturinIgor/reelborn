@@ -14,9 +14,18 @@ final class Purchase {
 
     var unlocked: Bool {
         #if DEBUG
-        if let s = Director.shared.shot, s != "settings_locked" { return true }   // CI screenshots (Debug only) play every act
+        if let s = Director.shared.shot, !s.hasSuffix("_locked") { return true }   // CI screenshots (Debug only) play every act
         #endif
         return UserDefaults.standard.bool(forKey: key)
+    }
+    /// The free trial plays two heroes and lights the first stars of each constellation; the rest is the full game.
+    static let trialHeroes: Set<HeroID> = [.knight, .witch]
+    static let trialStars = 3
+    func heroOpen(_ h: HeroID) -> Bool { unlocked || Self.trialHeroes.contains(h) }
+    func starOpen(_ index: Int) -> Bool { unlocked || index < Self.trialStars }
+    /// Opens the purchase screen; "Later" goes back to `back`.
+    static func offer(back: @escaping () -> Void) {
+        let pw = UnlockScene { back() }; pw.laterReturns = true; Director.shared.present(pw)
     }
     /// Price in the player's currency (e.g. «2,99 €»); nil until the App Store answers.
     var price: String? { product?.displayPrice }

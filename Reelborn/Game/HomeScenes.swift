@@ -237,7 +237,7 @@ final class HeroSelectScene: MenuScene {
 
     override func build() {
         let p = Store.profile
-        if !p.unlockedHeroes.contains(hero) { hero = .knight }
+        if !p.unlockedHeroes.contains(hero) || !Purchase.shared.heroOpen(hero) { hero = .knight }
         omen = min(omen, p.maxOmen(for: hero))
         let heroes = HeroID.allCases
         let top = area.maxY - 50 * u, bottom = area.minY + 120 * u
@@ -246,7 +246,8 @@ final class HeroSelectScene: MenuScene {
         let total = 5 * w + 4 * 12 * u
         for (i, id) in heroes.enumerated() {
             let fr = CGRect(x: area.midX - total / 2 + CGFloat(i) * (w + 12 * u), y: bottom, width: w, height: h)
-            let unlocked = p.unlockedHeroes.contains(id)
+            let paid = !Purchase.shared.heroOpen(id)   // free trial: knight and witch only
+            let unlocked = p.unlockedHeroes.contains(id) && !paid
             let b = ButtonNode(art: "panel_small", size: fr.size)
             b.position = CGPoint(x: fr.midX, y: fr.midY)
             let def = Heroes.hero(id)
@@ -265,7 +266,7 @@ final class HeroSelectScene: MenuScene {
                 // How to get this hero: the run count is always reachable, so show what is left of it.
                 let need = Profile.unlockRuns   // witch 2, rogue 4, necromancer 6, alchemist 8
                 let left = max(1, (need[id] ?? 1) - p.runs)
-                let hint = Theme.paragraph(Loc.t("unlock.runs", left), size: 12 * u, color: Theme.cream, width: fr.width * 0.84, maxLines: 3)
+                let hint = Theme.paragraph(paid ? Loc.t("unlock.full") : Loc.t("unlock.runs", left), size: 12 * u, color: Theme.cream, width: fr.width * 0.84, maxLines: 3)
                 hint.position = CGPoint(x: 0, y: -fr.height * 0.12); hint.zPosition = 3
                 b.addChild(hint)
             }
@@ -275,8 +276,12 @@ final class HeroSelectScene: MenuScene {
                 b.addChild(glow)
                 b.setScale(1.04)
             }
-            b.isEnabled = unlocked
-            b.action = { [weak self] in self?.hero = id; self?.omen = 0; self?.layout() }
+            b.isEnabled = unlocked || paid
+            if paid {
+                b.action = { Purchase.offer { Director.shared.present(HeroSelectScene()) } }
+            } else {
+                b.action = { [weak self] in self?.hero = id; self?.omen = 0; self?.layout() }
+            }
             stage.addChild(b); buttons.append(b)
         }
         // Hero blurb.
