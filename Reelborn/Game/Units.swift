@@ -196,7 +196,7 @@ final class EnemyView: SKNode {
     private(set) var intentLine = ""
     /// Where the intent icon sits, in the enemy's parent's coordinates (tooltips anchor to it, off the body).
     /// Left edge of the intent/HP column (the HP bar and the intent icon), in the parent's coordinates.
-    var infoLeftX: CGFloat { position.x + min(bar.position.x - bar.width / 2, intentIcon.position.x - 20) * xScale }
+    var infoLeftX: CGFloat { position.x + min(bar.calculateAccumulatedFrame().minX, intentIcon.position.x - 20) * xScale }   // incl. HP digits wider than the bar
     var intentAnchor: CGPoint { CGPoint(x: position.x + intentIcon.position.x * xScale, y: position.y + intentIcon.position.y * yScale) }
 
     func update(_ s: EnemyState, animated: Bool) {
