@@ -1773,7 +1773,11 @@ final class BattleScene: SKScene {
             let x = hero.position.x + hero.height * 0.52 + h * 0.3 + col * step
             return (CGPoint(x: x, y: hero.position.y), h)
         }
-        let x = hero.position.x - hero.height * 0.5 - col * step * 0.95
+        // iPad: the third fighter ran off the left edge, so the back rank packs tighter when room is short.
+        let first = hero.position.x - hero.height * 0.5
+        let leftmost = area.minX + 16 * u + h * 0.88 * 0.42
+        let back = max(step * 0.45, min(step * 0.95, (first - leftmost) / 2))
+        let x = max(leftmost, first - col * back)
         return (CGPoint(x: x, y: hero.position.y + h * 0.14), h * 0.88)
     }
 
