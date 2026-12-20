@@ -418,8 +418,8 @@ final class BattleScene: SKScene {
         var x = area.minX + area.width * Self.enemyZoneStart
         if m > 0 {
             let h = hero.height * 0.62, step = h * 0.62
-            let cols = CGFloat(min(3, m))
-            let squadEnd = hero.position.x + hero.height * 0.52 + h * 0.3 + (cols - 1) * step + (m > 3 ? step * 0.5 : 0) + h * 0.35
+            let cols = CGFloat((m + 1) / 2)   // front rank only: the back rank stands left of the hero (squadSlot)
+            let squadEnd = hero.position.x + hero.height * 0.52 + h * 0.3 + (cols - 1) * step + h * 0.35
             x = max(x, squadEnd + 10 * u)
         }
         return min(x, area.minX + area.width * 0.58)
@@ -1762,18 +1762,19 @@ final class BattleScene: SKScene {
     private var squadActIndex: [AllyID: Int] = [:]
 
     private func squadSlot(_ i: Int) -> (CGPoint, CGFloat) {
-        // Igor (playtest 2): fighters hid behind the hero and were tiny. They now stand IN FRONT of the hero,
-        // between him and the enemy (that ground was empty), big, in two ranks of three; never under the hero.
-        // Playtest 3: the row ran into the first enemy (its HP bar sat under the fighters' stars).
-        // The squad now ends where the enemy zone starts (layoutEnemies: 42% of the width), shrinking to fit.
-        // The enemy zone moves right to make room for it (enemyZoneMinX), so fighters keep their size.
-        let start = hero.position.x + hero.height * 0.52
+        // Igor (playtest 2): fighters hid behind the hero and were tiny, so the front rank stands IN FRONT of the hero.
+        // Playtest 3: one long row ran into the enemies. Igor (Dec 20): «под героем тоже ставить армию» — the squad is
+        // now two ranks with depth: even indices = front rank right of the hero (on his feet line), odd = back rank
+        // behind and left of the hero, a bit higher and smaller, drawn behind him. Max 6 → 3 + 3, half the old length.
         let h = hero.height * 0.62
         let step = h * 0.62
-        let col = i % 3, row = i / 3
-        let x = start + h * 0.3 + CGFloat(col) * step + CGFloat(row) * step * 0.5
-        let y = hero.position.y + CGFloat(row) * h * 0.16
-        return (CGPoint(x: x, y: y), row == 0 ? h : h * 0.9)
+        let col = CGFloat(i / 2)
+        if i % 2 == 0 {
+            let x = hero.position.x + hero.height * 0.52 + h * 0.3 + col * step
+            return (CGPoint(x: x, y: hero.position.y), h)
+        }
+        let x = hero.position.x - hero.height * 0.5 - col * step * 0.95
+        return (CGPoint(x: x, y: hero.position.y + h * 0.14), h * 0.88)
     }
 
     /// Draws the squad from the battle state. `fresh` = index of the member that just joined / merged.
@@ -1796,7 +1797,7 @@ final class BattleScene: SKScene {
             let s = Art.sprite(art, height: h)
             s.anchorPoint = CGPoint(x: 0.5, y: 0)
             s.position = p
-            s.zPosition = 22 - CGFloat(i / 3)   // in front of the hero (20)
+            s.zPosition = i % 2 == 0 ? 22 - CGFloat(i) * 0.01 : 19 - CGFloat(i) * 0.01   // front rank before the hero (20), back rank behind
             let r = a.rarity ?? 0
             if r == 1 { s.color = Theme.gold; s.colorBlendFactor = 0.28 }
             if r >= 1 {
@@ -1813,7 +1814,6 @@ final class BattleScene: SKScene {
             stars.position = CGPoint(x: 0, y: h + 8 * u)
             stars.zPosition = 2
             if a.level <= 1 { stars.isHidden = true }   // a fresh ★ needs no badge; fewer plaques, less clutter
-            stars.position.y += CGFloat(i / 3) * 18 * u     // the back rank's badges sit above the front rank's
             if Art.has("chip_preview") && a.level > 1 {
                 // A small carved plaque behind the stars, so the level reads over any background.
                 let pl = Art.sprite("chip_preview", width: max(stars.frame.width * 1.4, 30 * u))
