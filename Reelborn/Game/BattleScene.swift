@@ -410,9 +410,12 @@ final class BattleScene: SKScene {
         built = true
     }
 
+    /// Enemies stand right of this share of the width; the squad stays left of it.
+    static let enemyZoneStart: CGFloat = 0.42
+
     private func layoutEnemies(animated: Bool) {
         let b = battle
-        let zoneMinX = area.minX + area.width * 0.42
+        let zoneMinX = area.minX + area.width * Self.enemyZoneStart
         let zone = CGRect(x: zoneMinX, y: floorY, width: area.maxX - zoneMinX - 6 * u, height: stageH)
         let alive = b.enemies.filter { $0.isAlive || enemyViews[$0.id] != nil }
         let n = max(1, alive.count)
@@ -444,6 +447,8 @@ final class BattleScene: SKScene {
             let x = zone.minX + slot * (CGFloat(i) + 0.5)
             let y = floorY + (i % 2 == 1 ? 6 * u : 0)
             if animated { view.run(.move(to: CGPoint(x: x, y: y), duration: 0.25)) } else { view.position = CGPoint(x: x, y: y) }
+            // A boss's info block stands at its left; never let it reach over the squad.
+            if e.def.tier == .boss { view.shiftInfo(to: max(0, zoneMinX - (x + view.infoLeftBase * view.xScale))) }
             view.zPosition = 20 + (i % 2 == 1 ? 0 : 2) + CGFloat(i) * 0.1
         }
         for (id, v) in enemyViews { v.setTargeted(id == b.target && b.enemies.first { $0.id == id }?.isAlive == true) }
@@ -609,10 +614,14 @@ final class BattleScene: SKScene {
         let fancy = Art.has("chip_preview")
         // Keep the chip row clear of the turn plaque (14u of air) and of the gold plaque on the right.
         let leftEdge = (turnRibbon.parent != nil ? max(turnRibbon.frame.maxX, turnText.frame.maxX) : turnText.frame.maxX) + 14 * u
-        let rightEdge = (goldPlaque.parent != nil ? goldPlaque.frame.minX : goldText.frame.minX - 30 * u) - 10 * u
+        var rightEdge = (goldPlaque.parent != nil ? goldPlaque.frame.minX : goldText.frame.minX - 30 * u) - 10 * u
+        // The clover (luck) chip sits left of the gold: the row used to run under it (playtest 3).
+        if !luckChip.isHidden, luckChip.parent != nil { rightEdge = min(rightEdge, luckChip.calculateAccumulatedFrame().minX - 10 * u) }
+        // Too many for the room: keep the most important (damage first), never squeeze under 44u each.
+        while chips.count > 1 && CGFloat(chips.count) * 44 * u > rightEdge - leftEdge { chips.removeLast() }
         let w = min(fancy ? 74 * u : 62 * u, max(44 * u, (rightEdge - leftEdge) / CGFloat(max(1, chips.count))))
         let halfRow = CGFloat(chips.count) * w / 2
-        preview.position.x = max(reel.position.x, leftEdge + halfRow)
+        preview.position.x = min(max(reel.position.x, leftEdge + halfRow), rightEdge - halfRow)
         for (i, c) in chips.enumerated() {
             let n = SKNode()
             n.position = CGPoint(x: (CGFloat(i) - CGFloat(chips.count - 1) / 2) * w, y: 0)
@@ -1487,7 +1496,8 @@ final class BattleScene: SKScene {
                         let size = min(124, 30 + 16 * log2(1 + CGFloat(rel) / 20) + 5 * log10(CGFloat(max(1, self.battle.numberScale)))) * self.u
                         // The number pops beside the body, on the hero's side, and rises clear of the HP bar.
                         let numAt = CGPoint(x: p.x - v.height * 0.42, y: p.y)
-                        FX.number("\(amount)", in: self.stage, at: numAt, size: size, color: Self.tierColor(tier), z: 85, rise: 34)
+                        FX.number("\(amount)", in: self.stage, at: numAt, size: size, color: Self.tierColor(tier), z: 85, rise: 34,
+                                  maxY: self.stage.convert(CGPoint(x: 0, y: self.area.maxY - 50 * self.u), from: self).y)
                         if blocked > 0 { FX.number(Loc.t("blocked", blocked), in: self.stage, at: numAt + CGPoint(x: 0, y: -size * 0.9), size: 14 * self.u, color: Theme.block, z: 85, delay: 0.1) }
                         FX.burst(in: self.stage, at: p, count: min(14, 4 + rel / 3), radius: v.height * 0.5, size: 22 * self.u, z: 62)
                         let shakes: [CGFloat] = [3, 5, 8, 12, 18], times = [0.2, 0.25, 0.3, 0.4, 0.55]
@@ -1742,10 +1752,12 @@ final class BattleScene: SKScene {
     private func squadSlot(_ i: Int) -> (CGPoint, CGFloat) {
         // Igor (playtest 2): fighters hid behind the hero and were tiny. They now stand IN FRONT of the hero,
         // between him and the enemy (that ground was empty), big, in two ranks of three; never under the hero.
-        let h = hero.height * 0.68
+        // Playtest 3: the row ran into the first enemy (its HP bar sat under the fighters' stars).
+        // The squad now ends where the enemy zone starts (layoutEnemies: 42% of the width), shrinking to fit.
         let start = hero.position.x + hero.height * 0.52
-        let end = area.minX + area.width * 0.63
-        let step = max(h * 0.62, min(h * 0.9, (end - start) / 2.6))
+        let end = area.minX + area.width * Self.enemyZoneStart - 6 * u
+        let h = max(hero.height * 0.42, min(hero.height * 0.68, (end - start) / 2.35))
+        let step = max(h * 0.5, min(h * 0.9, (end - start - h * 0.8) / 2.5))
         let col = i % 3, row = i / 3
         let x = start + h * 0.3 + CGFloat(col) * step + CGFloat(row) * step * 0.5
         let y = hero.position.y + CGFloat(row) * h * 0.16
@@ -1783,7 +1795,8 @@ final class BattleScene: SKScene {
                 aura.run(.repeatForever(.rotate(byAngle: .pi * 2, duration: r == 2 ? 6 : 12)))
                 s.addChild(aura)
             }
-            let stars = Theme.label(String(repeating: "★", count: max(1, a.level)), size: 13 * u, font: Theme.number,
+            // "3★" instead of "★★★": the plaques of neighbours no longer run into each other.
+            let stars = Theme.label("\(max(1, a.level))★", size: 13 * u, font: Theme.number,
                                     color: r == 2 ? UIColor(red: 0.75, green: 0.9, blue: 1, alpha: 1) : Theme.gold, stroke: 3)
             stars.position = CGPoint(x: 0, y: h + 8 * u)
             stars.zPosition = 2
@@ -1791,7 +1804,7 @@ final class BattleScene: SKScene {
             stars.position.y += CGFloat(i / 3) * 18 * u     // the back rank's badges sit above the front rank's
             if Art.has("chip_preview") && a.level > 1 {
                 // A small carved plaque behind the stars, so the level reads over any background.
-                let pl = Art.sprite("chip_preview", width: max(stars.frame.width * 1.5, 34 * u))
+                let pl = Art.sprite("chip_preview", width: max(stars.frame.width * 1.4, 30 * u))
                 pl.position = CGPoint(x: 0, y: stars.position.y + 1 * u); pl.zPosition = 1.5
                 s.addChild(pl)
             }

@@ -59,6 +59,12 @@ final class Director {
             run.allies = [AllyInstance(id: .swordsman, level: 3, cls: .berserker), AllyInstance(id: .archer, level: 2, rarity: 1),
                           AllyInstance(id: .priestess, level: 1), AllyInstance(id: .hound, level: 2), AllyInstance(id: .golem, level: 1, rarity: 2)]
             run.debugEnter(.elite)
+        case "squad_boss":
+            // A full squad of ★★★ against an act 2 boss with a minion: the busiest battle layout (playtest 3).
+            run.allies = [AllyInstance(id: .swordsman, level: 3), AllyInstance(id: .priestess, level: 3), AllyInstance(id: .swordsman, level: 3),
+                          AllyInstance(id: .swordsman, level: 2), AllyInstance(id: .archer, level: 3), AllyInstance(id: .golem, level: 2)]
+            run.act = 2
+            run.debugEnter(.boss)
         case "story": present(StoryScene(pages: StoryScene.intro + StoryScene.ending) { [weak self] in self?.present(HomeScene()) }); return
         case "settings", "settings_locked": present(SettingsScene()); return
         case "end":

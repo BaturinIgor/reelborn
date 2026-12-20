@@ -82,6 +82,18 @@ final class EnemyView: SKNode {
     private let intentBubble = SKSpriteNode()
     private let statusRow = SKNode()
     private var intentBaseX: CGFloat = 0
+    private var infoShift: CGFloat = 0
+    private var unitSize: CGFloat = 1
+    /// Left edge of the bar + intent block, in this node's space, before any shift.
+    var infoLeftBase: CGFloat { bar.position.x - infoShift - bar.width / 2 - 30 * unitSize }
+    /// Moves the bar, intent and statuses right by `dx` (a boss beside a minion: its info block hung over the squad).
+    func shiftInfo(to dx: CGFloat) {
+        let d = dx - infoShift
+        guard abs(d) > 0.5 else { return }
+        infoShift = dx
+        for n in [bar, intentIcon, intentText, intentBubble, statusRow] as [SKNode] { n.position.x += d }
+        intentBaseX += d
+    }
     private var chipSig = ""
     private let targetGlow: SKSpriteNode
     let height: CGFloat
@@ -135,6 +147,7 @@ final class EnemyView: SKNode {
         bar.set(state.hp, max: state.maxHP, animated: false)
 
         intentBaseX = bar.position.x
+        unitSize = unit
         intentIcon.position = CGPoint(x: bar.position.x - 12 * unit, y: bar.position.y + 36 * unit)
         intentIcon.zPosition = 6
         addChild(intentIcon)

@@ -88,7 +88,10 @@ enum FX {
             let hit = live.contains { $0.parent == key && $0.end > start && $0.start < end
                 && abs($0.p.x - q.x) < ($0.w + w) / 2 && abs($0.p.y - q.y) < max($0.h, hgt) }
             if !hit { break }
-            q = CGPoint(x: p.x + (step % 2 == 0 ? 1 : -1) * w * 0.25, y: q.y - hgt)
+            // Big hit numbers stepped a whole row DOWN and landed over the machine («1800» twice, one over «Сдвиг»).
+            // Now a clash steps sideways (alternating) and only a little lower.
+            let side: CGFloat = step % 2 == 0 ? 1 : -1, k = CGFloat(step / 2 + 1)
+            q = CGPoint(x: p.x + side * (w * 0.55 + 6) * k, y: p.y - hgt * 0.25 * k)
         }
         // Never rise under the top bar (e.g. Finnish "3 torjuttu" over a tall hero).
         if let maxY { q.y = min(q.y, maxY - rise - hgt * 0.6) }

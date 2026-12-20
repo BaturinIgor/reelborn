@@ -82,10 +82,12 @@ final class HomeScene: MenuScene {
                 name.horizontalAlignmentMode = .left
                 name.position = CGPoint(x: x0, y: y + 8 * u); name.zPosition = 6
                 Theme.fit(name, width: w)
-                let desc = Theme.label(Loc.t("ruled.\(rule.rawValue)"), size: 12 * u, color: Theme.cream, stroke: 2.5)
-                desc.horizontalAlignmentMode = .left
-                desc.position = CGPoint(x: x0, y: y - 9 * u); desc.zPosition = 6
-                Theme.fit(desc, width: w)
+                // The description wraps under the name as left-aligned lines (a fitted label wrapped around its centre
+                // and covered the name on phones: «Паломник» over «Иерофант и Умеренность…»).
+                let desc = Theme.paragraph(Loc.t("ruled.\(rule.rawValue)"), size: 12 * u, color: Theme.cream, width: w, maxLines: 3)
+                for case let l as SKLabelNode in desc.children { l.horizontalAlignmentMode = .left }
+                name.position.y = y + 12 * u
+                desc.position = CGPoint(x: x0, y: y - 8 * u); desc.zPosition = 6
                 stage.addChild(name); stage.addChild(desc)
                 name.run(.repeatForever(.sequence([.fadeAlpha(to: 0.7, duration: 1.1), .fadeAlpha(to: 1, duration: 1.1)])))
             }
