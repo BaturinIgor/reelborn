@@ -146,6 +146,10 @@ final class BarNode: SKNode {
             let size = textBelow ? max(13, height * 0.95) : max(slotH * 0.95, height * 0.3)
             Theme.set(text, "\(max(0, v))/\(maxValue)", size: size, color: Theme.cream, stroke: 3)
             text.verticalAlignmentMode = .center
+            // Big boss numbers ("81100/81100") ran past the frame and under its skull cap: keep them inside the frame.
+            text.setScale(1)
+            let room = width * 0.74
+            if text.frame.width > room { text.setScale(max(12 / size, room / text.frame.width)) }   // never under 12 pt
             // Igor (playtest 2): under the bar the digits sat low, over the enemy's head. Now they ride on the bar itself.
             if textBelow { text.position = CGPoint(x: textX, y: 0); text.zPosition = 3 }
         }
