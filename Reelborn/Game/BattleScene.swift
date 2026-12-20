@@ -410,12 +410,24 @@ final class BattleScene: SKScene {
         built = true
     }
 
-    /// Enemies stand right of this share of the width; the squad stays left of it.
+    /// Enemies stand right of 42% of the width, or right of the squad when it is wider (playtest 3: fighters
+    /// ran into the first enemy and its HP bar).
     static let enemyZoneStart: CGFloat = 0.42
+    private var enemyZoneMinX: CGFloat {
+        let m = battle.allies.count
+        var x = area.minX + area.width * Self.enemyZoneStart
+        if m > 0 {
+            let h = hero.height * 0.62, step = h * 0.62
+            let cols = CGFloat(min(3, m))
+            let squadEnd = hero.position.x + hero.height * 0.52 + h * 0.3 + (cols - 1) * step + (m > 3 ? step * 0.5 : 0) + h * 0.35
+            x = max(x, squadEnd + 10 * u)
+        }
+        return min(x, area.minX + area.width * 0.58)
+    }
 
     private func layoutEnemies(animated: Bool) {
         let b = battle
-        let zoneMinX = area.minX + area.width * Self.enemyZoneStart
+        let zoneMinX = enemyZoneMinX
         let zone = CGRect(x: zoneMinX, y: floorY, width: area.maxX - zoneMinX - 6 * u, height: stageH)
         let alive = b.enemies.filter { $0.isAlive || enemyViews[$0.id] != nil }
         let n = max(1, alive.count)
@@ -1555,7 +1567,7 @@ final class BattleScene: SKScene {
                         return
                     }
                     let idx = self.battle.allies.lastIndex { $0.id == ally && $0.level == level } ?? (self.battle.allies.count - 1)
-                    self.refreshSquad(fresh: idx)
+                    self.refreshSquad(fresh: idx); self.layoutEnemies(animated: true)
                     let (p, h) = self.squadSlot(idx)
                     let c = p + CGPoint(x: 0, y: h * 0.2)
                     if Art.has("vfx_summon_1") { FX.flipbook("vfx_summon", in: self.stage, at: c, width: h * 1.6, z: 18, frameTime: 0.12) }
@@ -1754,10 +1766,10 @@ final class BattleScene: SKScene {
         // between him and the enemy (that ground was empty), big, in two ranks of three; never under the hero.
         // Playtest 3: the row ran into the first enemy (its HP bar sat under the fighters' stars).
         // The squad now ends where the enemy zone starts (layoutEnemies: 42% of the width), shrinking to fit.
+        // The enemy zone moves right to make room for it (enemyZoneMinX), so fighters keep their size.
         let start = hero.position.x + hero.height * 0.52
-        let end = area.minX + area.width * Self.enemyZoneStart - 6 * u
-        let h = max(hero.height * 0.42, min(hero.height * 0.68, (end - start) / 2.35))
-        let step = max(h * 0.5, min(h * 0.9, (end - start - h * 0.8) / 2.5))
+        let h = hero.height * 0.62
+        let step = h * 0.62
         let col = i % 3, row = i / 3
         let x = start + h * 0.3 + CGFloat(col) * step + CGFloat(row) * step * 0.5
         let y = hero.position.y + CGFloat(row) * h * 0.16
