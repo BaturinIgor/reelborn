@@ -56,8 +56,8 @@ final class ActFinaleScene: MenuScene {
                 FX.burst(in: self.stage, at: c, count: quiet ? 8 : 22, radius: bossH * 0.6, size: 20 * self.u, art: Art.has("particle_mote") ? "particle_mote" : "vfx_spark", z: 4, color: Theme.cream)
             }
             // Cream motes rise out of the fading figure: a handful of existing sprites, one finite action each (no emitter).
-            // HOOK(calm): decorative, could be skipped when calm.
-            if Art.has("particle_mote") {
+            // Decoration: skipped while the phone is hot or saving power.
+            if Art.has("particle_mote"), !Director.shared.calm {
                 for i in 0..<(quiet ? 6 : 14) {
                     let m = Art.sprite("particle_mote", side: CGFloat.random(in: 16...30) * u)
                     m.blendMode = .add; m.color = Theme.cream; m.colorBlendFactor = 0.7
@@ -113,7 +113,6 @@ final class ActFinaleScene: MenuScene {
             stage.addChild(h)
             h.position.x -= 60 * u
             let enter = SKAction.group([.fadeIn(withDuration: 0.35), .moveBy(x: 60 * u, y: 0, duration: 0.45)]); enter.timingMode = .easeOut
-            // HOOK(calm): the two idle loops below (breathing, halo turn) are decorative.
             h.run(.sequence([.wait(forDuration: 1.5), enter,
                              .repeatForever(.sequence([.scaleY(to: 1.015, duration: 1.4), .scaleY(to: 1, duration: 1.4)]))]))
             glow.run(.sequence([.wait(forDuration: 1.5), .fadeAlpha(to: Prefs.flash ? 0.8 : 0.5, duration: 0.6),
@@ -188,7 +187,7 @@ final class ActFinaleScene: MenuScene {
         run(.wait(forDuration: rainAt)) { [weak self] in
             guard let self else { return }
             Sound.shared.play(.coinRain)
-            if !quiet { self.coinRain() }   // HOOK(calm): decorative
+            if !quiet, !Director.shared.calm { self.coinRain() }   // decoration: not on a hot phone
         }
         line.position = CGPoint(x: colX, y: lineY)
         line.zPosition = 12; line.alpha = 0

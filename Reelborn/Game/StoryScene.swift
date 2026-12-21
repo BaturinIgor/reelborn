@@ -114,7 +114,7 @@ final class StoryScene: SKScene, SafeScene {
         p.addChild(para)
         if let title {
             let t = Theme.label(title, size: 30 * u, font: Theme.title, color: Theme.gold, stroke: 4)
-            t.position = CGPoint(x: area.midX, y: area.minY + scrollH + (pages.count > 1 ? 44 : 30) * u)
+            t.position = CGPoint(x: area.midX, y: area.minY + scrollH + (pages.count > 1 ? 68 : 52) * u)
             t.zPosition = 12
             Theme.fit(t, width: area.width * 0.9)
             t.alpha = 0
@@ -130,10 +130,12 @@ final class StoryScene: SKScene, SafeScene {
         }
         let revealTime = 0.9 + Double(para.children.count) * 0.45
         // «Tap to continue ▸» once the words are in, with the page number.
-        let hintText = pages.count > 1 ? "\(Loc.t("story.tap"))   \(index + 1)/\(pages.count)" : Loc.t("story.tap")
-        let hint = Theme.label(hintText, size: max(Theme.minText, 13 * u), font: Theme.title, color: Theme.gold, stroke: 3)
-        hint.horizontalAlignmentMode = .right
-        hint.position = CGPoint(x: area.maxX - 8 * u, y: area.minY + scrollH + 8 * u)
+        // R11: it sat on the scroll's right roller. Now centred above the scroll, over the page dots
+        // (the dots already say which page this is, so the "3/7" is gone).
+        let hint = Theme.label(Loc.t("story.tap"), size: max(Theme.minText, 13 * u), font: Theme.title, color: Theme.gold, stroke: 3)
+        hint.verticalAlignmentMode = .center
+        hint.position = CGPoint(x: area.midX, y: area.minY + scrollH + 32 * u)
+        Theme.fit(hint, width: area.width * 0.6)
         hint.zPosition = 13
         hint.alpha = 0
         p.addChild(hint)

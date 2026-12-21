@@ -151,7 +151,9 @@ final class ShopScene: MenuScene {
         switch k {
         case .symbol(let id):
             let d = Catalog.symbol(id)
-            return (d.art, Describe.name(id), Describe.lines(d).first ?? "")
+            // R11: every rule, not only the first (the Anvil read as "1 block"); the card drops whole rules from the
+            // end only when even its smallest icon leaves no room.
+            return (d.art, Describe.name(id), Describe.lines(d).joined(separator: ". "))
         case .arcana(let a): return (a.art, Loc.t("arc.\(a.rawValue)"), Loc.t("arcd.\(a.rawValue)"))
         case .ally(let a): return (a.art, Loc.t("ally.\(a.rawValue)"), Loc.t("ally.desc", Loc.t("tag.\(a.comboTag.rawValue)")))
         case .heal(let h): return ("icon_heal", Loc.t("shop.heal"), Loc.t("shop.heal.d", h))

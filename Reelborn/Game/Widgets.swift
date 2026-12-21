@@ -6,6 +6,8 @@ final class ButtonNode: SKSpriteNode {
     var action: (() -> Void)?
     let caption = OutlinedLabel()
     var isEnabled = true { didSet { refresh() } }
+    /// Greyed like a disabled button, yet still tappable: a locked thing that leads to the purchase screen.
+    var isDimmed = false { didSet { refresh() } }
     private var art: String
     private var artDisabled: String?
     /// The art lives on a child plate, 9-sliced when the button is wider than the art: stretching the whole picture
@@ -64,9 +66,10 @@ final class ButtonNode: SKSpriteNode {
 
     private func refresh() {
         if !isEnabled, let d = artDisabled, Art.has(d) { applyArt(d) } else { applyArt(art) }
-        plate.colorBlendFactor = isEnabled ? 0 : 0.55
+        let grey = !isEnabled || isDimmed
+        plate.colorBlendFactor = grey ? 0.55 : 0
         plate.color = .black
-        caption.alpha = isEnabled ? 1 : 0.55
+        caption.alpha = grey ? 0.55 : 1
     }
 
     func press() {

@@ -183,7 +183,7 @@ final class MapScene: SKScene {
             var k = 0
             for n in fromNodes {
                 for id in n.next where avail.contains(id) || here == nil {
-                    guard k < 3 else { break }   // HOOK(calm): these running lights are decorative
+                    guard k < 3, !Director.shared.calm else { break }   // running lights are decoration: none on a hot phone
                     let a = pos(n), b = pos(run.map.node(id)), mx = (a.x + b.x) / 2
                     let p = CGMutablePath(); p.move(to: a)
                     p.addCurve(to: b, control1: CGPoint(x: mx, y: a.y), control2: CGPoint(x: mx, y: b.y))
@@ -234,7 +234,7 @@ final class MapScene: SKScene {
                 let ring = Art.sprite(Art.has("tile_highlight") ? "tile_highlight" : "vfx_spark", side: side * 1.35)
                 ring.blendMode = .add
                 ring.zPosition = -1; ring.alpha = 0.7
-                ring.run(.repeatForever(.rotate(byAngle: .pi * 2, duration: 18)))   // HOOK(calm): decorative
+                if !Director.shared.calm { ring.run(.repeatForever(.rotate(byAngle: .pi * 2, duration: 18))) }
                 s.addChild(ring)
             }
             world.addChild(s)
@@ -242,8 +242,10 @@ final class MapScene: SKScene {
         }
         if !glowLayer.children.isEmpty {
             glowLayer.alpha = 0.6
-            // HOOK(calm): when calm the glow can simply stay at a fixed alpha.
+            // On a hot phone the glow simply stays lit.
+            if Director.shared.calm { glowLayer.alpha = 0.8 } else {
             glowLayer.run(.repeatForever(.sequence([.fadeAlpha(to: 0.9, duration: 0.6), .fadeAlpha(to: 0.45, duration: 0.6)])))
+            }
         }
         // "You are here": the hero's own small figure. On the node they stand on (it used to float above it and ran
         // into the top bar); before the first step, at the gate left of the first column (R11: no marker at all there).
@@ -260,8 +262,9 @@ final class MapScene: SKScene {
         if let at = tokenAt {
             token.position = at
             token.zPosition = 8
-            // HOOK(calm): the bob is decorative.
+            if !Director.shared.calm {
             token.run(.repeatForever(.sequence([.moveBy(x: 0, y: 4 * u, duration: 0.7), .moveBy(x: 0, y: -4 * u, duration: 0.7)])))
+            }
             world.addChild(token)
         }
         if here == nil {

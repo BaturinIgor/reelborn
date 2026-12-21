@@ -109,8 +109,9 @@ final class HomeScene: MenuScene {
                 name.position = CGPoint(x: x0 + padX, y: y + content / 2 - ns * 0.55); name.zPosition = 6
                 desc.position = CGPoint(x: x0 + padX, y: name.position.y - ns * 0.55 - 4 * u - ds * 0.61); desc.zPosition = 6
                 stage.addChild(name); stage.addChild(desc)
-                // HOOK(calm): decorative pulse on the omen's name.
-                name.run(.repeatForever(.sequence([.fadeAlpha(to: 0.7, duration: 1.1), .fadeAlpha(to: 1, duration: 1.1)])))
+                if !Director.shared.calm {
+                    name.run(.repeatForever(.sequence([.fadeAlpha(to: 0.7, duration: 1.1), .fadeAlpha(to: 1, duration: 1.1)])))
+                }
             }
             y -= step
         }

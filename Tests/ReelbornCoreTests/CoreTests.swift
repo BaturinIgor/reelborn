@@ -527,4 +527,45 @@ final class CoreTests: XCTestCase {
         run.apply(.gamble(chance: 0, win: [], lose: [.hp(-12)]))
         XCTAssertEqual(run.hp, 0)
     }
+
+    // MARK: R11: enrage per act, first fight, player tiers
+
+    func testBossEnragesLaterInActOne() {
+        XCTAssertEqual(Balance.bossEnrageTurn(1), 22)
+        XCTAssertEqual(Balance.bossEnrageTurn(2), 18)
+        XCTAssertEqual(Balance.bossEnrageTurn(3), 18)
+    }
+
+    func testEveryTierFinishesItsRuns() {
+        for tier in BotTier.allCases {
+            for i in 0..<5 {
+                var run = RunState(hero: i % 2 == 0 ? .knight : .witch, seed: UInt64(i * 7919 + 17))
+                var rng = SeededRNG(seed: UInt64(i * 31 + 5))
+                Bot(tier: tier).playRun(&run, rng: &rng)
+                XCTAssertTrue(run.screen == .victory || run.screen == .defeat, "\(tier.rawValue) run \(i) stuck on \(run.screen)")
+            }
+        }
+    }
+
+    func testStrongTierIsTheOldBot() {
+        var a = RunState(hero: .witch, seed: 99), b = RunState(hero: .witch, seed: 99)
+        var ra = SeededRNG(seed: 5), rb = SeededRNG(seed: 5)
+        Bot(skill: 0.8).playRun(&a, rng: &ra)
+        Bot(tier: .strong).playRun(&b, rng: &rb)
+        XCTAssertEqual(a, b)
+    }
+
+    func testTrialLifeStopsAfterActOneAndKeepsToTrialStars() {
+        let life = BotLife.play(tier: .strong, hero: .knight, runs: 8, seed: 3, trial: true)
+        XCTAssertEqual(life.count, 8)
+        for (k, r) in life.enumerated() {
+            XCTAssertEqual(r.index, k + 1)
+            XCTAssertFalse(r.won, "the trial never reaches the last boss")
+            XCTAssertLessThanOrEqual(r.stars, TrialRules.stars)
+            if r.deathAct > 0 { XCTAssertEqual(r.deathAct, 1) } else { XCTAssertTrue(r.clearedAct1) }
+            if k > 0 { XCTAssertGreaterThanOrEqual(r.stars, life[k - 1].stars, "stars are never lost") }
+        }
+        let full = BotLife.play(tier: .strong, hero: .knight, runs: 3, seed: 3, trial: false)
+        XCTAssertEqual(full.count, 3)
+    }
 }

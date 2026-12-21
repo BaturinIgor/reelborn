@@ -231,15 +231,30 @@ final class RewardScene: SKScene {
         let tiers: [(Double, Double, Double, Double, Double)] = [
             (0.42, 0.2, -0.01, 0.8, 0.44), (0.32, 0.225, 0.07, 0.8, 0.44),
             (0.25, 0.245, 0.125, 0.8, 0.44), (0.25, 0.245, 0.125, 0.9, 0.47)]
-        for (k, (sd, ay, ut, tf, fb)) in tiers.enumerated() {
+        func setTier(_ k: Int) -> (needed: Int, upperCap: Int) {
+            let (sd, ay, ut, tf, fb) = tiers[k]
             artSide = w * CGFloat(sd); artY = h * CGFloat(ay); upperTop = h * CGFloat(ut)
             tw = w * CGFloat(tf); footBottom = -h * CGFloat(fb)
             footCap = max(0, Int((footTop - footBottom) / lineH))
             let needed = rules.reduce(0) { $0 + Theme.wrap($1, font: Theme.number, size: ts, width: tw).count }
-            let upperCap = max(1, Int((upperTop + h * 0.19) / lineH))
-            let (a, b) = Self.splitRules(rules, size: ts, width: tw, upperCap: upperCap, footCap: footCap)
-            if a.count + b.count >= needed || k == tiers.count - 1 { break }
+            return (needed, max(1, Int((upperTop + h * 0.19) / lineH)))
         }
+        // R11 (the Anvil): first try to keep every rule above the ribbon, so the rarity line stays at the foot;
+        // the picture gives way for that. Only a symbol too wordy for any picture size spills under the ribbon.
+        var pick = -1
+        for k in tiers.indices {
+            let t = setTier(k)
+            if t.needed <= t.upperCap { pick = k; break }
+        }
+        if pick < 0 {
+            pick = tiers.count - 1
+            for k in tiers.indices {
+                let t = setTier(k)
+                let (a, b) = Self.splitRules(rules, size: ts, width: tw, upperCap: t.upperCap, footCap: footCap)
+                if a.count + b.count >= t.needed { pick = k; break }
+            }
+        }
+        _ = setTier(pick)
         let art = Art.sprite(d.art, side: artSide)
         art.position = CGPoint(x: 0, y: artY)
         art.zPosition = 2

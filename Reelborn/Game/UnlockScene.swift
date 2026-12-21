@@ -18,6 +18,8 @@ final class UnlockScene: MenuScene {
 
     override func didMove(to view: SKView) {
         super.didMove(to: view)
+        // The offer has a voice of its own: the drowned bell of act 2 (once, not on every re-layout).
+        Sound.shared.play(.toll, volume: 0.7)
         // A purchase approved later (Ask to Buy, a slow network) unlocks this screen too.
         NotificationCenter.default.addObserver(self, selector: #selector(unlockedElsewhere), name: Purchase.unlockedNote, object: nil)
     }
@@ -35,82 +37,94 @@ final class UnlockScene: MenuScene {
 
     override func build() {
         let ts = max(Theme.minText, 15 * u)
-        // The act 2 boss waits in the dark behind the offer: what the trial ends on, and what the purchase opens.
+        let small = max(Theme.minText, 13 * u)
+        // The act 2 boss waits behind the offer: what the trial ends on, and what the purchase opens.
+        // R11: he was tinted almost black and nobody saw him; now he reads as a figure in the cathedral's dark.
         if Art.has("enemy_boss_tide_bishop") {
             let boss = Art.sprite("enemy_boss_tide_bishop", height: area.height * 0.72)
             boss.position = CGPoint(x: area.maxX - boss.size.width * 0.32, y: area.midY - 6 * u)
-            boss.color = UIColor(red: 0.05, green: 0.08, blue: 0.16, alpha: 1); boss.colorBlendFactor = 0.93
+            boss.color = UIColor(red: 0.05, green: 0.08, blue: 0.16, alpha: 1); boss.colorBlendFactor = 0.6
             boss.alpha = 0; boss.zPosition = 1
-            boss.run(.sequence([.wait(forDuration: 0.3), .fadeAlpha(to: 0.85, duration: 1.2),
+            boss.run(.sequence([.wait(forDuration: 0.3), .fadeAlpha(to: 0.9, duration: 1.2),
                                 .repeatForever(.sequence([.scaleY(to: 1.02, duration: 1.6), .scaleY(to: 1, duration: 1.6)]))]))
             stage.addChild(boss)
         }
         // Three promises on a dark plate, each with a gold star.
-        let plateW = min(area.width * 0.62, 520 * u), plateH = 150 * u
+        let plateW = min(area.width * 0.62, 520 * u), plateH = 128 * u
         let plate = Art.has("panel_large") ? Art.sprite("panel_large", width: plateW) : SKSpriteNode(color: UIColor(white: 0, alpha: 0.6), size: .zero)
         plate.size = CGSize(width: plateW, height: plateH)
-        plate.position = CGPoint(x: area.midX, y: area.midY + 46 * u)
+        plate.position = CGPoint(x: area.midX, y: area.midY + 57 * u)
+        plate.zPosition = 2
         stage.addChild(plate)
+        // His own words from the fight ahead, between the title and the promises.
+        let lineKey = "boss.boss_tide_bishop.enter"
+        if Loc.t(lineKey) != lineKey {
+            let says = Theme.label(Loc.t(lineKey), size: small, font: Theme.number, color: Theme.fate, stroke: 3)
+            says.verticalAlignmentMode = .center
+            says.position = CGPoint(x: area.midX, y: plate.position.y + plateH / 2 + 20 * u)
+            says.zPosition = 3
+            Theme.fit(says, width: plateW)
+            stage.addChild(says)
+        }
         for (i, k) in ["unlock.b1", "unlock.b2", "unlock.b3"].enumerated() {
-            let y = plate.position.y + plateH / 2 - 34 * u - CGFloat(i) * 40 * u
+            let y = plate.position.y + plateH / 2 - 28 * u - CGFloat(i) * 36 * u
             let star = Art.sprite("map_star", side: 22 * u)
             star.position = CGPoint(x: plate.position.x - plateW / 2 + 34 * u, y: y)
+            star.zPosition = 3
             star.run(.repeatForever(.sequence([.scale(to: 1.15, duration: 0.7 + Double(i) * 0.1), .scale(to: 1, duration: 0.7)])))
             stage.addChild(star)
             let l = Theme.label(Loc.t(k), size: ts, font: Theme.number, color: Theme.cream, stroke: 3)
             l.horizontalAlignmentMode = .left; l.verticalAlignmentMode = .center
             l.position = CGPoint(x: star.position.x + 22 * u, y: y)
+            l.zPosition = 3
             Theme.fit(l, width: plateW - 76 * u)
             stage.addChild(l)
         }
 
         let buy = ButtonNode(art: "btn_primary", size: CGSize(width: 260 * u, height: 54 * u))
         buy.setCaption(Purchase.shared.price.map { Loc.t("unlock.buy", $0) } ?? Loc.t("unlock.buy0"), size: 18 * u)
-        buy.position = CGPoint(x: area.midX, y: plate.position.y - plateH / 2 - 44 * u)
+        buy.position = CGPoint(x: area.midX, y: plate.position.y - plateH / 2 - 40 * u)
         buy.zPosition = 5
         buy.run(.repeatForever(.sequence([.scale(to: 1.05, duration: 0.6), .scale(to: 1, duration: 0.6)])))
         buy.action = { [weak self] in self?.purchase() }
         stage.addChild(buy); buttons.append(buy)
-        // Launch discount: one straight row under the button, centred as a group:
-        // the full price struck through by a level bar, then "-40% launch price until Jan 8" in gold.
-        var below: CGFloat = 40 * u
+        // Small lines under the button, top to bottom: launch price date, the run goes on, saved stardust, status.
+        let lineW = min(area.width * 0.6, 520 * u)
+        var lineY = buy.position.y - 40 * u
+        // R11: no struck "old" price. The game has never been sold at another price, so the line only says
+        // until when this one holds (the App Store sheet shows the real number).
         if Purchase.launchUntil > Date(), Purchase.shared.product != nil {
             let df = DateFormatter(); df.locale = Locale(identifier: Loc.lang); df.setLocalizedDateFormatFromTemplate("d MMMM")
-            let row = SKNode(); row.zPosition = 6
-            let rs = max(Theme.minText, 14 * u)
-            let deal = Theme.label(Loc.t("unlock.launch", df.string(from: Purchase.launchUntil)), size: rs,
+            let deal = Theme.label(Loc.t("unlock.launch", df.string(from: Purchase.launchUntil)), size: max(Theme.minText, 14 * u),
                                    font: Theme.number, color: Theme.gold, stroke: 3)
-            deal.horizontalAlignmentMode = .left; deal.verticalAlignmentMode = .center
-            var x: CGFloat = 0
-            if let full = Purchase.shared.fullPrice {
-                let was = Theme.label(full, size: rs, font: Theme.number, color: Theme.cream, stroke: 3)
-                was.horizontalAlignmentMode = .left; was.verticalAlignmentMode = .center
-                was.alpha = 0.7
-                row.addChild(was)
-                let w = was.frame.width
-                let bar = SKSpriteNode(color: Theme.damage, size: CGSize(width: w + 4 * u, height: max(2, 2 * u)))
-                bar.position = CGPoint(x: w / 2, y: 0); bar.zPosition = 1
-                row.addChild(bar)
-                x = w + 10 * u
-            }
-            deal.position = CGPoint(x: x, y: 0)
-            row.addChild(deal)
-            let total = x + deal.frame.width
-            let maxW = min(area.width * 0.7, 560 * u)
-            let k = total > maxW ? maxW / total : 1
-            row.setScale(k)
-            row.position = CGPoint(x: area.midX - total * k / 2, y: buy.position.y - 38 * u)
-            stage.addChild(row)
-            below = 62 * u
+            deal.verticalAlignmentMode = .center
+            deal.position = CGPoint(x: area.midX, y: lineY); deal.zPosition = 6
+            Theme.fit(deal, width: lineW)
+            stage.addChild(deal)
+            lineY -= 21 * u
+        }
+        let keep = Theme.label(Loc.t("unlock.keep"), size: small, font: Theme.number, color: Theme.cream, stroke: 3)
+        keep.verticalAlignmentMode = .center
+        keep.position = CGPoint(x: area.midX, y: lineY); keep.zPosition = 6
+        Theme.fit(keep, width: lineW)
+        stage.addChild(keep)
+        lineY -= 20 * u
+        // Stardust the trial could not spend: what it would light the moment the game opens.
+        let p = Store.profile
+        let stars = Purchase.shared.paidStarsAffordable(p, hero: p.lastHero)
+        if stars > 0 {
+            let dust = Theme.label(Loc.t("unlock.dust", p.stardust, stars), size: small, font: Theme.number, color: Theme.fate, stroke: 3)
+            dust.verticalAlignmentMode = .center
+            dust.position = CGPoint(x: area.midX, y: lineY); dust.zPosition = 6
+            Theme.fit(dust, width: lineW)
+            stage.addChild(dust)
+            lineY -= 20 * u
         }
 
-        let keep = Theme.label(Loc.t("unlock.keep"), size: max(Theme.minText, 13 * u), font: Theme.number, color: Theme.cream, stroke: 3)
-        keep.position = CGPoint(x: area.midX, y: buy.position.y - below)
-        Theme.fit(keep, width: min(area.width * 0.6, 520 * u))
-        stage.addChild(keep)
-
-        let st = Theme.label("", size: max(Theme.minText, 13 * u), font: Theme.number, color: Theme.gold, stroke: 3)
-        st.position = CGPoint(x: area.midX, y: buy.position.y - below - 22 * u)
+        let st = Theme.label("", size: small, font: Theme.number, color: Theme.gold, stroke: 3)
+        st.verticalAlignmentMode = .center
+        st.position = CGPoint(x: area.midX, y: lineY)
+        st.zPosition = 6
         stage.addChild(st); status = st
 
         let restore = ButtonNode(art: "btn_secondary", size: CGSize(width: 190 * u, height: 40 * u))

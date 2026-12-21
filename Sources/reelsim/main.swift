@@ -129,6 +129,74 @@ if CommandLine.arguments.count > 2, CommandLine.arguments[2] == "sweep" {
     }
     exit(0)
 }
+// Tiers mode: reelsim 200 tiers [runsPerLife] → four kinds of player (novice, regular, strong, expert) living through
+// their first runs, with the stars their own stardust buys. First the free trial (act 1, two heroes, three stars),
+// then the full game. Read with tools/sim/README.md.
+if CommandLine.arguments.count > 2, CommandLine.arguments[2] == "tiers" {
+    let lifeRuns = max(1, CommandLine.arguments.count > 3 ? Int(CommandLine.arguments[3]) ?? 6 : 6)
+    func share(_ a: Int, _ b: Int) -> String { b == 0 ? "-" : "\(a * 100 / b)%" }
+    func tenth(_ a: Int, _ b: Int) -> String { b == 0 ? "-" : "\(a * 10 / b / 10).\(a * 10 / b % 10)" }
+    func top(_ d: [String: Int], _ n: Int) -> String {
+        let s = d.sorted { $0.value > $1.value || ($0.value == $1.value && $0.key < $1.key) }.prefix(n)
+        return s.isEmpty ? "-" : s.map { "\($0.key) ×\($0.value)" }.joined(separator: ", ")
+    }
+    print("TRIAL (act 1 only, \(TrialRules.stars) stars per hero): \(runs) players per tier and hero, \(lifeRuns) runs each")
+    print("clear = cleared act 1 in this run; byNow = cleared it in this run or an earlier one (reached the paywall)")
+    print("tier     hero    run  clear  byNow  stars  turns/fight  enraged  died at node         killed by")
+    var goal: [String] = []
+    for tier in BotTier.allCases { for hero in TrialRules.heroes {
+        var lives: [[BotLifeRun]] = []
+        for p in 0..<runs { lives.append(BotLife.play(tier: tier, hero: hero, runs: lifeRuns, seed: UInt64(p + 1), trial: true)) }
+        for k in 0..<lifeRuns {
+            var clear = 0, byNow = 0, stars = 0, turns = 0, fights = 0, enraged = 0
+            var nodes: [String: Int] = [:], killers: [String: Int] = [:]
+            for life in lives where life.count > k {
+                let r = life[k]
+                if r.clearedAct1 { clear += 1 }
+                if life.prefix(k + 1).contains(where: { $0.clearedAct1 }) { byNow += 1 }
+                stars += r.stars; turns += r.turns; fights += r.fights; enraged += r.enragedFights
+                if r.deathAct > 0 {
+                    nodes["node \(r.deathNode)", default: 0] += 1
+                    killers[r.killer, default: 0] += 1
+                }
+            }
+            let row = [tier.rawValue.padding(8), hero.rawValue.padding(7), "\(k + 1)".padding(4), share(clear, runs).padding(6),
+                       share(byNow, runs).padding(6), tenth(stars, runs).padding(6), tenth(turns, fights).padding(12),
+                       share(enraged, fights).padding(8), top(nodes, 2).padding(20), top(killers, 3)]
+            print(row.joined(separator: " "))
+            if k == 2 || (lifeRuns < 3 && k == lifeRuns - 1) { goal.append("\(tier.rawValue) \(hero.rawValue) \(share(byNow, runs))") }
+        }
+        print("")
+    } }
+    print("PAYWALL REACHED WITHIN 3 RUNS (target for the regular player: 70% or more): " + goal.joined(separator: " | "))
+
+    let players = max(20, runs / 4), fullRuns = lifeRuns + 4
+    print("\nFULL GAME (every star can be bought): \(players) players per tier and hero, \(fullRuns) runs each")
+    print("tier     hero         run  win   act1  died1 died2 died3  stars  dust/run  min/run")
+    for tier in BotTier.allCases { for hero in HeroID.allCases {
+        var lives: [[BotLifeRun]] = []
+        for p in 0..<players { lives.append(BotLife.play(tier: tier, hero: hero, runs: fullRuns, seed: UInt64(p + 1), trial: false)) }
+        for k in 0..<fullRuns {
+            var wins = 0, act1 = 0, died = [0, 0, 0, 0], stars = 0, dust = 0, seconds = 0
+            for life in lives where life.count > k {
+                let r = life[k]
+                if r.won { wins += 1 }
+                if r.clearedAct1 { act1 += 1 }
+                if r.deathAct > 0 { died[min(3, r.deathAct)] += 1 }
+                stars += r.stars; dust += r.stardust
+                seconds += r.turns * 10 + r.nodes * 22
+            }
+            let row = [tier.rawValue.padding(8), hero.rawValue.padding(12), "\(k + 1)".padding(4), share(wins, players).padding(5),
+                       share(act1, players).padding(5), share(died[1], players).padding(5), share(died[2], players).padding(5),
+                       share(died[3], players).padding(6), tenth(stars, players).padding(6), "\(dust / max(1, players))".padding(9),
+                       "\(seconds / 60 / max(1, players))"]
+            print(row.joined(separator: " "))
+        }
+        print("")
+    } }
+    exit(0)
+}
+
 // Time model for a human: each turn (spin, hold, nudge, watch the combo) and each non-battle screen.
 let secondsPerTurn = 10.0
 let secondsPerNode = 22.0

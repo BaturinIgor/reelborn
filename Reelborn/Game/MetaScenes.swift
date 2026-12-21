@@ -44,15 +44,31 @@ final class ConstellationScene: MenuScene {
             stage.addChild(veil)
         }
 
-        // Hero tabs (unlocked only).
-        let heroes = HeroID.allCases.filter { p.unlockedHeroes.contains($0) && Purchase.shared.heroOpen($0) }
-        for (i, h) in heroes.enumerated() {
-            let b = ButtonNode(art: h == hero ? "btn_primary" : "btn_secondary", size: CGSize(width: 96 * u, height: 30 * u))
+        // Hero tabs: every hero, always (grey, never hidden). A hero of the full game is grey with a padlock and
+        // opens the purchase screen; a hero not met yet is grey until its runs are played (see the hero screen).
+        for (i, h) in HeroID.allCases.enumerated() {
+            let paid = !Purchase.shared.heroOpen(h)
+            let met = p.unlockedHeroes.contains(h)
+            let b = ButtonNode(art: h == hero ? "btn_primary" : "btn_secondary", disabledArt: "btn_disabled", size: CGSize(width: 96 * u, height: 30 * u))
             Theme.set(b.caption, Loc.t("hero.\(h.rawValue)"), size: 12.5 * u, font: Theme.title)
             b.caption.verticalAlignmentMode = .center
             Theme.fit(b.caption, width: 68 * u)
             b.position = CGPoint(x: area.minX + 52 * u, y: area.maxY - 64 * u - CGFloat(i) * 36 * u)
-            b.action = { [weak self] in self?.hero = h; self?.selected = nil; self?.layout() }
+            if paid {
+                b.isDimmed = true
+                let lock = Art.sprite("icon_locked", side: 18 * u)
+                lock.position = CGPoint(x: 44 * u, y: 9 * u); lock.zPosition = 3
+                b.addChild(lock)
+                b.action = { [weak self] in
+                    guard let self else { return }
+                    let back = self.hero
+                    Purchase.offer { Director.shared.present(ConstellationScene(hero: back)) }
+                }
+            } else if met {
+                b.action = { [weak self] in self?.hero = h; self?.selected = nil; self?.layout() }
+            } else {
+                b.isEnabled = false
+            }
             stage.addChild(b); buttons.append(b)
         }
 
@@ -84,6 +100,12 @@ final class ConstellationScene: MenuScene {
             let ic = Art.sprite(Self.icons[i % Self.icons.count], side: side * 0.48); ic.zPosition = 1
             ic.alpha = learned || open ? 1 : 0.4
             b.addChild(ic)
+            if paid {
+                // A star of the full game is told apart from a star that only waits for the one before it.
+                let lock = Art.sprite("icon_locked", side: max(14 * u, side * 0.42))
+                lock.position = CGPoint(x: side * 0.32, y: -side * 0.3); lock.zPosition = 2
+                b.addChild(lock)
+            }
             if open {
                 b.run(.repeatForever(.sequence([.scale(to: 1.1, duration: 0.6), .scale(to: 1, duration: 0.6)])))
                 if selected == nil { selected = t.id }

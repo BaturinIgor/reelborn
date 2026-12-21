@@ -1,7 +1,13 @@
 /// A decent (not perfect) player. Used by `reelsim` to tune balance and run length, and by tests.
 public struct Bot {
     public var skill: Double   // 0…1: how often it looks for the better hold/nudge
+    /// Which kind of player this is (BotTiers.swift). `.strong` is this file's bot, the one the game was tuned with.
+    public var tier: BotTier = .strong
+    /// Expert only: an elite or the boss is one or two nodes ahead, so the ultimate waits for it
+    /// (set by `playRun` before each fight).
+    var bankUltimate = false
     public init(skill: Double = 0.8) { self.skill = skill }
+    public init(tier: BotTier) { self.tier = tier; self.skill = tier.skill }
 
     static func score(_ b: Battle) -> Double {
         let r = b.preview
@@ -18,6 +24,7 @@ public struct Bot {
 
     /// Plays one turn: target, ultimate, best nudge, smart hold + respin, then commit.
     public func playTurn(_ b: inout Battle, rng: inout SeededRNG) {
+        if tier != .strong { playTierTurn(&b, rng: &rng); return }
         // Target: the enemy we can kill, else the one that hits hardest.
         let alive = b.aliveEnemies
         let dmg = b.preview.total.damage * b.numberScale
@@ -65,35 +72,55 @@ public struct Bot {
 
     /// Plays a full run to victory or defeat.
     public func playRun(_ run: inout RunState, rng: inout SeededRNG) {
+        var log = BotRunLog()
+        playRun(&run, rng: &rng, stopAtAct: 4, log: &log)
+    }
+
+    /// Plays until victory, defeat, or the map of act `stopAtAct` opens (2 = the free trial: act 1 only; 4 = never).
+    /// Every fight is written to `log`. The strong tier plays exactly as before (same decisions, same random draws).
+    public func playRun(_ run: inout RunState, rng: inout SeededRNG, stopAtAct: Int, log: inout BotRunLog) {
+        var me = self
         var guardSteps = 0
         while guardSteps < 400 {
             guardSteps += 1
+            if run.act >= stopAtAct && run.screen == .map { return }
             switch run.screen {
             case .victory, .defeat: return
             case .map:
                 let opts = run.availableNodes
                 guard !opts.isEmpty else { return }
-                run.enter(chooseNode(opts, run: run).id)
+                let node = tier == .strong ? chooseNode(opts, run: run) : tierNode(opts, run: run, rng: &rng)
+                run.enter(node.id)
             case .battle:
-                if var b = run.battle { playBattle(&b, rng: &rng); run.battle = b; run.finishBattle(); while run.promotion != nil { run.promote(rng.int(2)) } }
+                if var b = run.battle {
+                    me.bankUltimate = tier == .expert && Self.eliteOrBossAhead(run)
+                    me.playBattle(&b, rng: &rng)
+                    log.add(b, run: run)
+                    run.battle = b; run.finishBattle()
+                    while run.promotion != nil { run.promote(tier == .expert ? Self.betterClass(run) : rng.int(2)) }
+                }
             case .reward:
+                if tier != .strong { tierReward(&run); continue }
                 let pick = run.reward?.symbols.max { Self.symbolValue($0, run) < Self.symbolValue($1, run) }
                 let take = pick.map { Self.symbolValue($0, run) > 3.5 || run.bag.count < 12 } ?? false
                 run.takeReward(symbol: take ? pick : nil)
             case .shop:
-                shop(&run)
+                if tier == .strong { shop(&run) } else { tierShop(&run) }
                 run.leaveNode()
             case .rest:
+                if tier != .strong { tierRest(&run); continue }
                 if run.hp * 100 < run.maxHP * 55 { run.rest(heal: true) }
                 else if let w = run.bag.filter({ $0.level < 2 && !Catalog.symbol($0.defID).isCurse }).max(by: { Self.symbolValue($0.defID, run) < Self.symbolValue($1.defID, run) }) {
                     run.rest(heal: false, upgrade: w.id)
                 } else { run.rest(heal: true) }
             case .forge:
+                if tier == .novice { noviceForge(&run, rng: &rng); continue }
                 if run.canExpandRows { run.forge(addRow: true) }
                 else if run.canExpandColumns { run.forge(addColumn: true) }
                 else if let w = run.bag.first(where: { $0.level < 2 && !Catalog.symbol($0.defID).isCurse }) { run.forge(upgrade: w.id) }
                 else { run.leaveNode() }
             case let .event(id):
+                if tier == .novice { noviceEvent(&run, id: id, rng: &rng); continue }
                 let ev = Events.event(id)
                 let choice: Int
                 if run.hp * 2 < run.maxHP, let heal = ev.choices.indices.first(where: { i in run.canChoose(event: id, choice: i) && ev.choices[i].outcomes.contains { o in if case .hpPercent = o { return true }; return false } }) {

@@ -40,6 +40,7 @@ jobs:
           swift run -c release reelsim 200 2>&1 | tee sim.txt
           swift run -c release reelsim 40 tune 2>&1 | tee sweep.txt || true
           swift run -c release reelsim 400 stuck 2>&1 | tee stuck.txt || true
+          swift run -c release reelsim 200 tiers 6 2>&1 | tee tiers.txt || true
       - name: Publish logs to the ci-out branch
         if: always()
         shell: bash
@@ -47,7 +48,7 @@ jobs:
           TOKEN: ${{ github.token }}
         run: |
           mkdir -p /tmp/out
-          cp -f build.log test.log sim.txt sweep.txt stuck.txt /tmp/out/ 2>/dev/null || true
+          cp -f build.log test.log sim.txt sweep.txt stuck.txt tiers.txt /tmp/out/ 2>/dev/null || true
           echo "${GITHUB_SHA} ${GITHUB_REF_NAME} $(date -u)" > /tmp/out/commit.txt
           cd /tmp/out
           git init -q && git checkout -qb ci-out

@@ -42,6 +42,14 @@ enum Theme {
         return r
     }
 
+    /// R11: pure numbers ("720/720", "×3", "+12") keep the game's own digits in every language; in Japanese,
+    /// Korean, Chinese and Thai they were drawn in the system font next to painted frames.
+    private static let numberScalars = Set("0123456789/+-−×%.,: ".unicodeScalars)
+    static func isNumeric(_ text: String) -> Bool {
+        !text.isEmpty && text.unicodeScalars.allSatisfy { numberScalars.contains($0) }
+    }
+    private static func own(_ font: String) -> String { UIFont(name: font, size: 12) != nil ? font : "AvenirNext-Heavy" }
+
     /// Text with a dark outline so it reads on any background (never "…": callers fit by scaling).
     static func label(_ text: String, size: CGFloat, font: String = number, color: UIColor = cream,
                       stroke: CGFloat = 4, strokeColor: UIColor = ink) -> OutlinedLabel {
@@ -55,7 +63,7 @@ enum Theme {
     static func set(_ l: SKLabelNode, _ text: String, size: CGFloat, font: String = number, color: UIColor = cream,
                     stroke: CGFloat = 4, strokeColor: UIColor = ink) {
         let size = max(minText, size)
-        let name = resolved(font)
+        let name = scriptFont != nil && isNumeric(text) ? own(font) : resolved(font)
         l.text = text
         l.fontName = name
         l.fontSize = size

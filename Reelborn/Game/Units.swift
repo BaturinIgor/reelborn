@@ -181,7 +181,6 @@ final class EnemyView: SKNode {
         if boss && !UIAccessibility.isReduceMotionEnabled {
             FX.warpIdle(body, amount: 0.02, period: 2.2 + Double.random(in: 0...0.8), phase: Float.random(in: 0...6))
         } else {
-            // HOOK(calm): this breathing could be skipped while Director.shared.calm is true.
             let idle = SKAction.sequence([.scaleY(to: 1.03, duration: 1.1 + Double.random(in: 0...0.4)), .scaleY(to: 1, duration: 1.1)])
             idle.timingMode = .easeInEaseOut
             body.run(.repeatForever(idle), withKey: "breathe")

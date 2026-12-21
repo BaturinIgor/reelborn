@@ -1550,8 +1550,8 @@ final class BattleScene: SKScene {
                 FX.shout(Loc.t("tier.\(t)"), in: self.hud, at: CGPoint(x: at.x, y: at.y + maxSize * 0.85), size: (18 + 6 * CGFloat(t)) * self.u,
                          color: Self.tierColor(t), z: 121, hold: 0.45, maxWidth: self.area.width * 0.5)
             }
-            // HOOK(calm): the spark burst below is decoration; skip it while Director.shared.calm is true.
-            if t >= 2 { FX.burst(in: self.hud, at: at, count: 6 + 4 * t, radius: maxSize * 1.4, size: 22 * self.u, z: 119) }
+            // Decoration: skipped while the phone is hot or saving power.
+            if t >= 2, !Director.shared.calm { FX.burst(in: self.hud, at: at, count: 6 + 4 * t, radius: maxSize * 1.4, size: 22 * self.u, z: 119) }
             if t >= 3 { Sound.shared.duck(for: 1.4); Sound.shared.play(.fateFull, volume: 0.8, pitch: 0.8) }
             Sound.shared.play(.chime, volume: 0.6 + 0.1 * Float(t), pitch: 0.9 + 0.08 * Float(t))
             Haptics.hit(0.3 + 0.15 * CGFloat(t))
@@ -1609,8 +1609,8 @@ final class BattleScene: SKScene {
                 guard let self else { return }
                 FX.bloom("tile_highlight", in: self.reel, at: p, side: self.reel.cw * 1.2, z: 8, duration: 0.55, peak: 0.95)
                 self.reel.symbolSprite(c)?.run(.sequence([.scale(to: 1.28, duration: 0.08), .scale(to: 1, duration: 0.14)]))
-                // HOOK(calm): these sparks are decoration; skip them while Director.shared.calm is true.
-                if sparks { FX.burst(in: self.reel, at: p, count: 3, radius: self.reel.cw * 0.6, size: 18 * self.u, z: 45) }
+                // Decoration: skipped while the phone is hot or saving power.
+                if sparks, !Director.shared.calm { FX.burst(in: self.reel, at: p, count: 3, radius: self.reel.cw * 0.6, size: 18 * self.u, z: 45) }
             }]))
         }
         let mid = combo.cells.map { reel.center($0) }.reduce(CGPoint.zero, +) / CGFloat(combo.cells.count)
@@ -1813,8 +1813,8 @@ final class BattleScene: SKScene {
                     if mega {
                         FX.flipbook("vfx_mega_combo", in: self.stage, at: p, width: self.reel.frameSize.width * 1.1, z: 62, frameTime: 0.07)
                         FX.bloom("vfx_rays", in: self.stage, at: p, side: self.reel.frameSize.width * 1.5, z: 9, duration: 1.0, spin: 0.8)
-                        // HOOK(calm): the spark shower below is decoration; skip it while Director.shared.calm is true.
-                        FX.burst(in: self.stage, at: p, count: 26, radius: self.reel.frameSize.width * 0.6, size: 30 * self.u, z: 60)
+                        // Decoration: skipped while the phone is hot or saving power.
+                        if !Director.shared.calm { FX.burst(in: self.stage, at: p, count: 26, radius: self.reel.frameSize.width * 0.6, size: 30 * self.u, z: 60) }
                     }
                     FX.shout(mega ? Loc.t("mega") : "\(Loc.t("combo")) ×\(combos.count)", in: self.hud, at: shoutAt,
                              size: (mega ? 34 : 28) * self.u, color: mega ? Theme.fate : Theme.gold, hold: 0.35,
@@ -2276,7 +2276,7 @@ final class BattleScene: SKScene {
             s.addChild(stars)
             stage.addChild(s)
             // Heat (R11): no warp grid on squad members. One cheap breathing action each, feet planted (anchor at the feet).
-            // HOOK(calm): this breathing could be skipped while Director.shared.calm is true.
+            // Calm (hot phone, Low Power, Reduce Motion): the squad stands still.
             let breath = SKAction.sequence([.scaleY(to: 1.02, duration: 1.1 + Double(i) * 0.09), .scaleY(to: 1, duration: 1.1 + Double(i) * 0.09)])
             breath.timingMode = .easeInEaseOut
             var idle: [SKAction] = []
@@ -2286,7 +2286,7 @@ final class BattleScene: SKScene {
             } else {
                 idle.append(.wait(forDuration: Double(i) * 0.23))
             }
-            if !UIAccessibility.isReduceMotionEnabled { idle.append(.repeatForever(breath)) }
+            if !Director.shared.calm { idle.append(.repeatForever(breath)) }
             s.run(.sequence(idle), withKey: "idle")
             return s
         }
