@@ -170,7 +170,22 @@ if CommandLine.arguments.count > 2, CommandLine.arguments[2] == "tiers" {
     } }
     print("PAYWALL REACHED WITHIN 3 RUNS (target for the regular player: 70% or more): " + goal.joined(separator: " | "))
 
-    let players = max(20, runs / 4), fullRuns = lifeRuns + 4
+    // Hero HP sweep for the two trial heroes: how the paywall share moves with the hero's max HP (offset from today's value).
+    print("\nTRIAL HP SWEEP: \(runs) players, 3 runs each. clear1 = cleared act 1 in the first run; by3 = within three runs")
+    print("tier     hero    hpOffset  clear1  by3")
+    for tier in [BotTier.novice, .regular] { for hero in TrialRules.heroes { for off in [-8, -4, 0, 4, 8] {
+        Heroes.hpOffset = [hero: off]
+        var c1 = 0, b3 = 0
+        for p in 0..<runs {
+            let life = BotLife.play(tier: tier, hero: hero, runs: 3, seed: UInt64(p + 1), trial: true)
+            if life.first?.clearedAct1 == true { c1 += 1 }
+            if life.contains(where: { $0.clearedAct1 }) { b3 += 1 }
+        }
+        print([tier.rawValue.padding(8), hero.rawValue.padding(7), "\(off)".padding(9), share(c1, runs).padding(7), share(b3, runs)].joined(separator: " "))
+    } } }
+    Heroes.hpOffset = [:]
+
+    let players = max(20, runs / 2), fullRuns = lifeRuns + 4
     print("\nFULL GAME (every star can be bought): \(players) players per tier and hero, \(fullRuns) runs each")
     print("tier     hero         run  win   act1  died1 died2 died3  stars  dust/run  min/run")
     for tier in BotTier.allCases { for hero in HeroID.allCases {

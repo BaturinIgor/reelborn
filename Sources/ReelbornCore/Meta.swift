@@ -64,7 +64,7 @@ public enum Constellation {
     static let goldTopUp: [HeroID: [Int: Int]] = [
         .knight: [5: 20, 7: 25, 9: 30, 11: 30, 13: 65, 14: 55],
         .witch: [7: 40, 8: 20, 9: 15, 11: 40, 13: 80, 14: 35],
-        .rogue: [7: 5, 9: 10, 11: 15, 13: 10, 14: 20],
+        .rogue: [5: 14, 7: 5, 9: 31, 11: 15, 13: 31, 14: 38],
         .necromancer: [7: 35, 8: 15, 9: 20, 11: 40, 13: 60, 14: 30],
         .alchemist: [5: 20, 7: 35, 9: 60, 11: 50, 13: 85, 14: 65],
     ]
@@ -88,7 +88,10 @@ public enum Constellation {
             bonus.gold += extraGold[n] ?? 0
             return Talent(id: "\(h)_\(n)", cost: costs[n - 1], requires: n == 1 ? nil : "\(h)_\(n - 1)", bonus: bonus, art: "talent_k_\(((n - 1) % 8) + 1)")
         }
-        let sig: String = ["knight": "longsword", "witch": "candle", "rogue": "horseshoe", "necromancer": "skull", "alchemist": "emerald"][h]!
+        // The rogue's signature was the horseshoe (gold and fate, no damage): three of them in the starting bag made
+        // him WEAKER with every such star (R11 bots: expert rogue won 64% of first runs and 30% with seven stars).
+        // Throwing knives belong to his dagger family and hit harder with every dagger on the reel.
+        let sig: String = ["knight": "longsword", "witch": "candle", "rogue": "throwing_knives", "necromancer": "skull", "alchemist": "emerald"][h]!
         let ally = starAlly(hero)
         let (hpK, goldK, fateK, _) = multipliers(hero)
         func hp(_ v: Int) -> Int { Int((Double(v) * hpK).rounded()) }

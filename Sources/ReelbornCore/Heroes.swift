@@ -26,8 +26,11 @@ public enum Heroes {
     public static var hpOffset: [HeroID: Int] = [:]
     /// Every starting bag holds at least this many of one family, so a first-battle line is plausible.
     public static let minStartingFamily = 4
+    /// R11 bots (tiers.txt, b3b2401): the knight is the first hero a new player meets and was the harder of the two
+    /// trial heroes for every kind of player (act 1 cleared in the first run: novice 31% against the witch's 45%,
+    /// regular 59% against 88%), so he starts with 63 HP (was 57).
     public static let all: [HeroDef] = [
-        HeroDef(id: .knight, maxHP: 57, startingBag: ["summon_swordsman", "summon_swordsman", "sword", "sword", "sword", "sword", "shield", "shield", "shield", "potion", "war_banner"],
+        HeroDef(id: .knight, maxHP: 63, startingBag: ["summon_swordsman", "summon_swordsman", "sword", "sword", "sword", "sword", "shield", "shield", "shield", "potion", "war_banner"],
                 startingGold: 60, ultimate: .oath, art: "knight"),
         HeroDef(id: .witch, maxHP: 64, startingBag: ["summon_battlemage", "summon_battlemage", "fireball", "fireball", "fireball", "fireball", "poison", "poison", "candle", "mushroom", "moon"],
                 startingGold: 60, ultimate: .coven, art: "witch"),
