@@ -59,7 +59,13 @@ public enum Balance {
     public static func hp(_ act: Int) -> Double { enemyHP[max(0, min(2, act - 1))] }
     /// Fight cap: from this turn enemies enrage (+20% damage a turn), so no fight drags on forever.
     public static var enrageTurn = 12
-    public static var bossEnrageTurn = 18
+    /// Boss fight cap per act (index = act - 1). The act-1 boss is the last fight of the free trial (the paywall
+    /// gate), so a casual player gets four more turns before it enrages; acts 2–3 keep 18 (R11 balance review).
+    public static var bossEnrageTurnAct = [22, 18, 18]
+    public static func bossEnrageTurn(_ act: Int) -> Int { bossEnrageTurnAct[max(0, min(2, act - 1))] }
+    /// Enemy HP share in the opening fight of a brand-new player's first run (`RunState.firstRun`): about 35%
+    /// shorter, because reviewers called that fight "four flat turns against 720 HP" (R11). No other fight changes.
+    public static var firstFightHP = 0.65
     public static func damage(_ act: Int) -> Double { enemyDamage[max(0, min(2, act - 1))] }
     /// Big numbers that mean something: from act 2 the enemies' HP and everything the hero deals to them are
     /// multiplied together (×10 in act 2, ×100 in act 3), so a late hit reads in the thousands and tens of
@@ -480,7 +486,10 @@ public struct Battle: Codable, Equatable {
     }
 
     /// The turn enemies start to enrage in this fight (bosses later).
-    public var enrageTurn: Int { enemies.contains { $0.def.tier == .boss } ? Balance.bossEnrageTurn : Balance.enrageTurn }
+    public var enrageTurn: Int {
+        if let boss = enemies.first(where: { $0.def.tier == .boss }) { return Balance.bossEnrageTurn(boss.def.act) }
+        return Balance.enrageTurn
+    }
     /// Enemy damage multiplier from the fight cap: 1 before `enrageTurn`, then +0.2 every turn.
     public var enrage: Double { turn < enrageTurn ? 1 : 1 + 0.2 * Double(turn - enrageTurn + 1) }
 

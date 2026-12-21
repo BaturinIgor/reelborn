@@ -32,15 +32,26 @@ final class HeroView: SKNode {
         Art.first(["\(art)_\(mood)", "hero_\(art)_\(mood)", "\(art)_master", "hero_\(art)_master"])
     }
 
+    /// Half the width of the idle picture at this height: the knight's sword tip, a narrow hero's sleeve.
+    /// The squad's front rank starts past it (R11: the sword touched the first soldier).
+    var halfWidth: CGFloat {
+        guard let t = texture("master") else { return height * 0.5 }
+        return height * t.size().width / max(1, t.size().height) / 2
+    }
+
     func pose(_ mood: String, fade: TimeInterval = 0.07) {
         guard let t = texture(mood) else { return }
         let size = CGSize(width: height * t.size().width / max(1, t.size().height), height: height)
+        // A sprite's size includes its current scale: set it at scale 1, then put the breathing scale back.
+        let ky = body.yScale
+        body.yScale = 1
         if fade > 0, let old = body.texture {
             ghost.texture = old; ghost.size = body.size; ghost.alpha = 1
             ghost.run(.fadeOut(withDuration: fade))
         }
         body.texture = t
         body.size = size
+        body.yScale = ky
     }
 
     /// Wind up, lunge forward, strike, come back.
@@ -165,13 +176,15 @@ final class EnemyView: SKNode {
         statusRow.zPosition = 6
         addChild(statusRow)
 
-        if !UIAccessibility.isReduceMotionEnabled {
-            FX.warpIdle(body, amount: def.tier == .boss ? 0.02 : 0.016, period: 2.2 + Double.random(in: 0...0.8), phase: Float.random(in: 0...6))
-        }
-        if UIAccessibility.isReduceMotionEnabled {
+        // Heat (R11): the warp grid (a per-frame geometry animation) is kept for bosses only. Everyone else breathes
+        // with one cheap scale action, feet planted (the body is anchored at its feet).
+        if boss && !UIAccessibility.isReduceMotionEnabled {
+            FX.warpIdle(body, amount: 0.02, period: 2.2 + Double.random(in: 0...0.8), phase: Float.random(in: 0...6))
+        } else {
+            // HOOK(calm): this breathing could be skipped while Director.shared.calm is true.
             let idle = SKAction.sequence([.scaleY(to: 1.03, duration: 1.1 + Double.random(in: 0...0.4)), .scaleY(to: 1, duration: 1.1)])
             idle.timingMode = .easeInEaseOut
-            body.run(.repeatForever(idle))
+            body.run(.repeatForever(idle), withKey: "breathe")
         }
         if def.tier == .boss || def.id.contains("wisp") || def.id.contains("moth") || def.id.contains("wraith") || def.id.contains("angel") {
             let bob = SKAction.sequence([.moveBy(x: 0, y: 5 * unit, duration: 1.4), .moveBy(x: 0, y: -5 * unit, duration: 1.4)])
@@ -198,6 +211,19 @@ final class EnemyView: SKNode {
     /// Left edge of the intent/HP column (the HP bar and the intent icon), in the parent's coordinates.
     var infoLeftX: CGFloat { position.x + min(bar.calculateAccumulatedFrame().minX, intentIcon.position.x - 20) * xScale }   // incl. HP digits wider than the bar
     var intentAnchor: CGPoint { CGPoint(x: position.x + intentIcon.position.x * xScale, y: position.y + intentIcon.position.y * yScale) }
+    /// The whole info block in the parent's coordinates: the HP bar with its digits, the intent badge and its number,
+    /// the status chips. Tooltips must never cover it (R11: a tip sat on «6700/6700»).
+    var infoRect: CGRect {
+        var r = bar.calculateAccumulatedFrame()
+        var parts: [CGRect] = [intentText.frame]
+        if intentIcon.texture != nil {
+            parts.append(intentIcon.frame)
+            if intentBubble.parent != nil && !intentBubble.isHidden { parts.append(intentBubble.frame) }
+        }
+        if !statusRow.children.isEmpty { parts.append(statusRow.calculateAccumulatedFrame()) }
+        for f in parts where f.width > 0 && f.height > 0 { r = r.union(f) }
+        return CGRect(x: position.x + r.minX * xScale, y: position.y + r.minY * yScale, width: r.width * xScale, height: r.height * yScale)
+    }
 
     func update(_ s: EnemyState, animated: Bool) {
         let it = s.intent
@@ -292,27 +318,39 @@ final class EnemyView: SKNode {
         bar.set(shownHP, max: bar.maxValue, animated: true)
     }
 
+    /// Swaps the body picture at the unit's height. A sprite's size includes its current scale, and the body now
+    /// breathes with a scale action, so the size is set at scale 1 and the scale is put back.
+    private func setBody(_ t: SKTexture) {
+        let kx = body.xScale, ky = body.yScale
+        body.xScale = 1; body.yScale = 1
+        body.texture = t
+        body.size = CGSize(width: height * t.size().width / max(1, t.size().height), height: height)
+        body.xScale = kx; body.yScale = ky
+    }
+
     func strike(toward dx: CGFloat, impact: @escaping () -> Void) {
         let idle = body.texture
         let atk = Art.tex(def.art + "_attack")
-        let size = body.size
         run(.sequence([
             .moveBy(x: 10 * u, y: 0, duration: 0.1),
             .run { [weak self] in
                 guard let self, let atk else { return }
-                self.body.texture = atk
-                self.body.size = CGSize(width: size.height * atk.size().width / max(1, atk.size().height), height: size.height)
+                self.setBody(atk)
             },
             .moveBy(x: -dx, y: 0, duration: 0.08),
             .run(impact),
             .wait(forDuration: 0.14),
             .moveBy(x: dx - 10 * u, y: 0, duration: 0.2),
-            .run { [weak self] in self?.body.texture = idle; self?.body.size = size },
+            .run { [weak self] in
+                guard let self, let idle else { return }
+                self.setBody(idle)
+            },
         ]))
     }
 
     func die(in parent: SKNode) {
         removeAllActions()
+        body.removeAction(forKey: "breathe")   // the death squash owns the body's scale from here
         bar.run(.fadeOut(withDuration: 0.15))
         intentIcon.run(.fadeOut(withDuration: 0.1)); intentBubble.run(.fadeOut(withDuration: 0.1)); intentText.run(.fadeOut(withDuration: 0.1)); statusRow.run(.fadeOut(withDuration: 0.1))
         targetGlow.run(.fadeOut(withDuration: 0.1))

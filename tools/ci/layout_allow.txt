@@ -1,0 +1,6 @@
+# Known-fine lines of tools/ci/layout_check.py: one Python regex per line, searched in the printed line
+# (for example "squad/05: OVERLAP "24" × "×1.0" 14×9 pt"). Lines that match are not counted.
+# Keep every entry narrow (shot folder + kind + text) and say why it is fine.
+#
+# Example (kept as a comment):
+# ^pause/\d+: OVERLAP "Paused" × "Act 1"      the map title shows through the dim on purpose

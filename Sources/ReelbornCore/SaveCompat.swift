@@ -374,7 +374,7 @@ extension Battle {
 
 /// Keys match the property names, so they read what the synthesized `encode(to:)` writes.
 private enum RunStateKey: String, CodingKey {
-    case schemaVersion, hero, seed, omenLevel, hp, maxHP, gold, fate, bag, arcana, allies, cols, rows, act, map, position, screen, battle, reward, shop, removePrice, forgeUsed, expansions, bonus, stats, rng, nextID, seenEvents, trail, promotion, summonPity
+    case schemaVersion, hero, seed, omenLevel, hp, maxHP, gold, fate, bag, arcana, allies, cols, rows, act, map, position, screen, battle, reward, shop, removePrice, forgeUsed, expansions, bonus, stats, rng, nextID, seenEvents, trail, promotion, summonPity, firstRun
 }
 
 extension RunState {
@@ -418,6 +418,7 @@ extension RunState {
         forgeUsed = c.value(.forgeUsed, or: false)
         expansions = c.value(.expansions, or: 0)
         bonus = c.value(.bonus, or: RunStartBonus())
+        firstRun = c.value(.firstRun, or: false)
         stats = c.value(.stats, or: RunStats())
         nextID = max(c.value(.nextID, or: 1), bag.map(\.id).max() ?? 0)
         seenEvents = c.value(.seenEvents, or: [])

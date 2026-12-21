@@ -25,7 +25,8 @@ final class GameViewController: UIViewController {
     private var started = false
 
     override func loadView() {
-        let v = SKView()
+        // GameSKView reports touches to the frame governor and caps the frame rate while the phone is hot.
+        let v = GameSKView()
         v.ignoresSiblingOrder = false   // draw order = z, then add order (true scrambled same-z siblings on device)
         v.isMultipleTouchEnabled = false
         v.preferredFramesPerSecond = 60   // 120 heated phones

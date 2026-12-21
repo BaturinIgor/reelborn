@@ -1,0 +1,28 @@
+{
+ "acting": 3,
+ "h": 375,
+ "items": [
+  {
+   "a": 1,
+   "fs": 15,
+   "k": "text",
+   "o": 1,
+   "p": "stage",
+   "pt": 10.4,
+   "r": [
+    300,
+    150,
+    70,
+    14
+   ],
+   "t": "Hierophant",
+   "z": 10
+  }
+ ],
+ "lang": "en",
+ "nodes": 41,
+ "scene": "RewardScene",
+ "tag": "01",
+ "v": 1,
+ "w": 667
+}

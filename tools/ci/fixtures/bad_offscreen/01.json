@@ -1,0 +1,28 @@
+{
+ "acting": 3,
+ "h": 375,
+ "items": [
+  {
+   "a": 1,
+   "fs": 14,
+   "k": "text",
+   "o": 1,
+   "p": "stage",
+   "pt": 14,
+   "r": [
+    600,
+    50,
+    90,
+    20
+   ],
+   "t": "Sehr langer Knopftext",
+   "z": 10
+  }
+ ],
+ "lang": "de",
+ "nodes": 41,
+ "scene": "ShopScene",
+ "tag": "01",
+ "v": 1,
+ "w": 667
+}

@@ -92,63 +92,88 @@ final class EventScene: SKScene {
         story.name = "story"
         stage.addChild(story)
 
-        // Title line + odds lines. A long odds line breaks at its " · " (success / else), never mid-word,
-        // and every button is as tall as the tallest one's real lines.
-        let capS = max(Theme.minText, 16 * u), subS = max(Theme.minText, 12.5 * u), gap = 8 * u
-        let textW = colW * 0.64, textX = colW * 0.06   // between the gem cap on the left and the ornament cap on the right
-        func oddsLines(_ c: EventChoice) -> [String] {
-            guard !c.outcomes.isEmpty else { return [] }
+        // Title line + odds lines. A long odds line breaks at its " · " (success / else), never mid-word.
+        // R11: every button is as tall as ITS OWN lines need. The gold face of btn_primary (512×193 art) is only
+        // x 0.318…0.875 and y 0.26…0.70 of the plate, and the end caps grow with the plate's height, so a taller
+        // plate has a narrower face. Before, all buttons shared one height sized for 56% of it and the honest-odds
+        // line («Else: a curse») sat on the bottom gold rail in en/ru/th/ja.
+        let capS = max(Theme.minText, 16 * u), subS = max(Theme.minText, 12.5 * u)
+        let capPitch = capS * 1.15, subPitch = subS * 1.22
+        let artAspect: CGFloat = 512.0 / 193.0
+        func faceWidth(_ h: CGFloat) -> CGFloat { max(40 * u, colW - 0.443 * artAspect * h - 10 * u) }
+        // Taller than colW / 3.1 the plate would leave its 9-slice mode and smear the gem, so that is the cap.
+        let hMin = 58 * u, hMax = max(hMin, colW / 3.1)
+        func plan(_ c: EventChoice) -> (h: CGFloat, cap: [String], sub: [String], block: CGFloat) {
+            let name = Loc.t("event.\(eventID).\(c.id)") + (c.cost > 0 ? "  (" + Loc.t("out.cost", c.cost) + ")" : "")
             // A riddle's answers keep their outcome hidden: knowing the story is the edge.
-            if c.id.hasPrefix("answer_") { return [Loc.t("event.riddle")] }
-            let full = Describe.outcomes(c.outcomes)
-            var parts = [full]
-            if Theme.label(full, size: subS, font: Theme.title).frame.width > textW {
-                for sep in [" · ", " ・", "・"] where full.contains(sep) {
-                    parts = full.components(separatedBy: sep).map { $0.trimmingCharacters(in: .whitespaces) }
-                    break
+            let odds: String? = c.outcomes.isEmpty ? nil : (c.id.hasPrefix("answer_") ? Loc.t("event.riddle") : Describe.outcomes(c.outcomes))
+            var h = hMin
+            while true {
+                // Every part is wrapped with the real font at this height's face width, so the plate is sized by the
+                // lines actually drawn. 0.92: the small-caps glyphs draw a little wider than the measured string.
+                let tw = faceWidth(h) * 0.92
+                let cap = Array(Theme.wrap(name, font: Theme.title, size: capS, width: tw).prefix(2))
+                var sub: [String] = []
+                if let odds {
+                    var parts = [odds]
+                    if Theme.wrap(odds, font: Theme.title, size: subS, width: tw).count > 1 {
+                        for sep in [" · ", " ・", "・"] where odds.contains(sep) {
+                            parts = odds.components(separatedBy: sep).map { $0.trimmingCharacters(in: .whitespaces) }
+                            break
+                        }
+                    }
+                    sub = parts.flatMap { Theme.wrap($0, font: Theme.title, size: subS, width: tw) }
                 }
+                let block = capPitch * CGFloat(max(1, cap.count)) + subPitch * CGFloat(sub.count)
+                if block <= h * 0.42 || h >= hMax { return (h, cap, sub, block) }
+                h = min(hMax, h + 6 * u)
             }
-            // Every part is wrapped with the real font, so the button is sized by the lines actually drawn.
-            // 0.92: the small-caps glyphs draw a little wider than the measured string (R9: lines ran past the button).
-            return parts.flatMap { Theme.wrap($0, font: Theme.title, size: subS, width: textW * 0.92) }
         }
-        let lines = ev.choices.map(oddsLines)
-        let names = ev.choices.map { c in Loc.t("event.\(eventID).\(c.id)") + (c.cost > 0 ? "  (" + Loc.t("out.cost", c.cost) + ")" : "") }
-        let capLines = names.map { Theme.wrap($0, font: Theme.title, size: capS, width: textW * 0.92) }
-        let maxN = CGFloat(lines.map(\.count).max() ?? 0)
-        let maxCap = CGFloat(min(2, capLines.map(\.count).max() ?? 1))
-        // The plate's carved frame takes ~23% of its height top and bottom: the text lives on the gold face (~54%).
+        var plans = ev.choices.map { plan($0) }
         // The stack must also fit under the story text (on a phone the buttons covered the title).
-        let textH = capS * 1.25 * maxCap + maxN * subS * 1.25
         let storyBottom = story.position.y - story.frame.height - 8 * u
         let n = CGFloat(ev.choices.count)
-        let roomH = max(58 * u, (storyBottom - area.minY - 4 * u - gap * (n - 1)) / n)
-        let bh = min(max(58 * u, textH / 0.56), roomH)
-        var y = area.minY + bh / 2 + 4 * u + CGFloat(ev.choices.count - 1) * (bh + gap)
+        let room = storyBottom - area.minY - 4 * u
+        var gap = 8 * u
+        var total: CGFloat = 0
+        for pl in plans { total += pl.h }
+        if total + gap * (n - 1) > room { gap = 4 * u }
+        if total + gap * (n - 1) > room, total > 0 {
+            // Still too tall (a long story over long choices): every plate gives up the same share and its text
+            // squeezes onto the face (below) instead of running under the story.
+            let f = max(0.5, (room - gap * (n - 1)) / total)
+            for i in plans.indices { plans[i].h *= f }
+            total *= f
+        }
+        var y = area.minY + 4 * u + total + gap * (n - 1)   // top edge of the stack
         for (ci, c) in ev.choices.enumerated() {
+            let pl = plans[ci]
+            let bh = pl.h
             let b = ButtonNode(art: "btn_primary", disabledArt: "btn_disabled", size: CGSize(width: colW, height: bh))
-            b.position = CGPoint(x: x0 + colW / 2, y: y)
-            let cl = Array(capLines[ci].prefix(2))
+            b.position = CGPoint(x: x0 + colW / 2, y: y - bh / 2)
+            // The face's centre: right of the plate's centre (the gem cap is the wider one) and a touch above it.
+            let textW = faceWidth(bh), textX = 0.0965 * artAspect * bh, faceY = bh * 0.018
+            let cl = pl.cap
             Theme.set(b.caption, cl.joined(separator: "\n"), size: capS, font: Theme.title, color: Theme.ink, stroke: 0)
             b.caption.numberOfLines = 0
             b.caption.verticalAlignmentMode = .center
-            let sl = lines[ci]
-            let capH = capS * 1.15 * CGFloat(max(1, cl.count))
-            let block = capH + CGFloat(sl.count) * subS * 1.25
-            b.caption.position = CGPoint(x: textX, y: sl.isEmpty ? 0 : block / 2 - capH / 2)
+            let sl = pl.sub
+            let capH = capPitch * CGFloat(max(1, cl.count))
+            let block = pl.block
+            b.caption.position = CGPoint(x: textX, y: faceY + block / 2 - capH / 2)
             Theme.fit(b.caption, width: textW)
             for (i, t) in sl.enumerated() {
                 let sub = Theme.label(t, size: subS, font: Theme.title, color: UIColor(red: 0.30, green: 0.12, blue: 0.08, alpha: 1), stroke: 0)
                 sub.verticalAlignmentMode = .center
-                sub.position = CGPoint(x: textX, y: block / 2 - capH - (CGFloat(i) + 0.5) * subS * 1.25); sub.zPosition = 1
+                sub.position = CGPoint(x: textX, y: faceY + block / 2 - capH - (CGFloat(i) + 0.5) * subPitch); sub.zPosition = 1
                 Theme.fit(sub, width: textW)
                 b.addChild(sub)
             }
-            // A capped (short) button squeezes its text block onto the face instead of letting it spill.
-            let k = min(1, bh * 0.56 / max(1, block))
+            // A capped (short) plate squeezes its text block onto the face instead of letting it spill.
+            let k = min(1, bh * 0.435 / max(1, block))
             if k < 1 {
-                for n in [b.caption as SKNode] + b.children.filter({ $0 is SKLabelNode && $0 !== b.caption }) {
-                    n.position.y *= k; n.xScale *= k; n.yScale *= k
+                for node in [b.caption as SKNode] + b.children.filter({ $0 is SKLabelNode && $0 !== b.caption }) {
+                    node.position.y = faceY + (node.position.y - faceY) * k; node.xScale *= k; node.yScale *= k
                 }
             }
             b.isEnabled = run.canChoose(event: eventID, choice: buttons.count)

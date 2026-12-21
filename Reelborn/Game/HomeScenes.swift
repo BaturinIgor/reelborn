@@ -76,19 +76,40 @@ final class HomeScene: MenuScene {
                 stage.addChild(l)
             } else if i == dailyIndex {
                 // The rule of the day, so the daily reads as a fresh twist and not just another run.
+                // R11: the title and its rule sit together on ONE plate, wrapped inside it (they floated over the arches).
                 let rule = Director.today.rule
-                let x0 = b.position.x + bw / 2 + 10 * u, w = max(60 * u, area.maxX - x0 - 8 * u)
-                let name = Theme.label(Loc.t("rule.\(rule.rawValue)"), size: 15 * u, font: Theme.title, color: Theme.gold, stroke: 3)
+                let x0 = b.position.x + bw / 2 + 10 * u
+                let plateW = max(120 * u, area.maxX - x0 - 4 * u), padX = 14 * u, padY = 10 * u
+                let w = plateW - 2 * padX
+                let ns = max(Theme.minText, 15 * u), ds = max(Theme.minText, 12 * u)
+                let name = Theme.label(Loc.t("rule.\(rule.rawValue)"), size: ns, font: Theme.title, color: Theme.gold, stroke: 3)
                 name.horizontalAlignmentMode = .left
-                name.position = CGPoint(x: x0, y: y + 8 * u); name.zPosition = 6
                 Theme.fit(name, width: w)
                 // The description wraps under the name as left-aligned lines (a fitted label wrapped around its centre
                 // and covered the name on phones: «Паломник» over «Иерофант и Умеренность…»).
-                let desc = Theme.paragraph(Loc.t("ruled.\(rule.rawValue)"), size: 12 * u, color: Theme.cream, width: w, maxLines: 3)
+                let dLines = Theme.wrap(Loc.t("ruled.\(rule.rawValue)"), font: Theme.number, size: ds, width: w)
+                let desc = Theme.block(dLines, size: ds, color: Theme.cream, width: w)
                 for case let l as SKLabelNode in desc.children { l.horizontalAlignmentMode = .left }
-                name.position.y = y + 12 * u
-                desc.position = CGPoint(x: x0, y: y - 8 * u); desc.zPosition = 6
+                let content = ns * 1.1 + 4 * u + CGFloat(max(1, dLines.count)) * ds * 1.22
+                let plateH = content + 2 * padY
+                if let pt = Art.tex("panel_large"), pt.size().height > 0 {
+                    let plate = SKSpriteNode(texture: pt)
+                    let baseW = plateH * pt.size().width / pt.size().height
+                    plate.size = CGSize(width: baseW, height: plateH)
+                    if plateW > baseW {
+                        // Frame at its natural thickness; only the plain middle stretches (as ButtonNode does).
+                        plate.centerRect = CGRect(x: 0.3, y: 0.3, width: 0.4, height: 0.4)
+                        plate.xScale = plateW / baseW
+                    } else {
+                        plate.size = CGSize(width: plateW, height: plateH)
+                    }
+                    plate.position = CGPoint(x: x0 + plateW / 2, y: y); plate.zPosition = 5.5
+                    stage.addChild(plate)
+                }
+                name.position = CGPoint(x: x0 + padX, y: y + content / 2 - ns * 0.55); name.zPosition = 6
+                desc.position = CGPoint(x: x0 + padX, y: name.position.y - ns * 0.55 - 4 * u - ds * 0.61); desc.zPosition = 6
                 stage.addChild(name); stage.addChild(desc)
+                // HOOK(calm): decorative pulse on the omen's name.
                 name.run(.repeatForever(.sequence([.fadeAlpha(to: 0.7, duration: 1.1), .fadeAlpha(to: 1, duration: 1.1)])))
             }
             y -= step
@@ -242,7 +263,8 @@ final class HeroSelectScene: MenuScene {
         if !p.unlockedHeroes.contains(hero) || !Purchase.shared.heroOpen(hero) { hero = .knight }
         omen = min(omen, p.maxOmen(for: hero))
         let heroes = HeroID.allCases
-        let top = area.maxY - 50 * u, bottom = area.minY + 120 * u
+        // R11: the cards end a little higher so the blurb below them can be two lines at 13 pt (it read as ~10 pt on SE).
+        let top = area.maxY - 50 * u, bottom = area.minY + 130 * u
         let h = top - bottom
         let w = min(h * 0.62, (area.width - 4 * 12 * u) / 5)
         let total = 5 * w + 4 * 12 * u
@@ -286,10 +308,14 @@ final class HeroSelectScene: MenuScene {
             }
             stage.addChild(b); buttons.append(b)
         }
-        // Hero blurb.
-        let blurb = Theme.label(Loc.t("hero.\(hero.rawValue).d"), size: 12.5 * u, font: Theme.title, color: Theme.cream, stroke: 3)
-        blurb.position = CGPoint(x: area.midX, y: bottom - 16 * u)
-        Theme.fit(blurb, width: area.width * 0.9)
+        // Hero blurb: up to two lines, centred in the band between the Begin row and the cards.
+        let blurbS = max(Theme.minText + 1, 13.5 * u)
+        let blurb = Theme.paragraph(Loc.t("hero.\(hero.rawValue).d"), size: blurbS, font: Theme.title, color: Theme.cream, stroke: 3,
+                                    width: area.width * 0.92, maxLines: 2)
+        let blurbLine = ((blurb.children.first as? SKLabelNode)?.fontSize ?? blurbS) * 1.22
+        let bandBottom = area.minY + 64 * u + 23 * u + 4 * u, bandTop = bottom - 2 * u
+        blurb.position = CGPoint(x: area.midX, y: (bandBottom + bandTop) / 2 + CGFloat(blurb.children.count - 1) * blurbLine / 2)
+        blurb.zPosition = 4
         stage.addChild(blurb)
 
         // Omen picker.
@@ -402,31 +428,73 @@ final class RunEndScene: MenuScene {
         }
         stage.addChild(dust)
         addNextStarBar(below: dust.position, appearAt: dustAt + 0.3)
+        // R11: everything beside the stats keeps clear of the astrolabe painted in the middle of bg_menu
+        // (ring and side gems span ~35% of the picture's width): new heroes in a column on its left,
+        // the arcana fan on its right.
+        var dialHalf = area.width * 0.2
+        if let t = Art.first(backgroundArt + ["bg_menu"]), t.size().width > 0, t.size().height > 0 {
+            dialHalf = t.size().width * max(size.width / t.size().width, size.height / t.size().height) * 0.175
+        }
+        let leftRoom = max(90 * u, size.width / 2 - dialHalf - 8 * u - area.minX)
+        let rightRoom = max(90 * u, area.maxX - (size.width / 2 + dialHalf + 8 * u))
         // A newly unlocked hero gets a card: portrait, name, a fanfare.
-        for (i, h) in earned.heroes.prefix(2).enumerated() {
+        // Free trial: a hero that needs the full game is never celebrated as "new" (it read as bait): it is shown
+        // greyed with a padlock and «Full game», with no fanfare.
+        let newHeroes = Array(earned.heroes.prefix(2))
+        let heroLabelW = min(170 * u, leftRoom - 8 * u)
+        for (i, h) in newHeroes.enumerated() {
             let def = Heroes.all.first { $0.id == h }
+            let paid = !Purchase.shared.heroOpen(h)
             let card = SKNode()
             let art = def?.art ?? "knight"
-            let p = Art.sprite(Art.has("\(art)_master") ? "\(art)_master" : "hero_\(art)_master", height: 92 * u)
+            let ph = newHeroes.count > 1 ? 78 * u : 92 * u
+            let p = Art.sprite(Art.has("\(art)_master") ? "\(art)_master" : "hero_\(art)_master", height: ph)
+            if p.size.width > heroLabelW, p.size.width > 0 { p.size = CGSize(width: heroLabelW, height: p.size.height * heroLabelW / p.size.width) }
+            p.zPosition = 0
             card.addChild(p)
-            let n = Theme.label(Loc.t("end.newHero", Loc.t("hero.\(h.rawValue)")), size: 14 * u, font: Theme.title, color: Theme.gold, stroke: 3)
-            n.position = CGPoint(x: 0, y: -58 * u); Theme.fit(n, width: 170 * u); card.addChild(n)
-            card.position = CGPoint(x: area.minX + 100 * u + CGFloat(i) * 150 * u, y: area.midY - 10 * u)
-            card.alpha = 0; card.setScale(0.3)
-            card.run(.sequence([.wait(forDuration: dustAt + 0.5 + 0.3 * Double(i)),
-                                .group([.fadeIn(withDuration: 0.2), .scale(to: 1.08, duration: 0.2)]), .scale(to: 1, duration: 0.1),
-                                .run { if i == 0 { Sound.shared.play(.fanfare, volume: 0.8) } else { Sound.shared.play(.sparkle) } }]))
+            let heroName = Loc.t("hero.\(h.rawValue)")
+            let n = Theme.label(paid ? heroName + " · " + Loc.t("unlock.full") : Loc.t("end.newHero", heroName), size: 14 * u,
+                                font: Theme.title, color: paid ? Theme.dim : Theme.gold, stroke: 3)
+            n.position = CGPoint(x: 0, y: -ph / 2 - 12 * u); n.zPosition = 2
+            Theme.fit(n, width: heroLabelW); card.addChild(n)
+            if paid {
+                p.color = UIColor(red: 0.16, green: 0.13, blue: 0.24, alpha: 1); p.colorBlendFactor = 0.85
+                let lock = Art.sprite("icon_locked", side: 30 * u); lock.zPosition = 1
+                card.addChild(lock)
+            }
+            // One card sits beside the stats; two stack in the column (side by side the second ran onto the dial).
+            var cy = area.midY - 10 * u
+            if newHeroes.count > 1 { cy += (i == 0 ? 62 : -48) * u }
+            card.position = CGPoint(x: area.minX + leftRoom / 2, y: cy)
             card.zPosition = 6
+            card.alpha = 0
+            let at = dustAt + 0.5 + 0.3 * Double(i)
+            if paid {
+                card.run(.sequence([.wait(forDuration: at), .fadeAlpha(to: 0.9, duration: 0.3)]))
+            } else {
+                card.setScale(0.3)
+                card.run(.sequence([.wait(forDuration: at),
+                                    .group([.fadeIn(withDuration: 0.2), .scale(to: 1.08, duration: 0.2)]), .scale(to: 1, duration: 0.1),
+                                    .run { if i == 0 { Sound.shared.play(.fanfare, volume: 0.8) } else { Sound.shared.play(.sparkle) } }]))
+            }
             stage.addChild(card)
         }
         // A milestone that unlocks a tarot card flips that card in on the right, with its name on the plate.
+        // R11: each card covers only the outer tenth of the one under it, so every name plate (the middle half of
+        // a card's foot) stays whole («ierophant» was cut by the Moon card); the fan shrinks to fit beside the dial.
         let unlockCards = earned.milestones.compactMap { m in ArcanaID.allCases.first { $0.milestone == m } }
-        for (i, a) in unlockCards.prefix(3).enumerated() {
-            let cardH = min(150 * u, area.height * 0.42)
+        let fanCards = Array(unlockCards.prefix(3))
+        var cardAspect: CGFloat = 0.65
+        if let a0 = fanCards.first, let t = Art.tex(a0.art), t.size().height > 0 { cardAspect = t.size().width / t.size().height }
+        let fanStep: CGFloat = 0.9
+        let fanSpan = 1 + fanStep * CGFloat(max(0, fanCards.count - 1)) + 0.05   // in card widths, with room for the tilt
+        let cardH = min(150 * u, area.height * 0.42, (rightRoom - 2 * u) / fanSpan / cardAspect)
+        for (i, a) in fanCards.enumerated() {
             let c = Art.arcanaCard(a, height: cardH)
-            c.position = CGPoint(x: area.maxX - cardH * 0.4 - CGFloat(i) * cardH * 0.5, y: area.midY + 10 * u - CGFloat(i) * 8 * u)
+            let cw = c.size.width
+            c.position = CGPoint(x: area.maxX - 2 * u - cw / 2 - CGFloat(i) * cw * fanStep, y: area.midY + 10 * u - CGFloat(i) * 6 * u)
             c.zPosition = 6 + CGFloat(i)
-            c.zRotation = CGFloat(i) * 0.08
+            c.zRotation = CGFloat(i) * 0.05
             c.xScale = 0.02; c.alpha = 0
             let at = dustAt + 0.6 + 0.35 * Double(i)
             c.run(.sequence([.wait(forDuration: at), .fadeIn(withDuration: 0.05),

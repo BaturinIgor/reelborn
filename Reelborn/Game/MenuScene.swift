@@ -14,7 +14,7 @@ class MenuScene: SKScene, SafeScene {
     var animateIn = true
     private var picker: BagPicker?
     private var goldLabel: OutlinedLabel?
-    private var hpLabel: OutlinedLabel?
+    private var hpBar: BarNode?
 
     var run: RunState { Director.shared.run }
 
@@ -56,13 +56,13 @@ class MenuScene: SKScene, SafeScene {
         title.position = CGPoint(x: area.midX, y: y)
         stage.addChild(title)
         guard showsRunBar else { build(); animateIn = false; return }
-        let heart = Art.sprite(Art.has("icon_heart") ? "icon_heart" : "icon_heal", side: 26 * u)
-        heart.position = CGPoint(x: area.minX + 16 * u, y: y)
-        stage.addChild(heart)
-        let hp = Theme.label("", size: 17 * u)
-        hp.horizontalAlignmentMode = .left
-        hp.position = CGPoint(x: heart.position.x + 18 * u, y: y)
-        stage.addChild(hp); hpLabel = hp
+        // R11: HP reads the same everywhere: the battle's heart plaque (rest, shop and forge showed a green gem).
+        let hpW = 150 * u
+        let hp = BarNode(width: hpW, tint: nil, style: .hero)
+        hp.set(run.hp, max: run.maxHP, animated: false)
+        hp.position = CGPoint(x: area.minX + 2 * u + hpW / 2, y: y)
+        hp.zPosition = 1
+        stage.addChild(hp); hpBar = hp
         let coin = Art.sprite("vfx_coin", side: 24 * u)
         coin.position = CGPoint(x: area.maxX - 70 * u, y: y)
         stage.addChild(coin)
@@ -76,7 +76,7 @@ class MenuScene: SKScene, SafeScene {
     }
 
     func refreshTop() {
-        if let l = hpLabel { Theme.set(l, "\(run.hp)/\(run.maxHP)", size: 17 * u) }
+        if let b = hpBar, b.value != run.hp || b.maxValue != max(1, run.maxHP) { b.set(run.hp, max: run.maxHP, animated: true) }
         if let l = goldLabel { Theme.set(l, "\(run.gold)", size: 17 * u, color: Theme.gold) }
     }
 

@@ -73,6 +73,8 @@ public enum ArcanaID: String, Codable, CaseIterable {
     public static func unlocked(by milestones: Set<Milestone>) -> [ArcanaID] {
         allCases.filter { a in a.milestone.map { milestones.contains($0) } ?? false }
     }
+    /// Base shop price by rarity (the shop then rolls ±10% and applies discounts).
+    public var shopPrice: Int { [140, 180, 240, 300][rarity.rawValue] }
     public var art: String { "arcana_\(rawValue)" }
 }
 

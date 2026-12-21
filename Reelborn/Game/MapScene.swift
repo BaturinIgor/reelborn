@@ -77,17 +77,17 @@ final class MapScene: SKScene {
         title.position = CGPoint(x: area.midX, y: area.maxY - topH / 2)
         title.verticalAlignmentMode = .center
         stage.addChild(title)
-        let heart = Art.sprite(Art.has("icon_heart") ? "icon_heart" : "icon_heal", side: 26 * u)
-        heart.position = CGPoint(x: area.minX + 16 * u, y: title.position.y)
-        stage.addChild(heart)
-        let hp = Theme.label("\(run.hp)/\(run.maxHP)", size: 17 * u)
-        hp.horizontalAlignmentMode = .left; hp.verticalAlignmentMode = .center
-        hp.position = CGPoint(x: heart.position.x + 18 * u, y: title.position.y)
+        // R11: HP reads the same everywhere: the battle's heart plaque (it was a green gem here and a heart in battle).
+        let hpW = 150 * u
+        let hp = BarNode(width: hpW, tint: nil, style: .hero)
+        hp.set(run.hp, max: run.maxHP, animated: false)
+        hp.position = CGPoint(x: area.minX + 2 * u + hpW / 2, y: title.position.y)
+        hp.zPosition = 1
         stage.addChild(hp)
         // Pause (same button as in battle): Resume, Settings, Abandon run.
         let ps = 34 * u
         let pb = ButtonNode.pause(side: ps, u: u)
-        pb.position = CGPoint(x: hp.position.x + max(hp.frame.width, 60 * u) + 14 * u + ps / 2, y: title.position.y)
+        pb.position = CGPoint(x: hp.position.x + hpW / 2 + 12 * u + ps / 2, y: title.position.y)
         pb.zPosition = 20
         pb.action = { [weak self] in self?.openPause() }
         stage.addChild(pb)
@@ -110,7 +110,9 @@ final class MapScene: SKScene {
 
         // Map: floors at an even step left to right, lanes evenly spaced, no jitter. Wider than the screen: swipe.
         let top = area.maxY - topH - 6 * u, bottom = area.minY + 26 * u
-        let step = 112 * u, margin = 70 * u
+        // The first column stays clear of the notch side; before the first step the hero stands at the gate left of it.
+        let atStart = run.position == nil
+        let step = 112 * u, margin = max(70 * u, l + 40 * u) + (atStart ? 60 * u : 0)
         let floors = ActMap.floors
         worldW = margin * 2 + step * CGFloat(floors) + 40 * u
         let laneH = (top - bottom) / CGFloat(ActMap.width)
@@ -145,14 +147,16 @@ final class MapScene: SKScene {
         for (a, b) in zip(trail, trail.dropFirst()) { walked.insert("\(a)-\(b)") }
 
         // Paths: soft S-curves, one shape per look (three draw calls in all).
-        let dim = CGMutablePath(), open = CGMutablePath(), lit = CGMutablePath()
+        // R11 declutter: only the step you can take now is a bright gold road; everything further ahead is a thin quiet line.
+        let dim = CGMutablePath(), open = CGMutablePath(), lit = CGMutablePath(), far = CGMutablePath()
         for n in run.map.nodes {
             let a = pos(n)
             for id in n.next {
                 let b = pos(run.map.node(id))
                 let path: CGMutablePath
                 if walked.contains("\(n.id)-\(id)") { path = lit }
-                else if (n.id == here || (here == nil && n.floor == 0) || reach.contains(n.id)) && reach.contains(id) { path = open }
+                else if n.id == here && avail.contains(id) { path = open }
+                else if (n.id == here || (here == nil && n.floor == 0) || reach.contains(n.id)) && reach.contains(id) { path = far }
                 else if here == nil { path = dim }
                 else { continue }   // a branch you can no longer take is not drawn at all (Igor: «без херни»)
                 let mx = (a.x + b.x) / 2
@@ -167,6 +171,7 @@ final class MapScene: SKScene {
             world.addChild(sh)
         }
         stroke(dim, UIColor(white: 0.75, alpha: 0.22), 2 * u, 1)
+        stroke(far, Theme.gold.withAlphaComponent(0.36), 2 * u, 1.2)
         stroke(open, UIColor(red: 0.55, green: 0.42, blue: 0.2, alpha: 0.55), 6 * u, 1.5)
         stroke(open, Theme.gold.withAlphaComponent(0.85), 2.4 * u, 1.6)
         stroke(lit, UIColor(red: 1, green: 0.8, blue: 0.35, alpha: 0.35), 9 * u, 1.7)
@@ -178,7 +183,7 @@ final class MapScene: SKScene {
             var k = 0
             for n in fromNodes {
                 for id in n.next where avail.contains(id) || here == nil {
-                    guard k < 4 else { break }
+                    guard k < 3 else { break }   // HOOK(calm): these running lights are decorative
                     let a = pos(n), b = pos(run.map.node(id)), mx = (a.x + b.x) / 2
                     let p = CGMutablePath(); p.move(to: a)
                     p.addCurve(to: b, control1: CGPoint(x: mx, y: a.y), control2: CGPoint(x: mx, y: b.y))
@@ -197,10 +202,16 @@ final class MapScene: SKScene {
             }
         }
 
-        // Nodes.
+        // Nodes. R11 declutter: the places you can go now are bigger and glow; places further ahead are subdued;
+        // branches you can no longer take stay off the map (Igor: «без херни»).
         let visited = Set(trail)
+        // All the next steps glow from ONE layer with ONE pulse action (each node used to run two endless actions).
+        let glowLayer = SKNode()
+        glowLayer.zPosition = 4
+        world.addChild(glowLayer)
         for n in run.map.nodes {
-            let side = (n.kind == .boss ? 96 : 52) * u
+            let isNext = avail.contains(n.id)
+            let side = (n.kind == .boss ? 96 : (isNext ? 58 : 50)) * u
             let s = Art.sprite(Self.art(n.kind), side: side)
             s.position = pos(n)
             s.zPosition = 5
@@ -210,32 +221,48 @@ final class MapScene: SKScene {
             else if n.kind != .boss && !reach.contains(n.id) && !(here == nil && n.floor == 0) {
                 if here != nil { continue }   // dead node: hidden, so only your road and what lies ahead remain
                 s.alpha = 0.38
+            } else if !isNext && n.kind != .boss {
+                s.color = .black; s.colorBlendFactor = 0.34   // further ahead: solid, but quieter than the next step
             }
-            if avail.contains(n.id) {
+            if isNext {
                 let glow = Art.sprite("vfx_spark", side: side * 1.9)
-                glow.blendMode = .add; glow.alpha = 0.55; glow.zPosition = -1
-                s.addChild(glow)
-                glow.run(.repeatForever(.sequence([.fadeAlpha(to: 0.85, duration: 0.6), .fadeAlpha(to: 0.4, duration: 0.6)])))
-                s.run(.repeatForever(.sequence([.scale(to: 1.12, duration: 0.6), .scale(to: 1.0, duration: 0.6)])))
+                glow.blendMode = .add; glow.position = s.position
+                glowLayer.addChild(glow)
             }
             if n.kind == .boss {
+                // tile_highlight is a .jpg on black: additive, or it draws as a black square (R11).
                 let ring = Art.sprite(Art.has("tile_highlight") ? "tile_highlight" : "vfx_spark", side: side * 1.35)
+                ring.blendMode = .add
                 ring.zPosition = -1; ring.alpha = 0.7
-                ring.run(.repeatForever(.rotate(byAngle: .pi * 2, duration: 18)))
+                ring.run(.repeatForever(.rotate(byAngle: .pi * 2, duration: 18)))   // HOOK(calm): decorative
                 s.addChild(ring)
             }
             world.addChild(s)
             nodeSprites[n.id] = s
         }
+        if !glowLayer.children.isEmpty {
+            glowLayer.alpha = 0.6
+            // HOOK(calm): when calm the glow can simply stay at a fixed alpha.
+            glowLayer.run(.repeatForever(.sequence([.fadeAlpha(to: 0.9, duration: 0.6), .fadeAlpha(to: 0.45, duration: 0.6)])))
+        }
+        // "You are here": the hero's own small figure. On the node they stand on (it used to float above it and ran
+        // into the top bar); before the first step, at the gate left of the first column (R11: no marker at all there).
+        let heroArt = run.hero.rawValue
+        let tokenArt = Art.has("\(heroArt)_master") ? "\(heroArt)_master" : (Art.has("hero_\(heroArt)_master") ? "hero_\(heroArt)_master" : "map_star")
+        let token = tokenArt == "map_star" ? Art.sprite(tokenArt, side: 30 * u) : Art.sprite(tokenArt, height: 50 * u)
+        if token.size.width > 50 * u { token.size = CGSize(width: 50 * u, height: token.size.height * 50 * u / token.size.width) }
+        var tokenAt: CGPoint?
         if let h = here, let s = nodeSprites[h] {
-            // The hero stands on the map (a token, not a star), bobbing over the place they are.
-            let heroArt = run.hero.rawValue
-            let token = Art.has("\(heroArt)_master") ? "\(heroArt)_master" : (Art.has("hero_\(heroArt)_master") ? "hero_\(heroArt)_master" : "map_star")
-            let star = token == "map_star" ? Art.sprite(token, side: 30 * u) : Art.sprite(token, height: 58 * u)
-            star.position = CGPoint(x: s.position.x, y: s.position.y + (token == "map_star" ? 34 : 50) * u)
-            star.zPosition = 8
-            star.run(.repeatForever(.sequence([.moveBy(x: 0, y: 4 * u, duration: 0.7), .moveBy(x: 0, y: -4 * u, duration: 0.7)])))
-            world.addChild(star)
+            tokenAt = CGPoint(x: s.position.x, y: s.position.y + 8 * u)
+        } else if here == nil {
+            tokenAt = CGPoint(x: margin - 38 * u - token.size.width / 2, y: (top + bottom) / 2)
+        }
+        if let at = tokenAt {
+            token.position = at
+            token.zPosition = 8
+            // HOOK(calm): the bob is decorative.
+            token.run(.repeatForever(.sequence([.moveBy(x: 0, y: 4 * u, duration: 0.7), .moveBy(x: 0, y: -4 * u, duration: 0.7)])))
+            world.addChild(token)
         }
         if here == nil {
             let tip = Theme.label(Loc.t("map_tip"), size: 15 * u, font: Theme.title, color: Theme.cream, stroke: 3)

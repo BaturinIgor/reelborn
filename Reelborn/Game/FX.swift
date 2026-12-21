@@ -19,8 +19,20 @@ enum Prefs {
         get { d.object(forKey: "pref.shake") as? Bool ?? !UIAccessibility.isReduceMotionEnabled }
         set { d.set(newValue, forKey: "pref.shake") }
     }
-    /// Fast battles: the battle scene runs its animations faster (off by default).
-    static var fast: Bool { get { d.object(forKey: "pref.fast") as? Bool ?? false } set { d.set(newValue, forKey: "pref.fast") } }
+    /// Fast battles (the Settings switch): on = ×1.5, off = ×1. Flipping it resets the finer choice below.
+    static var fast: Bool {
+        get { d.object(forKey: "pref.fast") as? Bool ?? false }
+        set { d.set(newValue, forKey: "pref.fast"); d.removeObject(forKey: "pref.speed") }
+    }
+    /// Battle speed ×1 / ×1.5 / ×2, chosen in the battle's pause dialog (R11). The battle scene runs every action
+    /// at this speed; hit-stop and the ×M slam keep their real length (see BattleScene).
+    static var speed: Double {
+        get {
+            let v = d.double(forKey: "pref.speed")
+            return v >= 1 ? min(2, v) : (fast ? 1.5 : 1)
+        }
+        set { d.set(newValue > 1, forKey: "pref.fast"); d.set(newValue, forKey: "pref.speed") }
+    }
     static var flash: Bool {
         get { d.object(forKey: "pref.flash") as? Bool ?? !UIAccessibility.isReduceMotionEnabled }
         set { d.set(newValue, forKey: "pref.flash") }
@@ -71,53 +83,99 @@ enum FX {
     }
 
     /// Big readable number that pops and floats up.
-    private struct Floater { let parent: ObjectIdentifier; let p: CGPoint; let w: CGFloat; let h: CGFloat; let start: Double; let end: Double }
+    private struct Floater {
+        let parent: ObjectIdentifier; let p: CGPoint; let w: CGFloat; let h: CGFloat; let rise: CGFloat
+        let start: Double; let end: Double
+    }
     private static var live: [Floater] = []
 
+    /// The floater that a new one (centre `c`, `w`×`h`, rising `rise`, alive from `start` to `end`) would land on.
+    private static func blocker(_ key: ObjectIdentifier, _ c: CGPoint, _ w: CGFloat, _ h: CGFloat, _ rise: CGFloat,
+                                _ start: Double, _ end: Double) -> Floater? {
+        live.first { f in
+            guard f.parent == key, f.end > start, f.start < end, abs(f.p.x - c.x) < (f.w + w) / 2 + 4 else { return false }
+            // Two rising numbers float in step, so their start rows decide. A pop that stays put (rise 0, see
+            // `reserve`) blocks the whole path of a number rising through it.
+            if f.rise > 0 && rise > 0 { return abs(f.p.y - c.y) < max(f.h, h) }
+            return c.y - h / 2 < f.p.y + f.rise + f.h / 2 && f.p.y - f.h / 2 < c.y + rise + h / 2
+        }
+    }
+
+    /// Marks a place as taken by a pop the caller draws itself (the counting «Blocked N»), so numbers step around it.
+    static func reserve(in parent: SKNode, at p: CGPoint, width: CGFloat, height: CGFloat, seconds: TimeInterval) {
+        let now = CACurrentMediaTime()
+        live.removeAll { $0.end < now }
+        live.append(Floater(parent: ObjectIdentifier(parent), p: p, w: width, h: height, rise: 0, start: now, end: now + seconds))
+    }
+
+    /// `maxWidth` shrinks a long number to its place (a reel cell). `dodge: false` is for numbers that own their
+    /// place (one pop per reel cell): they neither step aside nor push others away.
     static func number(_ text: String, in parent: SKNode, at p: CGPoint, size: CGFloat, color: UIColor,
-                       z: CGFloat = 80, rise: CGFloat = 46, delay: TimeInterval = 0, maxY: CGFloat? = nil) {
+                       z: CGFloat = 80, rise: CGFloat = 46, delay: TimeInterval = 0, maxY: CGFloat? = nil,
+                       maxWidth: CGFloat? = nil, dodge: Bool = true) {
         let l = Theme.label(text, size: size, color: color, stroke: max(3, size * 0.14))
+        if let maxWidth { Theme.fit(l, width: maxWidth) }
+        let k = l.xScale
         // Floaters never land on each other: a number that would overlap one still on screen
-        // steps down a row (and aside), so "Blocked 3", "+15" and "37" all stay readable.
+        // steps aside (and a little lower), so "+15" and "37" both stay readable.
         let now = CACurrentMediaTime(), start = now + delay, end = start + 1.15
         let key = ObjectIdentifier(parent)
         live.removeAll { $0.end < now }
-        var q = p
         let w = l.frame.width, hgt = size * 1.1
-        for step in 0..<5 {
-            let hit = live.contains { $0.parent == key && $0.end > start && $0.start < end
-                && abs($0.p.x - q.x) < ($0.w + w) / 2 && abs($0.p.y - q.y) < max($0.h, hgt) }
-            if !hit { break }
-            // Big hit numbers stepped a whole row DOWN and landed over the machine («1800» twice, one over «Сдвиг»).
-            // Now a clash steps sideways (alternating) and only a little lower.
-            let side: CGFloat = step % 2 == 0 ? 1 : -1, k = CGFloat(step / 2 + 1)
-            q = CGPoint(x: p.x + side * (w * 0.55 + 6) * k, y: p.y - hgt * 0.25 * k)
+        // Never rise under the top bar (e.g. Finnish "3 torjuttu" over a tall hero). The cap is part of every
+        // candidate place: applied after the search it pinned two pops to the same row (R11, «Blocked 3» twice).
+        func capped(_ c: CGPoint) -> CGPoint {
+            guard let maxY else { return c }
+            return CGPoint(x: c.x, y: min(c.y, maxY - rise - hgt * 0.6))
         }
-        // Never rise under the top bar (e.g. Finnish "3 torjuttu" over a tall hero).
-        if let maxY { q.y = min(q.y, maxY - rise - hgt * 0.6) }
-        live.append(Floater(parent: key, p: q, w: w, h: hgt, start: start, end: end))
+        var q = capped(p)
+        if dodge, let first = blocker(key, q, w, hgt, rise, start, end) {
+            // Big hit numbers once stepped a whole row DOWN and landed over the machine («1800» twice, one over «Сдвиг»).
+            // A clash steps sideways past the one in the way (by its real width: a small «+5» used to stay on a wide
+            // «1800»), alternating sides, and only a little lower. Every candidate is checked before it is taken.
+            var found = false
+            search: for n in 1...4 {
+                for side in [CGFloat(1), CGFloat(-1)] {
+                    let c = capped(CGPoint(x: first.p.x + side * ((first.w + w) / 2 + 6) * CGFloat(n), y: p.y - hgt * 0.25 * CGFloat(n)))
+                    if blocker(key, c, w, hgt, rise, start, end) == nil { q = c; found = true; break search }
+                }
+            }
+            if !found {
+                // Last resort: a free row under everything in the way. Never on top of another number.
+                var low = q.y
+                for f in live where f.parent == key && f.end > start && f.start < end && abs(f.p.x - p.x) < (f.w + w) / 2 + 4 {
+                    low = min(low, f.p.y - f.h / 2 - hgt / 2 - 2)
+                }
+                q = CGPoint(x: p.x, y: low)
+            }
+        }
+        if dodge { live.append(Floater(parent: key, p: q, w: w, h: hgt, rise: rise, start: start, end: end)) }
         l.position = q
         l.zPosition = z
-        l.setScale(0.2)
+        l.setScale(0.2 * k)
         l.alpha = 0
         parent.addChild(l)
-        let jitter = CGFloat.random(in: -6...6)
+        // The sideways drift stays inside the 4 pt of air every floater keeps around itself.
+        let jitter = CGFloat.random(in: -2...2)
         l.run(.sequence([
             .wait(forDuration: delay),
-            .group([.fadeIn(withDuration: 0.05), .scale(to: 1.25, duration: 0.11)]),
-            .scale(to: 1.0, duration: 0.08),
+            .group([.fadeIn(withDuration: 0.05), .scale(to: 1.25 * k, duration: 0.11)]),
+            .scale(to: k, duration: 0.08),
             .group([.moveBy(x: jitter, y: rise, duration: 0.7), .sequence([.wait(forDuration: 0.4), .fadeOut(withDuration: 0.3)])]),
             .removeFromParent()]))
     }
 
     /// Title text in the display font (combo names, banners).
+    /// `tag` names the nodes, so the caller can find and clear them early (a boss entrance skipped by a tap).
     static func shout(_ text: String, in parent: SKNode, at p: CGPoint, size: CGFloat, color: UIColor = Theme.gold,
-                      z: CGFloat = 90, hold: TimeInterval = 0.5, maxWidth: CGFloat, banner: String? = nil) {
+                      z: CGFloat = 90, hold: TimeInterval = 0.5, maxWidth: CGFloat, banner: String? = nil, tag: String? = nil) {
         let l = Theme.label(text, size: size, font: Theme.title, color: color, stroke: max(4, size * 0.12))
         Theme.fit(l, width: maxWidth)
+        l.name = tag
         if let banner, Art.has(banner) {
             // Frame behind the words, popping in with them.
             let b = Art.sprite(banner, width: max(l.frame.width * 1.55, size * 4))
+            b.name = tag
             b.position = p; b.zPosition = z - 1; b.setScale(1.8); b.alpha = 0
             parent.addChild(b)
             b.run(.sequence([.group([.fadeIn(withDuration: 0.08), .scale(to: 0.95, duration: 0.14)]), .scale(to: 1, duration: 0.08),

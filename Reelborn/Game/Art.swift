@@ -115,18 +115,27 @@ enum Art {
     /// A sprite sized so its longer side is `side` (keeps the aspect ratio).
     static func sprite(_ name: String, side: CGFloat) -> SKSpriteNode {
         let s = SKSpriteNode(texture: tex(name))
+        tag(s, name)
         fit(s, side: side)
         return s
     }
 
+    /// Every sprite made here carries its art name as the node name "art:<name>" (unless it already has a name),
+    /// so the CI layout dump (LayoutDump) can say which picture sits where. A caller may still set its own name.
+    private static func tag(_ s: SKSpriteNode, _ name: String) {
+        if s.name == nil { s.name = "art:" + name }
+    }
+
     static func sprite(_ name: String, width: CGFloat) -> SKSpriteNode {
         let s = SKSpriteNode(texture: tex(name))
+        tag(s, name)
         if let t = s.texture { s.size = CGSize(width: width, height: width * t.size().height / max(1, t.size().width)) }
         return s
     }
 
     static func sprite(_ name: String, height: CGFloat) -> SKSpriteNode {
         let s = SKSpriteNode(texture: tex(name))
+        tag(s, name)
         if let t = s.texture { s.size = CGSize(width: height * t.size().width / max(1, t.size().height), height: height) }
         return s
     }

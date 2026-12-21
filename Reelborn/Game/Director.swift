@@ -21,7 +21,21 @@ final class Director {
     }
     var shot: String? { arg("shot") }
 
-    func attach(_ v: SKView) { view = v }
+    func attach(_ v: SKView) { view = v; FrameGovernor.shared.attach(v) }
+
+    // MARK: Frame rate and heat (FrameGovernor)
+
+    /// True while the phone is hot (thermal state serious or worse), in Low Power Mode, or with Reduce Motion on:
+    /// scenes skip decorative effects (motes, twinkles, idle pulses). Always false in CI screenshots.
+    var calm: Bool { FrameGovernor.shared.calm }
+
+    /// Keeps the full frame rate for at least `seconds` from now: for a long animation that plays without touches
+    /// (a quiet screen drops to 30 fps three seconds after the last touch, six after it opened).
+    func keepAwake(_ seconds: TimeInterval) { FrameGovernor.shared.keepAwake(seconds) }
+
+    /// For a scene that knows when something is playing (the battle): `true` holds 60 fps, `false` lets the screen
+    /// drop to 30 fps `idleAfter` seconds later.
+    func setBusy(_ on: Bool, idleAfter: TimeInterval = 1.5) { FrameGovernor.shared.setBusy(on, idleAfter: idleAfter) }
 
     func start() {
         if shot != nil { startCapture() }
@@ -107,7 +121,7 @@ final class Director {
     func startRun(hero: HeroID, omen: Int) {
         recordReplacedRun()
         let seed = UInt64.random(in: 1...UInt64.max / 2)
-        run = RunState(hero: hero, seed: seed, omen: omen, bonus: Store.profile.runBonus(for: hero))
+        run = RunState(hero: hero, seed: seed, omen: omen, bonus: Store.profile.runBonus(for: hero), firstRun: Store.profile.isFirstRun)
         runStarted = true
         // Not a daily: a stale daily seed must not mark this run as one.
         UserDefaults.standard.removeObject(forKey: "daily.seed")
@@ -187,17 +201,39 @@ final class Director {
         else { present(end) }
     }
 
-    /// Asks for an App Store rating at a high point: right after the player beats a boss.
-    /// At most once per app version, never on the first boss of the first run, never in CI shots.
-    func askForRatingAfterBossWin() {
-        guard shot == nil else { return }
-        let ver = Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "1"
+    // MARK: App Store rating
+
+    private static let rateFirstClearKey = "rb.rate.act1Cleared"
+    private static let rateArmedKey = "rb.rate.armed"
+    private static let ratedVersionKey = "ratedVersion"
+
+    /// Kept for BattleScene's call after a boss win. The rating prompt no longer shows there (it covered the reward
+    /// and the act finale): it is armed by the first act-1 clear (`noteActCleared`) and shown on the Home screen.
+    func askForRatingAfterBossWin() {}
+
+    /// The first time ever the player clears act 1, the rating prompt is armed for their next return to Home.
+    private func noteActCleared(_ act: Int) {
+        guard shot == nil, act == 1 else { return }
         let d = UserDefaults.standard
-        d.set(d.integer(forKey: "bossWins") + 1, forKey: "bossWins")
-        guard d.integer(forKey: "bossWins") >= 2, d.string(forKey: "ratedVersion") != ver,
-              let scene = view?.window?.windowScene else { return }
-        d.set(ver, forKey: "ratedVersion")
-        DispatchQueue.main.asyncAfter(deadline: .now() + 1.2) {
+        guard !d.bool(forKey: Self.rateFirstClearKey) else { return }
+        d.set(true, forKey: Self.rateFirstClearKey)
+        d.set(true, forKey: Self.rateArmedKey)
+    }
+
+    /// Called when the Home screen is shown during a session (not at launch). Asks for a rating once the player is
+    /// back home after their first act-1 clear: at most once per app version, never on the unlock screen, never in CI.
+    private func askForRatingOnHome() {
+        guard shot == nil else { return }
+        let d = UserDefaults.standard
+        guard d.bool(forKey: Self.rateArmedKey) else { return }
+        let ver = Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "1"
+        guard d.string(forKey: Self.ratedVersionKey) != ver else { d.set(false, forKey: Self.rateArmedKey); return }
+        DispatchQueue.main.asyncAfter(deadline: .now() + 1.2) { [weak self] in
+            // Still on Home (the player did not tap on) and still armed (two quick returns ask once).
+            guard let self, self.view?.scene is HomeScene, d.bool(forKey: Director.rateArmedKey),
+                  let scene = self.view?.window?.windowScene else { return }
+            d.set(false, forKey: Director.rateArmedKey)
+            d.set(ver, forKey: Director.ratedVersionKey)
             AppStore.requestReview(in: scene)
         }
     }
@@ -247,6 +283,7 @@ final class Director {
             // The act just cleared gets its finale once (kept per run, so it does not replay on relaunch).
             if shot == nil && run.act >= 2 && run.act != actShown
                 && !UserDefaults.standard.bool(forKey: ActFinaleScene.key(seed: run.seed, act: run.act - 1)) {
+                noteActCleared(run.act - 1)
                 present(ActFinaleScene(cleared: run.act - 1) { [weak self] in self?.route() })
                 return
             }
@@ -278,20 +315,51 @@ final class Director {
 
     /// CI screenshot mode: the headless simulator stops presenting frames, so the app renders
     /// its own scene offscreen every 1.5 s into Documents/shots/NN.png (CI copies the folder).
+    /// Beside each picture goes NN.json: every text, button and art sprite on screen with its rectangle
+    /// (LayoutDump), which tools/ci/layout_check.py checks for overlaps, text off the screen and text under 12 pt.
     private func startCapture() {
         let dir = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0].appendingPathComponent("shots")
         try? FileManager.default.removeItem(at: dir)
         try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        shotDir = dir
         var n = 0
         PerfProbe.shared.start()
         Timer.scheduledTimer(withTimeInterval: 1.5, repeats: true) { [weak self] t in
-            PerfProbe.shared.write(to: dir.appendingPathComponent("perf.txt"))
-            guard let self, let v = self.view, let scene = v.scene else { return }
+            let perf = dir.appendingPathComponent("perf.txt")
+            guard let self, let v = self.view, let scene = v.scene else { PerfProbe.shared.write(to: perf); return }
             n += 1
-            if n > 16 { t.invalidate(); return }
-            guard let tex = v.texture(from: scene) else { return }
-            let img = UIImage(cgImage: tex.cgImage())
-            try? img.pngData()?.write(to: dir.appendingPathComponent(String(format: "%02d.png", n)))
+            if n > 16 { t.invalidate(); PerfProbe.shared.write(to: perf); return }
+            self.capture(scene, in: v, name: String(format: "%02d", n), to: dir)
+            PerfProbe.shared.write(to: perf)
+        }
+    }
+
+    /// Folder of the CI screenshots; nil outside `-shot` mode.
+    private var shotDir: URL?
+    private var snapshots = 0
+    private static let maxSnapshots = 12
+
+    /// One picture and its layout dump, `name`.png and `name`.json.
+    private func capture(_ scene: SKScene, in v: SKView, name: String, to dir: URL) {
+        let dump = LayoutDump.dump(scene, tag: name)
+        PerfProbe.shared.note(nodes: dump.nodes, acting: dump.acting)
+        if let json = dump.json { try? json.write(to: dir.appendingPathComponent(name + ".json")) }
+        guard let tex = v.texture(from: scene) else { return }
+        let img = UIImage(cgImage: tex.cgImage())
+        try? img.pngData()?.write(to: dir.appendingPathComponent(name + ".png"))
+    }
+
+    /// CI only (`-shot`): an extra picture and layout dump of a moment the 1.5 s timer would miss (the tally slam,
+    /// a number popping up). Files are t_<tag>_<k>.png/.json, at most 12 per launch. Does nothing in the real game.
+    /// The picture is taken right after the current frame's actions, so call it once the nodes are in place.
+    func snapshot(_ tag: String) {
+        guard let dir = shotDir, snapshots < Self.maxSnapshots else { return }
+        snapshots += 1
+        let clean = String(tag.filter { $0.isLetter || $0.isNumber }.prefix(24))
+        let name = "t_" + clean + String(format: "_%02d", snapshots)
+        DispatchQueue.main.async { [weak self] in
+            guard let self, let v = self.view, let scene = v.scene else { return }
+            self.capture(scene, in: v, name: name, to: dir)
         }
     }
 
@@ -308,9 +376,13 @@ final class Director {
     func present(_ scene: SKScene) {
         guard let v = view else { return }
         Art.purgeIfLarge()
-        // 120 Hz only where things move fast; static screens run at 60 to save battery.
-        // A steady 60 fps: 120 Hz left an 8 ms budget that payouts kept missing, and it heated the phone (Igor's playtest).
+        // A steady 60 fps while things move: 120 Hz left an 8 ms budget that payouts kept missing, and it heated the
+        // phone (Igor's playtest).
         v.preferredFramesPerSecond = 60
+        // A quiet screen drops to 30 fps by itself (FrameGovernor); the battle switches its own rate.
+        FrameGovernor.shared.sceneChanged(selfManaged: scene is BattleScene)
+        // Home shown again during a session (not at launch): the moment for the rating prompt, if one is due.
+        if scene is HomeScene && v.scene != nil { askForRatingOnHome() }
         scene.size = v.bounds.size
         scene.scaleMode = .resizeFill
         let menu = scene is HomeScene || scene is HeroSelectScene || scene is SettingsScene
@@ -335,7 +407,8 @@ extension EventScene: SafeScene {}
 
 /// CI performance probe: a 120 Hz main-thread heartbeat. A gap well over one tick means the main
 /// thread was blocked (texture decode, scene build, layout) and the player would feel a hitch.
-/// Also records peak memory footprint. Written next to the screenshots; CI reports it per screen.
+/// Also records peak memory footprint, and the largest node tree and number of nodes with running actions seen at a
+/// capture. Written next to the screenshots; CI reports it per screen.
 final class PerfProbe {
     static let shared = PerfProbe()
     private var timer: Timer?
@@ -343,6 +416,13 @@ final class PerfProbe {
     private var ticks = 0, hitches = 0, freezes = 0
     private var worst: Double = 0
     private var peakMB: Double = 0
+    /// Largest node tree seen at a capture, and the most nodes with running actions (R11: what the screens cost).
+    private var maxNodes = 0, maxActing = 0
+
+    func note(nodes: Int, acting: Int) {
+        maxNodes = max(maxNodes, nodes)
+        maxActing = max(maxActing, acting)
+    }
 
     func start() {
         guard timer == nil else { return }
@@ -364,8 +444,8 @@ final class PerfProbe {
     }
 
     func write(to url: URL) {
-        let s = String(format: "hitches>50ms %d  freezes>250ms %d  worst %.0f ms  peak memory %.0f MB\n",
-                       hitches, freezes, worst * 1000, max(peakMB, Self.footprintMB()))
+        let s = String(format: "hitches>50ms %d  freezes>250ms %d  worst %.0f ms  peak memory %.0f MB  nodes %d  acting %d\n",
+                       hitches, freezes, worst * 1000, max(peakMB, Self.footprintMB()), maxNodes, maxActing)
         try? s.write(to: url, atomically: true, encoding: .utf8)
     }
 

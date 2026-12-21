@@ -1,5 +1,6 @@
 import Foundation
 import AVFoundation
+import AudioToolbox
 
 /// Licensed sound (Resources/Audio, see CREDITS.txt). Ambient session: respects the silent switch
 /// and lets the player's own music keep playing. `pitch` raises a sound for rising streaks
@@ -48,7 +49,7 @@ final class Sound {
     private var wanted: String?
     private let muted: Bool
 
-    // Sound effects run on one AVAudioEngine with every clip decoded to PCM at launch and 16 voices, each through
+    // Sound effects run on one AVAudioEngine with every clip decoded to PCM at launch and 10 voices, each through
     // its own varispeed unit. Nothing is created or read from disk while a hit plays (the old per-sound
     // AVAudioPlayers were created on the main thread mid-animation: one cause of the lag on hits), and the pitch
     // really rises (AVAudioPlayer.rate changed speed but kept pitch, so the rising combo cue was inaudible).
@@ -57,19 +58,51 @@ final class Sound {
     private var buffers: [Sfx: AVAudioPCMBuffer] = [:]
     private var nextVoice = 0
     private let format = AVAudioFormat(standardFormatWithSampleRate: 44_100, channels: 2)!
+    // Effects bus (R11, "ear-piercing"): every voice meets in one submixer at 0.7, then a peak limiter, then the output.
+    // Before, the voices summed straight into the main mixer and stacked clips (heavy hit + boom) reached +4.1 dBFS
+    // and clipped. Music and the reel loop are AVAudioPlayers: they do not pass through this bus and keep their level.
+    private let sfxBus = AVAudioMixerNode()
+    private var limiter: AVAudioUnitEffect?
+    private static let busVolume: Float = 0.7
+    /// Pitch range of an effect: past 1.3 the bright clips squeak, under 0.7 they turn to mud.
+    private static let pitchRange: ClosedRange<Float> = 0.7...1.3
+    /// At most `burstMax` voices may start inside `burstWindow` seconds; the extra ones are dropped (a pile of clips on
+    /// one frame is noise, not a bigger hit).
+    private static let burstWindow: TimeInterval = 0.06
+    private static let burstMax = 3
+    private var recentStarts: [TimeInterval] = []
 
     private init() {
         muted = ProcessInfo.processInfo.arguments.contains("-shot")
         try? AVAudioSession.sharedInstance().setCategory(.ambient, options: [.mixWithOthers])
         try? AVAudioSession.sharedInstance().setActive(true)
         guard !muted else { return }
+        engine.attach(sfxBus)
         for _ in 0..<10 {
             let n = AVAudioPlayerNode(), v = AVAudioUnitVarispeed()
             engine.attach(n); engine.attach(v)
             engine.connect(n, to: v, format: format)
-            engine.connect(v, to: engine.mainMixerNode, format: format)
+            engine.connect(v, to: sfxBus, format: format)
             voices.append((n, v))
         }
+        // Apple's peak limiter (present on iOS; if it ever is not, the bus goes straight to the output).
+        var desc = AudioComponentDescription(componentType: kAudioUnitType_Effect,
+                                             componentSubType: kAudioUnitSubType_PeakLimiter,
+                                             componentManufacturer: kAudioUnitManufacturer_Apple,
+                                             componentFlags: 0, componentFlagsMask: 0)
+        if AudioComponentFindNext(nil, &desc) != nil {
+            let lim = AVAudioUnitEffect(audioComponentDescription: desc)
+            engine.attach(lim)
+            engine.connect(sfxBus, to: lim, format: format)
+            engine.connect(lim, to: engine.mainMixerNode, format: format)
+            AudioUnitSetParameter(lim.audioUnit, kLimiterParam_PreGain, kAudioUnitScope_Global, 0, 0, 0)
+            AudioUnitSetParameter(lim.audioUnit, kLimiterParam_AttackTime, kAudioUnitScope_Global, 0, 0.005, 0)
+            AudioUnitSetParameter(lim.audioUnit, kLimiterParam_DecayTime, kAudioUnitScope_Global, 0, 0.05, 0)
+            limiter = lim
+        } else {
+            engine.connect(sfxBus, to: engine.mainMixerNode, format: format)
+        }
+        sfxBus.outputVolume = Self.busVolume
         engine.mainMixerNode.outputVolume = 1
         try? engine.start()
         DispatchQueue.global(qos: .userInitiated).async { [weak self] in
@@ -107,7 +140,7 @@ final class Sound {
             ?? Bundle.main.url(forResource: name, withExtension: ext)
     }
 
-    /// pitch 1 = as recorded; 1.12 ≈ two semitones up (true pitch via varispeed).
+    /// pitch 1 = as recorded; 1.12 ≈ two semitones up (true pitch via varispeed). Clamped to 0.7…1.3.
     func play(_ s: Sfx, volume: Float = 1, pitch: Float = 1) {
         guard soundOn, !muted, let b = buffers[s], !voices.isEmpty else { return }
         if !engine.isRunning {
@@ -120,13 +153,18 @@ final class Sound {
             }
             return
         }
+        // No more than 3 voices start within 60 ms.
+        let now = ProcessInfo.processInfo.systemUptime
+        recentStarts.removeAll { now - $0 > Self.burstWindow }
+        guard recentStarts.count < Self.burstMax else { return }
+        recentStarts.append(now)
         // Prefer an idle voice; otherwise steal the oldest.
         var idx = nextVoice
         for k in 0..<voices.count { let j = (nextVoice + k) % voices.count; if !voices[j].node.isPlaying { idx = j; break } }
         nextVoice = (idx + 1) % voices.count
         let v = voices[idx]
         v.node.stop()
-        v.speed.rate = max(0.5, min(2, pitch))
+        v.speed.rate = max(Self.pitchRange.lowerBound, min(Self.pitchRange.upperBound, pitch))
         v.node.volume = volume
         v.node.scheduleBuffer(b, at: nil, options: .interrupts, completionHandler: nil)
         v.node.play()
@@ -185,7 +223,8 @@ final class Sound {
     private var duckToken = 0
 
     /// Rising pitch for the i-th step of a streak (0-based), capped so it never squeaks.
-    static func step(_ i: Int) -> Float { min(1.6, 1 + Float(i) * 0.08) }
+    /// About a semitone a step: six audible steps before the 1.3 ceiling (0.08 a step ran out after four).
+    static func step(_ i: Int) -> Float { min(1.3, 1 + Float(max(0, i)) * 0.05) }
 
     /// "menu", "map" or "battle". Crossfades when the track changes.
     func music(_ track: String) {

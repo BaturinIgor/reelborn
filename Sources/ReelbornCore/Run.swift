@@ -105,6 +105,9 @@ public struct RunState: Codable, Equatable {
     public var forgeUsed = false
     public var expansions = 0
     public var bonus: RunStartBonus
+    /// True for a brand-new player's first run (the app passes `Profile.isFirstRun`): its opening fight is shorter
+    /// (`Balance.firstFightHP`). Old saves load as false.
+    public var firstRun = false
     public var stats = RunStats()
     public var rng: SeededRNG
     var nextID = 1
@@ -145,9 +148,9 @@ public struct RunState: Codable, Equatable {
         }
     }
 
-    public init(hero: HeroID, seed: UInt64, omen: Int = 0, bonus: RunStartBonus = RunStartBonus()) {
+    public init(hero: HeroID, seed: UInt64, omen: Int = 0, bonus: RunStartBonus = RunStartBonus(), firstRun: Bool = false) {
         let h = Heroes.hero(hero)
-        self.hero = hero; self.seed = seed; self.omenLevel = omen; self.bonus = bonus
+        self.hero = hero; self.seed = seed; self.omenLevel = omen; self.bonus = bonus; self.firstRun = firstRun
         var r = SeededRNG(seed: seed)
         var mapRNG = r.fork()
         self.map = ActMap.generate(act: 1, rng: &mapRNG)
@@ -186,7 +189,10 @@ public struct RunState: Codable, Equatable {
         stats.nodesVisited += 1
         let node = map.node(nodeID)
         switch node.kind {
-        case .fight: startBattle(Self.pickEncounter(act: act, tier: .normal, easy: node.floor < 3, rng: &rng))
+        case .fight:
+            // The opening fight of a first-ever run is shorter; the encounter roll itself does not change.
+            let opener = firstRun && act == 1 && node.floor == 0
+            startBattle(Self.pickEncounter(act: act, tier: .normal, easy: node.floor < 3, rng: &rng), enemyHP: opener ? Balance.firstFightHP : 1)
         case .elite: startBattle(Self.pickEncounter(act: act, tier: .elite, easy: false, rng: &rng))
         case .boss: startBattle(Self.pickEncounter(act: act, tier: .boss, easy: false, rng: &rng))
         case .event:
@@ -215,10 +221,13 @@ public struct RunState: Codable, Equatable {
 
     // MARK: Battle
 
-    mutating func startBattle(_ e: Encounter) {
+    /// `enemyHP` scales every enemy of this one fight (1 = normal), on top of the omen.
+    mutating func startBattle(_ e: Encounter, enemyHP: Double = 1) {
         for id in e.enemies { stats.enemiesMet.insert(id) }
+        var omen = OmenModifiers(level: omenLevel)
+        omen.enemyHP *= enemyHP
         battle = Battle(hero: hero, bag: bag, encounter: e, hp: hp, maxHP: maxHP, fate: fate, cols: cols, rows: rows,
-                        arcana: Set(arcana), allies: allies, omen: OmenModifiers(level: omenLevel), rng: rng.fork())
+                        arcana: Set(arcana), allies: allies, omen: omen, rng: rng.fork())
         battle?.summonPity = summonPity
         screen = .battle
     }
@@ -321,7 +330,7 @@ public struct RunState: Codable, Equatable {
             }
         }
         if let a = randomArcana(minRarity: .common) {
-            items.append(ShopItem(kind: .arcana(a), price: price([140, 180, 240, 300][a.rarity.rawValue])))
+            items.append(ShopItem(kind: .arcana(a), price: price(a.shopPrice)))
         }
         if allies.count < Battle.maxSquad, let al = randomAlly() { items.append(ShopItem(kind: .ally(al), price: price(al.price))) }
         items.append(ShopItem(kind: .heal(20), price: price(30)))

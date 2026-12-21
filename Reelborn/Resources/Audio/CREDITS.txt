@@ -34,3 +34,5 @@ sfx_curse, sfx_slash, sfx_coins, sfx_hold, sfx_nudge, sfx_reel_spin, sfx_page, s
 sfx_act_clear, sfx_boom, sfx_shatter, sfx_toll, sfx_summon, sfx_merge_up, sfx_crit, sfx_whoosh, sfx_coin_rain
                   layered from Kenney "Impact Sounds", "Music Jingles", "RPG Audio", CC0 - www.kenney.nl
 Changes: trimmed silence, mono 44.1 kHz, level-normalised.
+sfx_coins, sfx_hold, sfx_slash, sfx_nudge: also softened on top (high shelf -7.5 dB from 3.8 kHz,
+                  low-pass 9 kHz) with make-up gain, so they are less hissy at the same loudness.

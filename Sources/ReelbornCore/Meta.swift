@@ -14,18 +14,60 @@ public enum Constellation {
     /// are the big ones (★). Each hero leans on its own stat: knight HP, witch fate, rogue gold,
     /// necromancer a thinner bag, alchemist rests.
     /// Each star costs more and gives more than the one before (Igor, Dec 19: smooth over the whole game, every upgrade bigger).
-    public static let costs = [40, 55, 70, 90, 115, 145, 180, 215, 255, 300, 345, 395, 450, 510, 590]
+    /// R11: the three free-trial stars cost 30/45/60 (were 40/55/70), so a regular trial player lights all three
+    /// within runs 2–3: a death near floor 8 pays 2·9 + 5 (Fool) = 23 dust, an act-1 clear 2·14 + 20 + 4 per elite = 52,
+    /// plus 15 (Hierophant) and 7 (Magician) the first time. The total per hero is 3 725 (−0.8%).
+    public static let costs = [30, 45, 60, 90, 115, 145, 180, 215, 255, 300, 345, 395, 450, 510, 590]
     public static func isMajor(_ n: Int) -> Bool { n % 5 == 0 }
 
-    /// How much a star is worth, in "max HP" points, normalised by the hero's own multipliers,
-    /// so a unit test can hold the promise that every star beats the one before it.
+    // What a star's effects cost in gold at the run's own shop prices (R11: the old weights priced a symbol at
+    // 5 max HP, so the "every star beats the last" test passed while the real value fell at stars 5, 7, 9, 11, 13).
+    /// Gold per max-HP point: the shop heals 20 HP for 30 gold once; max HP is refilled at every rest and after each boss.
+    public static let hpValue = 3.0
+    /// Gold per starting fate point: fate has no shop price; events pay gold and fate at about one for one.
+    public static let fateValue = 1.0
+    /// Gold a run spends in shops (R9 mass report: knight and necromancer earn 816–876 at omen 0), so −5% is worth 35.
+    public static let shopSpend = 700.0
+    /// Gold per +1% rest heal: about three rests a run, each +0.6 HP, at the shop's 1.5 gold per healed HP.
+    public static let restValue = 2.8
+    /// Gold per removed starting symbol: the first shop removal costs 50 (`RunState.removePrice`).
+    public static let removeValue = 50.0
+    /// An ally level is worth half the ally's shop price (two merges take a new ally to ★★★).
+    public static let allyLevelShare = 0.5
+
+    /// How much a star is worth in gold coins at shop prices: symbols, the ally and arcana at their real prices,
+    /// the rest by the weights above. A unit test holds the promise that every star beats the one before it.
     public static func value(_ b: RunStartBonus, hero: HeroID) -> Double {
-        let k = multipliers(hero)
-        return Double(b.maxHP) / k.hp + Double(b.gold) * 0.25 / k.gold + Double(b.fate) * 0.2 / k.fate
-            + Double(b.extraSymbols.count) * 5 + b.shopDiscount * 120 + Double(b.removeStarting) * 6
-            + Double(b.restHealBonus) * 0.8 / k.rest + (b.ally != nil ? 16 : 0) + Double(b.allyLevel) * 16
-            + Double(b.arcana.count) * 16 + (b.extraSymbols.contains { $0.hasPrefix("summon_") } ? 5 : 0)
+        var v = Double(b.maxHP) * hpValue + Double(b.gold) + Double(b.fate) * fateValue
+        for s in b.extraSymbols { v += Double(Catalog.symbol(s).rarity.shopPrice) }
+        v += b.shopDiscount * shopSpend + Double(b.restHealBonus) * restValue + Double(b.removeStarting) * removeValue
+        if let a = b.ally { v += Double(a.price) }
+        v += Double(b.allyLevel) * Double(starAlly(hero).price) * allyLevelShare
+        for a in b.arcana { v += Double(a.shopPrice) }
+        return v
     }
+
+    /// The fighter a hero's constellation calls (star 10) and trains (star 14).
+    static func starAlly(_ hero: HeroID) -> AllyID {
+        switch hero {
+        case .knight: return .swordsman
+        case .witch: return .battlemage
+        case .rogue: return .archer
+        case .necromancer: return .hound
+        case .alchemist: return .golem
+        }
+    }
+
+    /// Gold added on top of a star's own effects (star number → coins). At shop prices these stars were worth less
+    /// than the star before them; the order of the stars is saved by index, so the dip is filled with gold instead
+    /// of reordering (R11 meeting). Each amount lifts the star at least 3 gold above its predecessor.
+    static let goldTopUp: [HeroID: [Int: Int]] = [
+        .knight: [5: 20, 7: 25, 9: 30, 11: 30, 13: 65, 14: 55],
+        .witch: [7: 40, 8: 20, 9: 15, 11: 40, 13: 80, 14: 35],
+        .rogue: [7: 5, 9: 10, 11: 15, 13: 10, 14: 20],
+        .necromancer: [7: 35, 8: 15, 9: 20, 11: 40, 13: 60, 14: 30],
+        .alchemist: [5: 20, 7: 35, 9: 60, 11: 50, 13: 85, 14: 65],
+    ]
 
     static func multipliers(_ hero: HeroID) -> (hp: Double, gold: Double, fate: Double, rest: Double) {
         let h = hero.rawValue
@@ -35,14 +77,19 @@ public enum Constellation {
                 hero == .alchemist ? 1.2 : 1.0)
     }
 
-    public static func talents(for hero: HeroID) -> [Talent] {
+    public static func talents(for hero: HeroID) -> [Talent] { talents(for: hero, topUps: true) }
+
+    /// `topUps: false` gives the stars without the gold top-ups (tests compare the two).
+    static func talents(for hero: HeroID, topUps: Bool) -> [Talent] {
         let h = hero.rawValue
+        let extraGold: [Int: Int] = topUps ? (goldTopUp[hero] ?? [:]) : [:]
         func t(_ n: Int, _ b: (inout RunStartBonus) -> Void) -> Talent {
             var bonus = RunStartBonus(); b(&bonus)
+            bonus.gold += extraGold[n] ?? 0
             return Talent(id: "\(h)_\(n)", cost: costs[n - 1], requires: n == 1 ? nil : "\(h)_\(n - 1)", bonus: bonus, art: "talent_k_\(((n - 1) % 8) + 1)")
         }
         let sig: String = ["knight": "longsword", "witch": "candle", "rogue": "horseshoe", "necromancer": "skull", "alchemist": "emerald"][h]!
-        let ally: AllyID = ["knight": .swordsman, "witch": .battlemage, "rogue": .archer, "necromancer": .hound, "alchemist": .golem][h]!
+        let ally = starAlly(hero)
         let (hpK, goldK, fateK, _) = multipliers(hero)
         func hp(_ v: Int) -> Int { Int((Double(v) * hpK).rounded()) }
         func gold(_ v: Int) -> Int { Int((Double(v) * goldK).rounded()) }
@@ -126,6 +173,10 @@ public struct Profile: Codable, Equatable {
     public var dailyBest: [String: Int] = [:]
     public var bestScore = 0
     public init() {}
+
+    /// True until the first finished run is recorded: the app starts that run with `RunState(…, firstRun: true)`,
+    /// which shortens its opening fight (`Balance.firstFightHP`).
+    public var isFirstRun: Bool { runs == 0 }
 
     public func maxOmen(for hero: HeroID) -> Int { min(20, (omenBeaten[hero] ?? -1) + 1) }
 
