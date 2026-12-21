@@ -12,6 +12,8 @@ final class ActFinaleScene: MenuScene {
     private let cleared: Int
     private let done: () -> Void
     private var canLeave = false
+    /// Act 1: the Weaver's picture is up (after Continue); a tap moves on once `glimpseSkippable`.
+    private var glimpseUp = false, glimpseSkippable = false, glimpseDone = false
 
     static func key(seed: UInt64, act: Int) -> String { "rb.finale.\(seed).\(act)" }
 
@@ -236,6 +238,10 @@ final class ActFinaleScene: MenuScene {
         b.run(.sequence([.wait(forDuration: rainAt + 0.8), .fadeIn(withDuration: 0.25),
                          .run { [weak self] in self?.canLeave = true },
                          .repeatForever(.sequence([.scale(to: 1.05, duration: 0.6), .scale(to: 1, duration: 0.6)]))]))
+        // CI screenshots: press Continue by itself after the 7.5 s frame, so the 9 s frame has the Weaver's picture.
+        if Director.shared.shot != nil, cleared == 1 {
+            run(.sequence([.wait(forDuration: rainAt + 3.8), .run { [weak self] in self?.leave() }]), withKey: "autoLeave")
+        }
     }
 
     /// Thirty painted coins fall from the top with a spin, landing behind the hero.
@@ -258,6 +264,47 @@ final class ActFinaleScene: MenuScene {
         guard canLeave, !locked else { return }
         locked = true
         UserDefaults.standard.set(true, forKey: Self.key(seed: run.seed, act: cleared))
+        guard cleared == 1, Art.has("story_act1_weaver_glimpse") else { done(); return }
+        glimpse()
+    }
+
+    /// Act 1 only, after Continue: the hall falls away and the Weaver is seen for the first time, looking straight at
+    /// the player. About two and a half seconds, then the next screen (in the trial, the offer); a tap moves on sooner.
+    /// The picture sits on the scene, not on `stage`, so a re-layout cannot take it away while the scene is locked.
+    private func glimpse() {
+        glimpseUp = true
+        let pic = Art.sprite("story_act1_weaver_glimpse", width: size.width)
+        let k = max(size.width / max(1, pic.size.width), size.height / max(1, pic.size.height))
+        pic.size = CGSize(width: pic.size.width * k, height: pic.size.height * k)
+        pic.position = CGPoint(x: size.width / 2, y: size.height / 2)
+        pic.zPosition = 500; pic.alpha = 0
+        addChild(pic)
+        Sound.shared.fadeMusicOut(0.3)
+        Sound.shared.play(.bossEnter, volume: 0.7)
+        Haptics.hit(0.7)
+        Director.shared.keepAwake(3)
+        let quiet = UIAccessibility.isReduceMotionEnabled
+        if !quiet {
+            let push = SKAction.scale(to: 1.06, duration: 2.6); push.timingMode = .easeOut
+            pic.run(push)
+        }
+        pic.run(.sequence([.fadeIn(withDuration: 0.45),
+                           .run { [weak self] in self?.glimpseSkippable = true; Director.shared.snapshot("glimpse") },
+                           .wait(forDuration: 2.0),
+                           .run { [weak self] in self?.endGlimpse() }]))
+    }
+
+    private func endGlimpse() {
+        guard !glimpseDone else { return }
+        glimpseDone = true
         done()
+    }
+
+    override func touchesEnded(_ touches: Set<UITouch>, with event: UIEvent?) {
+        if glimpseUp {
+            if glimpseSkippable { endGlimpse() }
+            return
+        }
+        super.touchesEnded(touches, with: event)
     }
 }

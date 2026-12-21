@@ -1545,7 +1545,7 @@ final class BattleScene: SKScene {
             l.setScale(kTotal)
             l.run(.sequence([.scale(to: punch * kTotal, duration: 0.07), .scale(to: kTotal, duration: 0.12)]), withKey: "punch")
             Director.shared.snapshot("tally")   // CI only: a frame at the instant the total slams (layout check)
-            if plan.overkill { self.overkillFlame(at: at, width: plW * 1.5) }
+            if plan.overkill { self.overkillFlame(at: at, width: plW * 2.0) }   // the ring's hole is 0.54 of the picture: the plate sits inside it
             if t >= 1 {
                 FX.shout(Loc.t("tier.\(t)"), in: self.hud, at: CGPoint(x: at.x, y: at.y + maxSize * 0.85), size: (18 + 6 * CGFloat(t)) * self.u,
                          color: Self.tierColor(t), z: 121, hold: 0.45, maxWidth: self.area.width * 0.5)
@@ -2436,7 +2436,12 @@ final class BattleScene: SKScene {
         dim.position = mid; dim.zPosition = 0; dim.alpha = 0
         dim.run(.fadeAlpha(to: 0.45, duration: 0.12))
         layer.addChild(dim)
-        let tall = area.height * 0.6
+        // The painted frame (1240 x 604): the fighter stands inside it, the line sits on its name plate.
+        let framed = Art.has("ui_cutin_starborn")
+        var frameH = area.height * 0.84
+        let frameW0 = frameH * 1240 / 604
+        if frameW0 > area.width - 32 { frameH *= (area.width - 32) / frameW0 }
+        let tall = framed ? frameH * 0.6 : area.height * 0.6
         if Art.has("vfx_rays") {
             let rays = Art.sprite("vfx_rays", side: area.height * 1.5)
             rays.blendMode = .add
@@ -2446,14 +2451,14 @@ final class BattleScene: SKScene {
             rays.run(.group([.fadeAlpha(to: peak, duration: 0.15), .rotate(byAngle: 0.5, duration: 0.85)]))
             layer.addChild(rays)
         }
-        if Art.has("ui_cutin_starborn") {
-            let card = Art.sprite("ui_cutin_starborn", height: area.height * 0.84)
-            if card.size.width > area.width - 32 { card.setScale((area.width - 32) / card.size.width) }
+        if framed {
+            let card = Art.sprite("ui_cutin_starborn", height: frameH)
             card.position = mid; card.zPosition = 2; card.alpha = 0
             card.run(.fadeIn(withDuration: 0.1))
             layer.addChild(card)
         }
-        let stand = CGPoint(x: mid.x, y: mid.y + 14 * u)
+        // In the frame the fighter stands between its top border and the name plate.
+        let stand = CGPoint(x: mid.x, y: mid.y + (framed ? frameH * 0.0465 : 14 * u))
         if Art.has(art) {
             let s = Art.sprite(art, height: tall)
             s.zPosition = 3; s.alpha = 0
@@ -2468,14 +2473,28 @@ final class BattleScene: SKScene {
             }
             layer.addChild(s)
         }
-        let l = Theme.label(text, size: 32 * u, font: Theme.title, color: UIColor(red: 0.75, green: 0.9, blue: 1, alpha: 1), stroke: 5)
-        Theme.fit(l, width: area.width * 0.7)
-        let k = l.xScale
-        l.position = CGPoint(x: mid.x, y: stand.y - tall / 2 - 24 * u)
-        l.zPosition = 5; l.alpha = 0
-        l.setScale(1.6 * k)
-        l.run(.sequence([.wait(forDuration: 0.1), .group([.fadeIn(withDuration: 0.08), .scale(to: k, duration: 0.14)])]))
-        layer.addChild(l)
+        let ice = UIColor(red: 0.75, green: 0.9, blue: 1, alpha: 1)
+        if framed {
+            // On the frame's name plate (its inner field is 0.29 x 0.098 of the frame, centred 0.315 below the middle):
+            // one line where it fits, two in the long languages, never under 12 pt.
+            let plateW = frameH * 1240 / 604 * 0.29
+            let p = Theme.paragraph(text, size: min(17 * u, frameH * 0.058), font: Theme.title, color: ice, stroke: 3, width: plateW, maxLines: 1)
+            let lineS = (p.children.first as? SKLabelNode)?.fontSize ?? 17 * u
+            let extra = CGFloat(max(0, p.children.count - 1)) * lineS * 1.22
+            p.position = CGPoint(x: mid.x, y: mid.y - frameH * 0.315 + extra / 2)
+            p.zPosition = 5; p.alpha = 0
+            p.run(.sequence([.wait(forDuration: 0.1), .fadeIn(withDuration: 0.1)]))
+            layer.addChild(p)
+        } else {
+            let l = Theme.label(text, size: 32 * u, font: Theme.title, color: ice, stroke: 5)
+            Theme.fit(l, width: area.width * 0.7)
+            let k = l.xScale
+            l.position = CGPoint(x: mid.x, y: stand.y - tall / 2 - 24 * u)
+            l.zPosition = 5; l.alpha = 0
+            l.setScale(1.6 * k)
+            l.run(.sequence([.wait(forDuration: 0.1), .group([.fadeIn(withDuration: 0.08), .scale(to: k, duration: 0.14)])]))
+            layer.addChild(l)
+        }
         addChild(layer)
         cutIn = layer
         cutInStarted = CACurrentMediaTime()
