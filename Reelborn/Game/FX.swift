@@ -112,8 +112,9 @@ enum FX {
     /// place (one pop per reel cell): they neither step aside nor push others away.
     static func number(_ text: String, in parent: SKNode, at p: CGPoint, size: CGFloat, color: UIColor,
                        z: CGFloat = 80, rise: CGFloat = 46, delay: TimeInterval = 0, maxY: CGFloat? = nil,
-                       maxWidth: CGFloat? = nil, dodge: Bool = true) {
+                       maxWidth: CGFloat? = nil, dodge: Bool = true, tag: String? = nil) {
         let l = Theme.label(text, size: size, color: color, stroke: max(3, size * 0.14))
+        l.name = tag
         if let maxWidth { Theme.fit(l, width: maxWidth) }
         let k = l.xScale
         // Floaters never land on each other: a number that would overlap one still on screen

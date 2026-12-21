@@ -49,15 +49,16 @@ final class ConstellationScene: MenuScene {
         for (i, h) in HeroID.allCases.enumerated() {
             let paid = !Purchase.shared.heroOpen(h)
             let met = p.unlockedHeroes.contains(h)
-            let b = ButtonNode(art: h == hero ? "btn_primary" : "btn_secondary", disabledArt: "btn_disabled", size: CGSize(width: 96 * u, height: 30 * u))
-            Theme.set(b.caption, Loc.t("hero.\(h.rawValue)"), size: 12.5 * u, font: Theme.title)
+            let b = ButtonNode(art: h == hero ? "btn_primary" : "btn_secondary", disabledArt: "btn_disabled", size: CGSize(width: 108 * u, height: 30 * u))
+            // Wide enough for «Necromancer» at 12 pt on the small phone (it was 9 pt there).
+            Theme.set(b.caption, Loc.t("hero.\(h.rawValue)"), size: max(12.5 * u, 12.5), font: Theme.title)
             b.caption.verticalAlignmentMode = .center
-            Theme.fit(b.caption, width: 68 * u)
-            b.position = CGPoint(x: area.minX + 52 * u, y: area.maxY - 64 * u - CGFloat(i) * 36 * u)
+            Theme.fit(b.caption, width: 90 * u)
+            b.position = CGPoint(x: area.minX + 58 * u, y: area.maxY - 64 * u - CGFloat(i) * 36 * u)
             if paid {
                 b.isDimmed = true
                 let lock = Art.sprite("icon_locked", side: 18 * u)
-                lock.position = CGPoint(x: 44 * u, y: 9 * u); lock.zPosition = 3
+                lock.position = CGPoint(x: 50 * u, y: 9 * u); lock.zPosition = 3
                 b.addChild(lock)
                 b.action = { [weak self] in
                     guard let self else { return }

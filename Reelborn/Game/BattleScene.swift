@@ -1484,6 +1484,17 @@ final class BattleScene: SKScene {
             pl.alpha = 1; pl.isHidden = false
             pl.setScale(0.92)
             pl.run(.scale(to: 1, duration: 0.1))
+            // The symbols' own numbers that the plaque (or the tier shout just above it) would cut in half leave at
+            // once; the ones clear of it float on (CI frames showed «1» of «10» sticking out from under the plaque).
+            let h = pl.size.height / 0.92
+            let cover = CGRect(x: at.x - plW / 2 - 4, y: pl.position.y - h / 2 - 4, width: plW + 8, height: h + 8 + maxSize * 0.7)
+            for n in reel.children where n.name == "cellpop" {
+                let f = n.calculateAccumulatedFrame()
+                let c = hud.convert(CGPoint(x: f.midX, y: f.midY), from: reel)
+                guard cover.intersects(CGRect(x: c.x - f.width / 2, y: c.y - f.height / 2, width: f.width, height: f.height)) else { continue }
+                n.removeAllActions()
+                n.run(.sequence([.fadeOut(withDuration: 0.06), .removeFromParent()]))
+            }
         }
 
         var acts: [SKAction] = []
@@ -1547,7 +1558,10 @@ final class BattleScene: SKScene {
             Director.shared.snapshot("tally")   // CI only: a frame at the instant the total slams (layout check)
             if plan.overkill { self.overkillFlame(at: at, width: plW * 2.0) }   // the ring's hole is 0.54 of the picture: the plate sits inside it
             if t >= 1 {
-                FX.shout(Loc.t("tier.\(t)"), in: self.hud, at: CGPoint(x: at.x, y: at.y + maxSize * 0.85), size: (18 + 6 * CGFloat(t)) * self.u,
+                // On the plaque's top edge, clear of the number under it (it used to sit on the number's upper half).
+                let shoutS = (18 + 6 * CGFloat(t)) * self.u
+                let plTop = (self.tallyPlaque.map { $0.position.y + $0.size.height / 2 } ?? at.y + maxSize * 0.7)
+                FX.shout(Loc.t("tier.\(t)"), in: self.hud, at: CGPoint(x: at.x, y: max(at.y + maxSize * 0.85, plTop + shoutS * 0.35)), size: shoutS,
                          color: Self.tierColor(t), z: 121, hold: 0.45, maxWidth: self.area.width * 0.5)
             }
             // Decoration: skipped while the phone is hot or saving power.
@@ -1715,6 +1729,9 @@ final class BattleScene: SKScene {
                                      .fadeOut(withDuration: 0.15), .removeFromParent()]))
                 FX.shout(Loc.t("dry.fate", Battle.dryFate), in: self, at: CGPoint(x: from.x, y: from.y + self.reel.frameSize.height * 0.55),
                          size: 20 * self.u, color: Theme.fate, hold: 0.3, maxWidth: self.area.width * 0.4)
+                // Hit numbers over a foe standing just above the machine step around this line (zh/de frames: «200» on it).
+                let lineAt = self.stage.convert(CGPoint(x: from.x, y: from.y + self.reel.frameSize.height * 0.55), from: self)
+                FX.reserve(in: self.stage, at: lineAt, width: self.area.width * 0.3, height: 26 * self.u, seconds: 0.9)
                 Sound.shared.play(.tick, volume: 0.7)
             }
         }
@@ -1793,7 +1810,7 @@ final class BattleScene: SKScene {
                         guard let self else { return }
                         self.reel.symbolSprite(pop.cell)?.run(.sequence([.scale(to: 1.15, duration: 0.05), .scale(to: 1, duration: 0.09)]))
                         FX.number(pop.text, in: self.reel, at: CGPoint(x: p.x, y: p.y + self.reel.ch * 0.18), size: 22 * self.u, color: pop.color,
-                                  z: 48, rise: 22, maxWidth: self.reel.cw * 0.9, dodge: false)
+                                  z: 48, rise: 22, maxWidth: self.reel.cw * 0.9, dodge: false, tag: "cellpop")
                         if k % popEvery == 0 { Sound.shared.play(.pop, volume: 0.55, pitch: self.scorePitch()) }
                     }]))
                 }
