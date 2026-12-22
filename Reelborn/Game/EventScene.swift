@@ -103,7 +103,7 @@ final class EventScene: SKScene {
         func faceWidth(_ h: CGFloat) -> CGFloat { max(40 * u, colW - 0.443 * artAspect * h - 10 * u) }
         // Taller than colW / 3.1 the plate would leave its 9-slice mode and smear the gem, so that is the cap.
         let hMin = 58 * u, hMax = max(hMin, colW / 3.1)
-        func plan(_ c: EventChoice) -> (h: CGFloat, cap: [String], sub: [String], block: CGFloat) {
+        func plan(_ c: EventChoice, compact: Bool = false) -> (h: CGFloat, cap: [String], sub: [String], block: CGFloat) {
             let name = Loc.t("event.\(eventID).\(c.id)") + (c.cost > 0 ? "  (" + Loc.t("out.cost", c.cost) + ")" : "")
             // A riddle's answers keep their outcome hidden: knowing the story is the edge.
             let odds: String? = c.outcomes.isEmpty ? nil : (c.id.hasPrefix("answer_") ? Loc.t("event.riddle") : Describe.outcomes(c.outcomes))
@@ -122,7 +122,8 @@ final class EventScene: SKScene {
                             break
                         }
                     }
-                    sub = parts.flatMap { Theme.wrap($0, font: Theme.title, size: subS, width: tw) }
+                    // Compact (small phone): the odds stay on one line, fitted to the face, never under 12 pt.
+                    sub = compact ? [odds] : parts.flatMap { Theme.wrap($0, font: Theme.title, size: subS, width: tw) }
                 }
                 let block = capPitch * CGFloat(max(1, cap.count)) + subPitch * CGFloat(sub.count)
                 if block <= h * 0.42 || h >= hMax { return (h, cap, sub, block) }
@@ -138,6 +139,12 @@ final class EventScene: SKScene {
         var total: CGFloat = 0
         for pl in plans { total += pl.h }
         if total + gap * (n - 1) > room { gap = 4 * u }
+        if total + gap * (n - 1) > room {
+            // Too tall for the small phone: one-line odds first (the squeeze below drew them at 9 pt on SE, R12).
+            plans = ev.choices.map { plan($0, compact: true) }
+            total = 0
+            for pl in plans { total += pl.h }
+        }
         if total + gap * (n - 1) > room, total > 0 {
             // Still too tall (a long story over long choices): every plate gives up the same share and its text
             // squeezes onto the face (below) instead of running under the story.
