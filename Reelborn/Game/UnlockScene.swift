@@ -83,6 +83,10 @@ final class UnlockScene: MenuScene {
 
         let buy = ButtonNode(art: "btn_primary", size: CGSize(width: 260 * u, height: 54 * u))
         buy.setCaption(Purchase.shared.price.map { Loc.t("unlock.buy", $0) } ?? Loc.t("unlock.buy0"), size: 18 * u)
+        // The plate has a gem at its left end: long captions («Freischalten für …») are fitted to the gold face
+        // right of it, not to the whole plate (R12: the F touched the gem).
+        Theme.fit(buy.caption, width: buy.size.width * 0.66)
+        buy.caption.position.x = buy.size.width * 0.04
         buy.position = CGPoint(x: area.midX, y: plate.position.y - plateH / 2 - 40 * u)
         buy.zPosition = 5
         buy.run(.repeatForever(.sequence([.scale(to: 1.05, duration: 0.6), .scale(to: 1, duration: 0.6)])))

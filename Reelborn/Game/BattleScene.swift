@@ -464,11 +464,21 @@ final class BattleScene: SKScene {
                 return v
             }()
             let slot = zone.width / CGFloat(n)
-            let x = zone.minX + slot * (CGFloat(i) + 0.5)
+            var x = zone.minX + slot * (CGFloat(i) + 0.5)
             let y = floorY + (i % 2 == 1 ? 6 * u : 0)
+            // A boss's info block stands at its left; never let it reach over the squad. A lone boss steps right
+            // first (as far as the screen lets him), so the block is not pushed onto his own face and chest
+            // (R12: «81100/81100» across the Bishop on iPad and SE); only what is left moves the block.
+            var infoDX: CGFloat = 0
+            if e.def.tier == .boss {
+                let need = max(0, zoneMinX - (x + view.infoLeftBase * view.xScale))
+                let room = n == 1 ? max(0, size.width - 12 * u - (x + view.body.size.width * 0.5 * abs(view.xScale))) : 0
+                let step = min(need, room)
+                x += step
+                infoDX = need - step
+            }
             if animated { view.run(.move(to: CGPoint(x: x, y: y), duration: 0.25)) } else { view.position = CGPoint(x: x, y: y) }
-            // A boss's info block stands at its left; never let it reach over the squad.
-            if e.def.tier == .boss { view.shiftInfo(to: max(0, zoneMinX - (x + view.infoLeftBase * view.xScale))) }
+            if e.def.tier == .boss { view.shiftInfo(to: infoDX) }
             view.zPosition = 20 + (i % 2 == 1 ? 0 : 2) + CGFloat(i) * 0.1
         }
         for (id, v) in enemyViews { v.setTargeted(id == b.target && b.enemies.first { $0.id == id }?.isAlive == true) }
@@ -1472,6 +1482,7 @@ final class BattleScene: SKScene {
         Theme.set(l, "0", size: startSize, font: Theme.number, color: showMult ? Theme.damage : Theme.cream, stroke: 6)
         // Base on the blue half, ×M on the red half (R10: ×1.0 spilled off the plaque onto the reels).
         l.position = showMult ? CGPoint(x: at.x - plW * 0.25, y: at.y) : at
+        l.verticalAlignmentMode = .center   // digits centred on the plaque by their own height (they sat on its lower rail)
         l.alpha = 1; l.isHidden = false
         l.setScale(grown(0.6, showMult ? kBase : kTotal, startSize))
         m.isHidden = true
@@ -1568,7 +1579,8 @@ final class BattleScene: SKScene {
             // Decoration: skipped while the phone is hot or saving power.
             if t >= 2, !Director.shared.calm { FX.burst(in: self.hud, at: at, count: 6 + 4 * t, radius: maxSize * 1.4, size: 22 * self.u, z: 119) }
             if t >= 3 { Sound.shared.duck(for: 1.4); Sound.shared.play(.fateFull, volume: 0.8, pitch: 0.8) }
-            Sound.shared.play(.chime, volume: 0.6 + 0.1 * Float(t), pitch: 0.9 + 0.08 * Float(t))
+            // The climb ends on its highest note: the chime never lands under the last counting step.
+            Sound.shared.play(.chime, volume: 0.6 + 0.1 * Float(t), pitch: max(0.9 + 0.08 * Float(t), self.scorePitch()))
             Haptics.hit(0.3 + 0.15 * CGFloat(t))
             // Personal best hit (kept on the device): a cheap, repeatable dopamine hit and a streamer moment.
             let best = UserDefaults.standard.integer(forKey: "rb.bestHit")
