@@ -204,6 +204,15 @@ final class EnemyView: SKNode {
         } else { targetGlow.run(.fadeOut(withDuration: 0.15)) }
     }
 
+    /// The HP bar, intent and status chips step back while the boss's name banner is up (iPad: the banner lay on «6700/6700»).
+    func fadeInfo(to a: CGFloat, after delay: TimeInterval = 0, duration: TimeInterval = 0.25, from: CGFloat? = nil) {
+        for n in [bar, intentIcon, intentText, intentBubble, statusRow] as [SKNode] {
+            n.removeAction(forKey: "infoFade")
+            if let from { n.alpha = from }
+            n.run(.sequence([.wait(forDuration: delay), .fadeAlpha(to: a, duration: duration)]), withKey: "infoFade")
+        }
+    }
+
     /// One plain sentence for the intent tooltip ("Attacks for 6", "Hexes a symbol").
     private(set) var intentLine = ""
     /// Where the intent icon sits, in the enemy's parent's coordinates (tooltips anchor to it, off the body).

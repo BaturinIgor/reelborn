@@ -100,7 +100,7 @@ class MenuScene: SKScene, SafeScene {
         b.addChild(t)
         let titleBottom = top - t.frame.height
         // The whole rule is always shown: the icon gives way first, then the text size (never under minText).
-        let dw = w * 0.84
+        var dw = w * 0.84
         var minIcon = max(34 * u, min(w, h) * 0.24)
         var dSize = max(Theme.minText, 11.5 * u)
         var lines = Theme.wrap(detail, font: Theme.number, size: dSize, width: dw)
@@ -111,6 +111,13 @@ class MenuScene: SKScene, SafeScene {
             let l = Theme.wrap(detail, font: Theme.number, size: s, width: dw)
             minIcon = icon; dSize = s; lines = l
             if l.count <= capFor(icon, s) { break }
+        }
+        if lines.count > capFor(minIcon, dSize) {
+            // Small phone, long rule (R12: the SE shop dropped whole sentences): the text takes the card's full
+            // face and the icon its smallest size before anything is cut.
+            let wide = w * 0.92, tiny = 14 * u
+            let l = Theme.wrap(detail, font: Theme.number, size: Theme.minText, width: wide)
+            if l.count <= capFor(tiny, Theme.minText) { dw = wide; minIcon = tiny; dSize = Theme.minText; lines = l }
         }
         if lines.count > capFor(minIcon, dSize) { lines = Theme.capped(detail, size: dSize, width: dw, maxLines: capFor(minIcon, dSize)) }
         let lineH = dSize * 1.22
