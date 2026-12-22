@@ -87,8 +87,10 @@ public struct OmenModifiers: Codable, Equatable {
     public var bossHP: Double = 1
     public init() {}
     public init(level: Int) {
-        enemyHP = 1 + 0.015 * Double(level)
-        enemyDamage = 1 + 0.015 * Double(level)
+        // 3% a level up to 10 (was 1.5%): bots that climb omens still won more with every run, because the first
+        // stars outgrew the first omens (R12). The climb past 10 and the wall at 20 are unchanged.
+        enemyHP = 1 + 0.03 * Double(min(level, 10))
+        enemyDamage = 1 + 0.03 * Double(min(level, 10))
         if level >= 3 { eliteHP = 1.10 }
         if level >= 6 { bossHP = 1.10 }
         if level >= 8 { enemyDamage += 0.10 }

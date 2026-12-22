@@ -257,12 +257,13 @@ final class HeroSelectScene: MenuScene {
     override var backgroundArt: [String] { ["bg_menu"] }
     override var titleKey: String { "select.title" }
     private var hero: HeroID = Store.profile.lastHero
-    private var omen = 0
+    private var omen = -1   // -1: not chosen yet, the highest omen open to the hero is offered
 
     override func build() {
         let p = Store.profile
         if !(p.unlockedHeroes.contains(hero) || Purchase.shared.unlocked) || !Purchase.shared.heroOpen(hero) { hero = .knight }
-        omen = min(omen, p.maxOmen(for: hero))
+        // The next rung is the default (R12: nobody found the omens, so a hero with stars won nine runs in ten).
+        omen = omen < 0 ? p.maxOmen(for: hero) : min(omen, p.maxOmen(for: hero))
         let heroes = HeroID.allCases
         // R11: the cards end a little higher so the blurb below them can be two lines at 13 pt (it read as ~10 pt on SE).
         let top = area.maxY - 50 * u, bottom = area.minY + 130 * u
@@ -306,7 +307,7 @@ final class HeroSelectScene: MenuScene {
             if paid {
                 b.action = { Purchase.offer { Director.shared.present(HeroSelectScene()) } }
             } else {
-                b.action = { [weak self] in self?.hero = id; self?.omen = 0; self?.layout() }
+                b.action = { [weak self] in self?.hero = id; self?.omen = -1; self?.layout() }
             }
             stage.addChild(b); buttons.append(b)
         }
