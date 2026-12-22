@@ -209,6 +209,29 @@ if CommandLine.arguments.count > 2, CommandLine.arguments[2] == "tiers" {
         }
         print("")
     } }
+
+    // The same lives when the player always takes the highest omen open to the hero (R12: at omen 0 a witch with
+    // stars wins 9 runs in 10; the omens are the game's answer, but only if players climb them).
+    print("\nFULL GAME, CLIMBING OMENS (highest open omen every run): \(players) players per tier and hero, \(fullRuns) runs each")
+    print("tier     hero         run  win   act1  omen  stars  dust/run")
+    for tier in [BotTier.regular, .strong, .expert] { for hero in HeroID.allCases {
+        var lives: [[BotLifeRun]] = []
+        for p in 0..<players { lives.append(BotLife.play(tier: tier, hero: hero, runs: fullRuns, seed: UInt64(p + 1), trial: false, climbOmens: true)) }
+        for k in 0..<fullRuns {
+            var wins = 0, act1 = 0, omen = 0, stars = 0, dust = 0
+            for life in lives where life.count > k {
+                let r = life[k]
+                if r.won { wins += 1 }
+                if r.clearedAct1 { act1 += 1 }
+                omen += r.omen; stars += r.stars; dust += r.stardust
+            }
+            let row = [tier.rawValue.padding(8), hero.rawValue.padding(12), "\(k + 1)".padding(4), share(wins, players).padding(5),
+                       share(act1, players).padding(5), tenth(omen, players).padding(5), tenth(stars, players).padding(6),
+                       "\(dust / max(1, players))"]
+            print(row.joined(separator: " "))
+        }
+        print("")
+    } }
     exit(0)
 }
 

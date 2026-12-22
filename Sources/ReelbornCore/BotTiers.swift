@@ -99,9 +99,12 @@ public struct BotLifeRun: Equatable {
     public var stardust: Int
     /// Stars of this hero owned after spending that stardust.
     public var stars: Int
+    /// The omen this run was played at.
+    public var omen: Int
 
     public init(index: Int, run: RunState, log: BotRunLog, stardust: Int, stars: Int) {
         self.index = index
+        omen = run.omenLevel
         clearedAct1 = run.act >= 2 || run.screen == .victory
         won = run.screen == .victory
         deathAct = 0; deathNode = 0; killer = ""
@@ -126,7 +129,9 @@ public struct BotLifeRun: Equatable {
 /// (`RunState.firstRun`). `trial`: the free trial, i.e. the run stops when act 1 is cleared and only the first
 /// `TrialRules.stars` stars can be bought.
 public enum BotLife {
-    public static func play(tier: BotTier, hero: HeroID, runs: Int, seed: UInt64, trial: Bool) -> [BotLifeRun] {
+    /// `climbOmens`: the player takes the highest omen open to this hero on every run (the habit the app's default
+    /// will teach), instead of staying at omen 0 forever.
+    public static func play(tier: BotTier, hero: HeroID, runs: Int, seed: UInt64, trial: Bool, climbOmens: Bool = false) -> [BotLifeRun] {
         var profile = Profile()
         let bot = Bot(tier: tier)
         let talents = Constellation.talents(for: hero)
@@ -135,7 +140,8 @@ public enum BotLife {
         for k in 1...max(1, runs) {
             let runSeed: UInt64 = seed &* 2_654_435_761 &+ UInt64(k) &* 7919 &+ 17
             let botSeed: UInt64 = seed &* 40_503 &+ UInt64(k) &* 31 &+ 5
-            var run = RunState(hero: hero, seed: runSeed, omen: 0, bonus: profile.runBonus(for: hero), firstRun: profile.isFirstRun)
+            let omen = climbOmens && !trial ? profile.maxOmen(for: hero) : 0
+            var run = RunState(hero: hero, seed: runSeed, omen: omen, bonus: profile.runBonus(for: hero), firstRun: profile.isFirstRun)
             var rng = SeededRNG(seed: botSeed)
             var log = BotRunLog()
             bot.playRun(&run, rng: &rng, stopAtAct: trial ? TrialRules.paywallAct : 4, log: &log)
