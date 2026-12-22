@@ -261,7 +261,7 @@ final class HeroSelectScene: MenuScene {
 
     override func build() {
         let p = Store.profile
-        if !p.unlockedHeroes.contains(hero) || !Purchase.shared.heroOpen(hero) { hero = .knight }
+        if !(p.unlockedHeroes.contains(hero) || Purchase.shared.unlocked) || !Purchase.shared.heroOpen(hero) { hero = .knight }
         omen = min(omen, p.maxOmen(for: hero))
         let heroes = HeroID.allCases
         // R11: the cards end a little higher so the blurb below them can be two lines at 13 pt (it read as ~10 pt on SE).
@@ -272,7 +272,8 @@ final class HeroSelectScene: MenuScene {
         for (i, id) in heroes.enumerated() {
             let fr = CGRect(x: area.midX - total / 2 + CGFloat(i) * (w + 12 * u), y: bottom, width: w, height: h)
             let paid = !Purchase.shared.heroOpen(id)   // free trial: knight and witch only
-            let unlocked = p.unlockedHeroes.contains(id) && !paid
+            // The purchase promises «All 5 heroes»: a buyer gets them at once, without the run counts (R12: refund risk).
+            let unlocked = (p.unlockedHeroes.contains(id) || Purchase.shared.unlocked) && !paid
             let b = ButtonNode(art: "panel_small", size: fr.size)
             b.position = CGPoint(x: fr.midX, y: fr.midY)
             let def = Heroes.hero(id)

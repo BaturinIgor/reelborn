@@ -48,7 +48,7 @@ final class ConstellationScene: MenuScene {
         // opens the purchase screen; a hero not met yet is grey until its runs are played (see the hero screen).
         for (i, h) in HeroID.allCases.enumerated() {
             let paid = !Purchase.shared.heroOpen(h)
-            let met = p.unlockedHeroes.contains(h)
+            let met = p.unlockedHeroes.contains(h) || Purchase.shared.unlocked   // the purchase opens all five heroes
             let b = ButtonNode(art: h == hero ? "btn_primary" : "btn_secondary", disabledArt: "btn_disabled", size: CGSize(width: 108 * u, height: 30 * u))
             // Wide enough for «Necromancer» at 12 pt on the small phone (it was 9 pt there).
             Theme.set(b.caption, Loc.t("hero.\(h.rawValue)"), size: max(12.5 * u, 12.5), font: Theme.title)
@@ -119,7 +119,18 @@ final class ConstellationScene: MenuScene {
             stage.addChild(b); buttons.append(b)
         }
 
-        // Info + buy.
+        // Back is always there: it used to be built after the guard below, so with no star selected (all open
+        // stars lit) the screen had no way out (R12 QA).
+        let back = ButtonNode(art: "btn_secondary", size: CGSize(width: 110 * u, height: 36 * u))
+        Theme.set(back.caption, Loc.t("btn.back"), size: 14 * u, font: Theme.title)
+        Theme.fit(back.caption, width: back.size.width * 0.8)
+        back.caption.verticalAlignmentMode = .center
+        back.position = CGPoint(x: area.minX + 58 * u, y: area.minY + 20 * u)
+        back.action = { Director.shared.present(HomeScene()) }
+        stage.addChild(back); buttons.append(back)
+
+        // Info + buy. With nothing chosen, the first star not yet lit is shown (in the trial: the first paid one).
+        if selected == nil { selected = talents.first(where: { !p.talents.contains($0.id) })?.id }
         guard let id = selected, let t = talents.first(where: { $0.id == id }) else { return }
         let learned = p.talents.contains(t.id)
         let paid = !learned && !Purchase.shared.starOpen(talents.firstIndex(where: { $0.id == id }) ?? 0)
@@ -146,13 +157,6 @@ final class ConstellationScene: MenuScene {
             }
         }
         stage.addChild(buy); buttons.append(buy)
-        let back = ButtonNode(art: "btn_secondary", size: CGSize(width: 110 * u, height: 36 * u))
-        Theme.set(back.caption, Loc.t("btn.back"), size: 14 * u, font: Theme.title)
-        Theme.fit(back.caption, width: back.size.width * 0.8)
-        back.caption.verticalAlignmentMode = .center
-        back.position = CGPoint(x: area.minX + 58 * u, y: area.minY + 20 * u)
-        back.action = { Director.shared.present(HomeScene()) }
-        stage.addChild(back); buttons.append(back)
     }
 
     static func describe(_ b: RunStartBonus) -> String {

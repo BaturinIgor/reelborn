@@ -155,7 +155,7 @@ final class Director {
         } else {
             ud.removeObject(forKey: "daily.seed")
         }
-        run = RunState(hero: d.hero(among: Store.profile.unlockedHeroes.filter { Purchase.shared.heroOpen($0) }), seed: d.seed, omen: d.omen, bonus: d.bonus(from: Store.profile))
+        run = RunState(hero: d.hero(among: (Purchase.shared.unlocked ? Set(HeroID.allCases) : Store.profile.unlockedHeroes).filter { Purchase.shared.heroOpen($0) }), seed: d.seed, omen: d.omen, bonus: d.bonus(from: Store.profile))
         runStarted = true
         actShown = 0
         route()
@@ -222,8 +222,11 @@ final class Director {
 
     /// Called when the Home screen is shown during a session (not at launch). Asks for a rating once the player is
     /// back home after their first act-1 clear: at most once per app version, never on the unlock screen, never in CI.
+    /// Set when the player says «Later» on the purchase screen: no rating request in that session (R12).
+    var offerDeclined = false
+
     private func askForRatingOnHome() {
-        guard shot == nil else { return }
+        guard shot == nil, !offerDeclined else { return }
         let d = UserDefaults.standard
         guard d.bool(forKey: Self.rateArmedKey) else { return }
         let ver = Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "1"

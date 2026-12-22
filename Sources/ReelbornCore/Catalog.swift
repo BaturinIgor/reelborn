@@ -29,7 +29,9 @@ public enum Catalog {
         }
 
         // MARK: Defence
-        add(.init("shield", tags: [.shield], rarity: .common, base: Effect(block: 3),
+        // R12: 4 block (was 3) and the banner gives +2 (was +1): the knight, the first hero, cleared act 1 in a first
+        // run 62% for a regular player against the witch's 88%; his gap is damage and block, not HP (HP sweep).
+        add(.init("shield", tags: [.shield], rarity: .common, base: Effect(block: 4),
                   evolve: EvolveRule(partner: .id("lion_crest"), times: 3, into: "aegis")))
         add(.init("tower_shield", family: "shield", tags: [.shield], rarity: .uncommon, base: Effect(block: 6), hero: .knight))
         add(.init("great_helm", tags: [.shield], rarity: .uncommon, base: Effect(block: 2),
@@ -37,7 +39,7 @@ public enum Catalog {
         add(.init("lion_crest", tags: [.holy, .banner], rarity: .rare, base: Effect(fate: 2),
                   rules: [.buffNeighbors(.tag(.shield), Effect(block: 2)), .buffNeighbors(.tag(.blade), Effect(damage: 2))]))
         add(.init("war_banner", tags: [.banner], rarity: .uncommon, base: Effect(fate: 1),
-                  rules: [.buffNeighbors(.any, Effect(damage: 1))]))
+                  rules: [.buffNeighbors(.any, Effect(damage: 2))]))
         add(.init("war_horn", tags: [.banner], rarity: .rare, base: Effect(fate: 3),
                   rules: [.multiplyNeighbors(.tag(.blade), 1.5), .extraHold]))
 

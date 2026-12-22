@@ -1358,6 +1358,7 @@ final class BattleScene: SKScene {
     private var tallyLabel: OutlinedLabel?
     private var tallyMult: OutlinedLabel?
     private var tallyPlaque: SKSpriteNode?
+    private var recordShown = false
     private var tallyFlame: SKSpriteNode?
     private let warmLabel = OutlinedLabel()
 
@@ -1573,15 +1574,18 @@ final class BattleScene: SKScene {
             let best = UserDefaults.standard.integer(forKey: "rb.bestHit")
             if total > best && total >= 40 {
                 UserDefaults.standard.set(total, forKey: "rb.bestHit")
-                if best > 0 {
-                    self.run(.wait(forDuration: 0.45)) { [weak self] in
+                // Once per fight, and after the blow has landed: a second record a turn later hid the hit it praised.
+                if best > 0, !self.recordShown {
+                    self.recordShown = true
+                    self.run(.wait(forDuration: 0.9)) { [weak self] in
                         guard let self else { return }
                         FX.shout(Loc.t("record.hit", total), in: self.hud, at: CGPoint(x: self.area.midX, y: self.area.maxY - 80 * self.u),
                                  size: 30 * self.u, color: Theme.gold, z: 122, hold: 0.7, maxWidth: self.area.width * 0.6, banner: "combo_banner")
                         Sound.shared.play(.toll, volume: 0.9); Sound.shared.play(.coinRain, volume: 0.7)
                         if Art.has("badge_record") {
-                            let medal = Art.sprite("badge_record", side: 120 * self.u)
-                            medal.position = CGPoint(x: self.area.midX, y: self.area.maxY - 150 * self.u)
+                            let medal = Art.sprite("badge_record", side: 70 * self.u)
+                            // At the banner's left end, clear of the foes and their numbers.
+                            medal.position = CGPoint(x: self.area.midX - self.area.width * 0.3 - 20 * self.u, y: self.area.maxY - 84 * self.u)
                             medal.zPosition = 123; medal.setScale(2.2); medal.alpha = 0
                             let inn = SKAction.group([.fadeIn(withDuration: 0.12), .scale(to: 1, duration: 0.22)]); inn.timingMode = .easeOut
                             medal.run(.sequence([inn, .rotate(byAngle: 0.08, duration: 0.1), .rotate(byAngle: -0.08, duration: 0.1),

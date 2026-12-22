@@ -91,7 +91,7 @@ public enum Constellation {
         // The rogue's signature was the horseshoe (gold and fate, no damage): three of them in the starting bag made
         // him WEAKER with every such star (R11 bots: expert rogue won 64% of first runs and 30% with seven stars).
         // Throwing knives belong to his dagger family and hit harder with every dagger on the reel.
-        let sig: String = ["knight": "longsword", "witch": "candle", "rogue": "throwing_knives", "necromancer": "skull", "alchemist": "emerald"][h]!
+        let sig: String = ["knight": "longsword", "witch": "fireball", "rogue": "throwing_knives", "necromancer": "skull", "alchemist": "emerald"][h]!
         let ally = starAlly(hero)
         let (hpK, goldK, fateK, _) = multipliers(hero)
         func hp(_ v: Int) -> Int { Int((Double(v) * hpK).rounded()) }

@@ -24,6 +24,7 @@ final class ActFinaleScene: MenuScene {
     required init?(coder: NSCoder) { fatalError() }
 
     override func build() {
+        Director.shared.keepAwake(9)   // the stats and the act-II hook count up to ~6.5 s: keep 60 fps until they land
         let quiet = UIAccessibility.isReduceMotionEnabled
         Sound.shared.fadeMusicOut(0.3)
         // Dim the battlefield so the gold reads.
@@ -289,8 +290,10 @@ final class ActFinaleScene: MenuScene {
             pic.run(push)
         }
         pic.run(.sequence([.fadeIn(withDuration: 0.45),
-                           .run { [weak self] in self?.glimpseSkippable = true; Director.shared.snapshot("glimpse") },
-                           .wait(forDuration: 2.0),
+                           .run { Director.shared.snapshot("glimpse") },
+                           .wait(forDuration: 0.45),   // an impatient second tap on Continue must not cut the picture
+                           .run { [weak self] in self?.glimpseSkippable = true },
+                           .wait(forDuration: 1.55),
                            .run { [weak self] in self?.endGlimpse() }]))
     }
 
