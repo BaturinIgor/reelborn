@@ -495,9 +495,9 @@ def editable_version(create=False):
             return v, vs
     if not create: return None, vs
     v = call("POST", "/appStoreVersions", {"data": {"type": "appStoreVersions",
-        "attributes": {"platform": "IOS", "versionString": "1.0.0"},
+        "attributes": {"platform": "IOS", "versionString": store_meta().get("version", "1.0.0")},
         "relationships": {"app": {"data": {"type": "apps", "id": aid}}}}})["data"]
-    say(f"- created appStoreVersion 1.0.0 ({v['id']})")
+    say(f"- created appStoreVersion {store_meta().get('version', '1.0.0')} ({v['id']})")
     return v, vs
 
 def editable_info():
@@ -560,6 +560,8 @@ def cmd_meta_push(only=None):
             attrs = {"description": L["description"], "keywords": L["keywords"], "promotionalText": L["promotional_text"],
                      "supportUrl": L.get("support_url") or m["support_url"]}
             if L.get("marketing_url"): attrs["marketingUrl"] = L["marketing_url"]
+            # «What's New» exists only on an update: Apple refuses it on an app's first version.
+            if L.get("whats_new") and v["attributes"].get("versionString") != "1.0.0": attrs["whatsNew"] = L["whats_new"]
             res.append("version " + _upsert("appStoreVersionLocalizations", "appStoreVersion", "appStoreVersions", v["id"], have_v, loc, attrs))
         except Exception as e:
             errors += 1; res.append(f"version ERROR {e}")
@@ -649,6 +651,8 @@ Business model: the app is free to download and Act 1 is a free trial. One non-c
 Where to find the purchase: Settings (gear icon on the home screen) > "Unlock / Restore" (top right), which opens the purchase screen with "Restore purchase". The same screen appears by itself after the Act 1 boss; "Later" closes it and the run stays saved.
 
 How to play: tap Play, choose the Knight, then pick a node on the map. In battle, tap a reel to hold it, swipe a reel to nudge it, tap Reweave to re-spin the others, and tap Strike to attack. Settings also has sound, music, vibration, screen shake, flashes and fast battles.
+
+New in 1.0.1: a second Act 1 boss (the Grave Bellringer; from the second run on, Act 1 ends with him or with the Bone Oracle at random) and the Weekly Trial (home screen, button left of the daily run; it appears after the first finished run). Both are free and need no purchase.
 
 The "machine" is an ancient magic artifact from the story (the Loom-engine). It is not a casino: there is no betting, nothing of value is wagered, and the in-game gold and symbols cannot be bought or cashed out."""
 
