@@ -42,7 +42,7 @@ final class CoreTests: XCTestCase {
         for act in 1...3 {
             XCTAssertFalse(Bestiary.encounters(act: act, tier: .normal, easy: true).isEmpty)
             XCTAssertFalse(Bestiary.encounters(act: act, tier: .elite, easy: false).isEmpty)
-            XCTAssertEqual(Bestiary.encounters(act: act, tier: .boss, easy: false).count, 1)
+            XCTAssertEqual(Bestiary.encounters(act: act, tier: .boss, easy: false).count, act == 1 ? 2 : 1)   // act 1 has a second boss since 1.0.1
         }
     }
 
