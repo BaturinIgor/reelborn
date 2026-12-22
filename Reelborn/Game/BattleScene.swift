@@ -1627,7 +1627,7 @@ final class BattleScene: SKScene {
                         guard let self else { return }
                         FX.shout(Loc.t("record.hit", total), in: self.hud, at: CGPoint(x: self.area.midX, y: self.area.maxY - 80 * self.u),
                                  size: 30 * self.u, color: Theme.gold, z: 122, hold: 0.7, maxWidth: self.area.width * 0.6, banner: "combo_banner")
-                        Sound.shared.play(.toll, volume: 0.9); Sound.shared.play(.coinRain, volume: 0.7)
+                        Sound.shared.play(.toll, volume: 0.9)   // no coin rain on a record: the bell alone (it read as a casino payout)
                         if Art.has("badge_record") {
                             let medal = Art.sprite("badge_record", side: 70 * self.u)
                             // At the banner's left end, clear of the foes and their numbers.

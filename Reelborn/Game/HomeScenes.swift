@@ -554,6 +554,17 @@ final class RunEndScene: MenuScene {
         b.position = CGPoint(x: area.maxX - 100 * u, y: area.minY + 20 * u)
         b.action = { Director.shared.present(HomeScene()) }
         stage.addChild(b); buttons.append(b)
+        // 1.0.2 (S4): «one more run» in one tap. Same hero; after a win the next omen, after a loss the same one.
+        // Not after a daily or weekly run (those have their own buttons) and not for a hero the trial does not play.
+        if summary.daily == nil, Purchase.shared.heroOpen(summary.hero) {
+            let hero = summary.hero
+            let omen = min(Store.profile.maxOmen(for: hero), summary.omen + (summary.won ? 1 : 0))
+            let a = ButtonNode(art: "btn_secondary", size: CGSize(width: 200 * u, height: 38 * u))
+            a.setCaption(Loc.t("end.again", Loc.t("hero.\(hero.rawValue)")), size: 15 * u)
+            a.position = CGPoint(x: b.position.x - 90 * u - 100 * u - 10 * u, y: b.position.y)
+            a.action = { Director.shared.startRun(hero: hero, omen: omen) }
+            stage.addChild(a); buttons.append(a)
+        }
     }
 
     /// Progress to this hero's next constellation star: the bar fills from before this run to now, so every run visibly moves it.
@@ -570,7 +581,10 @@ final class RunEndScene: MenuScene {
         fill.anchorPoint = CGPoint(x: 0, y: 0.5); fill.position = CGPoint(x: -w / 2 + 2 * u, y: 0)
         let f0 = min(1, CGFloat(before) / CGFloat(next.cost)), f1 = min(1, CGFloat(now) / CGFloat(next.cost))
         fill.xScale = max(0.001, f0); node.addChild(fill)
-        let ready = now >= next.cost
+        // A free player whose next star belongs to the full game is not told «a new star can be lit»: the bar and
+        // the numbers stay, the celebration does not (the meeting called the old line bait).
+        let index = Constellation.talents(for: summary.hero).firstIndex { $0.id == next.id } ?? 0
+        let ready = now >= next.cost && Purchase.shared.starOpen(index)
         let text = ready ? Loc.t("end.starready") : Loc.t("end.nextstar", min(now, next.cost), next.cost)
         let l = Theme.label(text, size: 13 * u, color: ready ? Theme.gold : Theme.cream, stroke: 3)
         l.position = CGPoint(x: 0, y: -h - 6 * u); Theme.fit(l, width: w + 60 * u); node.addChild(l)

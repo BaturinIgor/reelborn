@@ -139,7 +139,9 @@ final class UnlockScene: MenuScene {
         stage.addChild(restore); buttons.append(restore)
 
         let later = ButtonNode(art: "btn_secondary", size: CGSize(width: 190 * u, height: 40 * u))
-        later.setCaption(Loc.t("unlock.later"), size: 14 * u)
+        // 1.0.2 (R3): the way out says what it does. Opened from Settings it is just «Back»; at the act-2 gate it is
+        // «Play Act 1 again, free» (reviews of other free-to-try games: «I didn't know it was a trial»).
+        later.setCaption(Loc.t(laterReturns ? "btn.back" : "unlock.again"), size: 14 * u)
         later.position = CGPoint(x: area.maxX - 110 * u, y: area.minY + 22 * u)
         later.zPosition = 5
         later.action = { [weak self] in guard let self, !self.busy else { return }; Director.shared.offerDeclined = true; if self.laterReturns { self.done() } else { Director.shared.present(HomeScene()) } }

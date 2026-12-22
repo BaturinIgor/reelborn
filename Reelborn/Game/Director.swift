@@ -210,6 +210,12 @@ final class Director {
     func finishRun(won: Bool, abandoned: Bool = false) {
         if won { run.screen = .victory } else { run.screen = .defeat }
         let summary = RunSummary(run: run, daily: dailyKey)
+        // 1.0.2 (R3): players who never clear act 1 were never asked for a rating. A second moment: a finished (not
+        // abandoned) run, the third or later, that beats the personal best. Compared BEFORE the run is recorded.
+        let before = Store.profile
+        if shot == nil, !abandoned, dailyKey == nil, before.runs >= 2, summary.score > 0, summary.score > before.bestScore {
+            UserDefaults.standard.set(true, forKey: Self.rateArmedKey)
+        }
         let earned = Store.profile.record(summary, arcanaSeen: run.arcana, abandoned: abandoned)
         Store.saveProfile()
         runStarted = false
