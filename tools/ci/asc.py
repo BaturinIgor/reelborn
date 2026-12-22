@@ -196,6 +196,31 @@ def cmd_iaps(switch_date=None):
         except RuntimeError as e:
             say(f"- {it['ref']}: FAILED {e}")
 
+def cmd_iap_launch_until(switch_date=None):
+    """Moves the end of the launch price of every IAP that has launch_usd: `iap_launch_until 2027-02-28`.
+    Posting a new price schedule replaces the old one; the product and its review state stay as they are."""
+    if not switch_date or len(switch_date) != 10: raise RuntimeError("usage: iap_launch_until YYYY-MM-DD")
+    aid = app_id(); cat = catalog()
+    have = {x["attributes"]["productId"]: x for x in paged(f"/v1/apps/{aid}/inAppPurchasesV2")}
+    for it in cat["iaps"]:
+        if not it.get("launch_usd"): continue
+        iap = have.get(it["productId"])
+        if not iap: say(f"- {it['ref']}: not in App Store Connect"); continue
+        try:
+            pts = paged(f"/v2/inAppPurchases/{iap['id']}/pricePoints", {"filter[territory]": "USA"})
+            inc = [{"type": "inAppPurchasePrices", "id": "${p0}", "attributes": {"startDate": switch_date},
+                    "relationships": {"inAppPurchasePricePoint": {"data": {"type": "inAppPurchasePricePoints", "id": usd_point(pts, it["usd"])}}}},
+                   {"type": "inAppPurchasePrices", "id": "${p1}", "attributes": {"startDate": None, "endDate": switch_date},
+                    "relationships": {"inAppPurchasePricePoint": {"data": {"type": "inAppPurchasePricePoints", "id": usd_point(pts, it["launch_usd"])}}}}]
+            call2("POST", "/v1/inAppPurchasePriceSchedules", {"data": {"type": "inAppPurchasePriceSchedules",
+                "relationships": {"inAppPurchase": {"data": {"type": "inAppPurchases", "id": iap["id"]}},
+                                  "baseTerritory": {"data": {"type": "territories", "id": "USA"}},
+                                  "manualPrices": {"data": [{"type": "inAppPurchasePrices", "id": x["id"]} for x in inc]}}},
+                "included": inc})
+            say(f"- {it['ref']}: ${it['launch_usd']} until {switch_date}, then ${it['usd']} ({iap['attributes'].get('state')})")
+        except RuntimeError as e:
+            say(f"- {it['ref']}: FAILED {e}")
+
 def cmd_iap_notes():
     """Per-product review notes from store_catalog.json ("note"): where App Review finds each purchase."""
     aid = app_id(); cat = catalog()
@@ -1068,8 +1093,8 @@ if __name__ == "__main__":
     try:
         if c in ("meta_push", "shots_push"):
             {"meta_push": cmd_meta_push, "shots_push": cmd_shots_push}[c](set(",".join(args).split(",")) - {""} or None)
-        elif c in ("attach_build", "submit", "iap_submit", "app_avail", "iap_delete_old", "store_basics", "iaps"):
-            {"store_basics": cmd_store_basics, "iaps": cmd_iaps, "attach_build": cmd_attach_build, "submit": cmd_submit, "iap_submit": cmd_iap_submit, "app_avail": cmd_app_avail, "iap_delete_old": cmd_iap_delete_old}[c](args[0] if args else None)
+        elif c in ("attach_build", "submit", "iap_submit", "app_avail", "iap_delete_old", "store_basics", "iaps", "iap_launch_until"):
+            {"store_basics": cmd_store_basics, "iaps": cmd_iaps, "iap_launch_until": cmd_iap_launch_until, "attach_build": cmd_attach_build, "submit": cmd_submit, "iap_submit": cmd_iap_submit, "app_avail": cmd_app_avail, "iap_delete_old": cmd_iap_delete_old}[c](args[0] if args else None)
         else:
             {"review_prep": cmd_review_prep, "iap_status": cmd_iap_status, "iap_shots": cmd_iap_shots, "status": cmd_status, "bundle": cmd_bundle, "testflight": cmd_testflight,
              "iaps": cmd_iaps, "iap_notes": cmd_iap_notes, "builds": cmd_builds, "compliance": cmd_compliance, "subs": cmd_subs, "gamecenter": cmd_gamecenter, "crashes": cmd_crashes, "certs": cmd_certs, "diag": cmd_diag, "certs_snapshot": cmd_certs_snapshot, "certs_revoke_new": cmd_certs_revoke_new, "certs_revoke_api": cmd_certs_revoke_api, "age_show": cmd_age_show, "review_show": cmd_review_show, "age_set": cmd_age_set,
