@@ -2042,8 +2042,13 @@ final class BattleScene: SKScene {
                         return
                     }
                     let idx = self.battle.allies.lastIndex { $0.id == ally && $0.level == level } ?? (self.battle.allies.count - 1)
+                    // 1.0.2 (S1): the fighter visibly comes OUT of the loom. A copy flies from the reels to the slot
+                    // on an arc in 0.28 s (inside this step's 0.55 s), and the standing fighter appears as it lands.
+                    self.squadEntryDelay = 0.26
                     self.refreshSquad(fresh: idx); self.layoutEnemies(animated: true)
+                    self.squadEntryDelay = 0
                     let (p, h) = self.squadSlot(idx)
+                    self.flyFromLoom(art: Art.has(self.battle.allies[safe: idx]?.art ?? "") ? self.battle.allies[idx].art : ally.art, to: p, height: h)
                     let c = p + CGPoint(x: 0, y: h * 0.2)
                     if Art.has("vfx_summon_1") { FX.flipbook("vfx_summon", in: self.stage, at: c, width: h * 1.6, z: 18, frameTime: 0.12) }
                     else { FX.bloom("vfx_rays", in: self.stage, at: c, side: h * 1.5, z: 18, duration: 0.7, spin: 1) }
@@ -2299,9 +2304,38 @@ final class BattleScene: SKScene {
         for (i, a) in battle.allies.enumerated() { squadViews.append(makeSquadView(i, a, fresh: i == fresh)) }
     }
 
+    /// Set only while a summon step seats its fighter: the fresh view waits for the flyer from the loom to land.
+    private var squadEntryDelay: TimeInterval = 0
+
+    /// A copy of the summoned fighter leaps from the middle of the reels to its place in the squad.
+    private func flyFromLoom(art: String, to p: CGPoint, height h: CGFloat) {
+        guard Art.has(art) else { return }
+        let f = Art.sprite(art, height: h * 0.9)
+        f.anchorPoint = CGPoint(x: 0.5, y: 0)
+        let from = CGPoint(x: reel.position.x, y: reel.position.y)
+        f.position = from; f.zPosition = 25; f.setScale(0.45); f.alpha = 0.9
+        f.color = Theme.gold; f.colorBlendFactor = 0.5
+        stage.addChild(f)
+        let path = CGMutablePath()
+        path.move(to: from)
+        path.addQuadCurve(to: p, control: CGPoint(x: (from.x + p.x) / 2, y: max(from.y, p.y) + h * 1.1))
+        let fly = SKAction.follow(path, asOffset: false, orientToPath: false, duration: 0.28)
+        fly.timingMode = .easeIn
+        f.run(.sequence([.group([fly, .scale(to: 1, duration: 0.28), .colorize(withColorBlendFactor: 0, duration: 0.28)]),
+                         .run { [weak self] in
+                             guard let self else { return }
+                             FX.smoke(in: self.stage, at: p, side: h * 0.9, z: 22, count: 2)
+                             Haptics.hit(0.35)
+                         },
+                         .removeFromParent()]))
+    }
+
     private func makeSquadView(_ i: Int, _ a: AllyInstance, fresh: Bool) -> SKSpriteNode {
         do {
-            let (p, h) = squadSlot(i)
+            // 1.0.2 (S2): a fighter's level reads by size as well as by its plaque: 1.0 / 1.05 / 1.10 of the slot height.
+            // The height is scaled here, not the node: the breathing action below resets yScale to 1.
+            let (p, h0) = squadSlot(i)
+            let h = h0 * min(1.10, 1 + 0.05 * CGFloat(max(0, a.level - 1)))
             let art = Art.has(a.art) ? a.art : a.id.art
             let s = Art.sprite(art, height: h)
             s.anchorPoint = CGPoint(x: 0.5, y: 0)
@@ -2348,8 +2382,15 @@ final class BattleScene: SKScene {
             breath.timingMode = .easeInEaseOut
             var idle: [SKAction] = []
             if fresh {
-                s.yScale = 0.05; s.alpha = 0
-                idle.append(.group([.fadeIn(withDuration: 0.15), .scaleY(to: 1, duration: 0.35)]))
+                if squadEntryDelay > 0 {
+                    // Lands with the flyer: a quick squash and stretch instead of growing out of the floor.
+                    s.yScale = 0.8; s.alpha = 0
+                    idle.append(.wait(forDuration: squadEntryDelay))
+                    idle.append(.group([.fadeIn(withDuration: 0.06), .sequence([.scaleY(to: 1.08, duration: 0.09), .scaleY(to: 1, duration: 0.1)])]))
+                } else {
+                    s.yScale = 0.05; s.alpha = 0
+                    idle.append(.group([.fadeIn(withDuration: 0.15), .scaleY(to: 1, duration: 0.35)]))
+                }
             } else {
                 idle.append(.wait(forDuration: Double(i) * 0.23))
             }
