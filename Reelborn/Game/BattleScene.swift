@@ -440,7 +440,8 @@ final class BattleScene: SKScene {
         let alive = b.enemies.filter { $0.isAlive || enemyViews[$0.id] != nil }
         let n = max(1, alive.count)
         for (i, e) in alive.enumerated() {
-            let tierK: CGFloat = e.def.tier == .boss ? 1.3 : e.def.tier == .elite ? 1.12 : 1
+            // The Bellringer is hunched and wide (his bell hangs at his side): at the bosses' 1.3 he stood no taller than the knight.
+            let tierK: CGFloat = e.def.id == "boss_grave_bellringer" ? 1.45 : e.def.tier == .boss ? 1.3 : e.def.tier == .elite ? 1.12 : 1
             // HP bar + intent sit about 62u above the head; keep them under the top bar (odd ones stand 6u higher).
             // Bosses get 28u more headroom: their bar sits over the crown (EnemyView), so they tower over the hero.
             let cap = e.def.tier == .boss ? stageH - 10 * u : stageH - 78 * u

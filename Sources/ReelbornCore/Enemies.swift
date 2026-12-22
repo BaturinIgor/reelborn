@@ -88,8 +88,8 @@ public enum Bestiary {
         // The second act-1 boss (1.0.1): slow and heavy where the Oracle is quick. He hides behind his bell, fills the
         // bag with curses and lands few, big blows; phase 2 trades the guard for anger.
         // First numbers (136 HP, 15/20/24 blows, 2 curses a loop) let a fresh knight win 1 fight in 100 (the Oracle: 48).
-        .init("boss_grave_bellringer", act: 1, tier: .boss, hp: 124...124, opening: [.block(10)],
-              pattern: [.attack(11), .curse(1), .attackBlock(7), .block(12), .attack(16)],
+        .init("boss_grave_bellringer", act: 1, tier: .boss, hp: 116...116, opening: [.block(10)],
+              pattern: [.attack(11), .curse(1), .attackBlock(7), .block(12), .attack(15)],
               phase2: [.buff(2), .attack(6, times: 3), .curse(1), .attack(18), .block(12)]),
 
         // MARK: Act 2 — Затонувший собор (art: prompts in reelborn-act2-3-prompts.md)
