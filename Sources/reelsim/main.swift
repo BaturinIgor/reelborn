@@ -271,7 +271,7 @@ for omen in [0, 5, 10] {
 
 // Single battles: how long act bosses take for a fresh-ish deck.
 print("Battle length check (fresh knight deck, 5x3):")
-for id in ["goblin", "elite_ogre", "boss_bone_oracle"] {
+for id in ["goblin", "elite_ogre", "boss_bone_oracle", "boss_grave_bellringer"] {
     var turns = 0, won = 0
     for i in 0..<runs {
         let run = RunState(hero: .knight, seed: UInt64(i + 1))

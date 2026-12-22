@@ -568,4 +568,18 @@ final class CoreTests: XCTestCase {
         let full = BotLife.play(tier: .strong, hero: .knight, runs: 3, seed: 3, trial: false)
         XCTAssertEqual(full.count, 3)
     }
+
+    func testActOneHasTwoBossesAndAFirstRunMeetsTheOracle() throws {
+        XCTAssertEqual(Bestiary.encounters(act: 1, tier: .boss, easy: false).count, 2)
+        var met: Set<String> = []
+        for seed in 1...40 {
+            var first = RunState(hero: .knight, seed: UInt64(seed), firstRun: true)
+            first.debugEnter(.boss)
+            XCTAssertEqual(first.battle?.enemies.first?.def.id, "boss_bone_oracle")
+            var later = RunState(hero: .knight, seed: UInt64(seed))
+            later.debugEnter(.boss)
+            if let id = later.battle?.enemies.first?.def.id { met.insert(id) }
+        }
+        XCTAssertEqual(met, ["boss_bone_oracle", "boss_grave_bellringer"])
+    }
 }

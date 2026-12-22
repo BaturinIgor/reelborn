@@ -85,6 +85,11 @@ public enum Bestiary {
         .init("boss_bone_oracle", act: 1, tier: .boss, hp: 130...130, opening: [.hex(2)],
               pattern: [.attack(12), .attack(4, times: 4), .hex(3), .block(20), .attack(18)],
               phase2: [.summon("skeleton_archer"), .attack(6, times: 4), .hex(4), .attack(24), .buff(3)]),
+        // The second act-1 boss (1.0.1): slow and heavy where the Oracle is quick. He hides behind his bell, fills the
+        // bag with curses and lands few, big blows; phase 2 trades the guard for anger.
+        .init("boss_grave_bellringer", act: 1, tier: .boss, hp: 136...136, opening: [.block(14)],
+              pattern: [.attack(15), .curse(2), .attackBlock(10), .attack(7, times: 2), .attack(20)],
+              phase2: [.buff(3), .attack(8, times: 3), .curse(2), .attack(24), .block(16)]),
 
         // MARK: Act 2 — Затонувший собор (art: prompts in reelborn-act2-3-prompts.md)
         .init("drowned_monk", act: 2, hp: 44...50, pattern: [.attack(9), .heal(8), .attack(6, times: 2)], hasArt: false),

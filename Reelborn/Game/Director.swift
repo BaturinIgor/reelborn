@@ -49,6 +49,7 @@ final class Director {
         case "treasure": run.debugEnter(.treasure)
         case "elite": run.debugEnter(.elite)
         case "boss": run.debugEnter(.boss)
+        case "boss2": run.debugBoss("boss_grave_bellringer")
         case "reward": run.debugReward(.fight)
         case "reward_elite": run.debugReward(.elite)
         case "home": present(HomeScene()); return

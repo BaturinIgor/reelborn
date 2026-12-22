@@ -194,7 +194,10 @@ public struct RunState: Codable, Equatable {
             let opener = firstRun && act == 1 && node.floor == 0
             startBattle(Self.pickEncounter(act: act, tier: .normal, easy: node.floor < 3, rng: &rng), enemyHP: opener ? Balance.firstFightHP : 1)
         case .elite: startBattle(Self.pickEncounter(act: act, tier: .elite, easy: false, rng: &rng))
-        case .boss: startBattle(Self.pickEncounter(act: act, tier: .boss, easy: false, rng: &rng))
+        case .boss:
+            // A first-ever run always ends on the Bone Oracle: the prologue and his last words set up the Weaver.
+            if firstRun && act == 1, let e = Bestiary.encounters.first(where: { $0.enemies == ["boss_bone_oracle"] }) { startBattle(e) }
+            else { startBattle(Self.pickEncounter(act: act, tier: .boss, easy: false, rng: &rng)) }
         case .event:
             let pool = Events.all.map(\.id).filter { !seenEvents.contains($0) }
             guard let e = rng.pick(pool.isEmpty ? Events.all.map(\.id) : pool) else { screen = .map; return }
@@ -277,6 +280,14 @@ public struct RunState: Codable, Equatable {
         screen = .map
         position = map.nodes.first { $0.next.contains(target.id) }?.id
         enter(target.id)
+    }
+
+    /// Starts the boss fight against one named boss (CI screenshots and QA only).
+    public mutating func debugBoss(_ id: String) {
+        guard let e = Bestiary.encounters.first(where: { $0.enemies == [id] }) else { return }
+        battle = nil
+        screen = .map
+        startBattle(e)
     }
 
     /// Shows the reward screen of a won fight of `kind` (CI screenshots and QA only).

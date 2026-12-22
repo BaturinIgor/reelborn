@@ -405,7 +405,7 @@ final class BattleScene: SKScene {
         shownHP = b.hp; shownBlock = b.block; shownGold = Director.shared.run.gold + b.goldGained; shownFate = b.fate
         // Shown in the CI "boss" shot too, so reviewers see the entrance. The flag is up before the first HUD refresh:
         // raised after it, a lesson and its intent tip opened under the boss's banner (R11, boss/02).
-        let bossIntro = !built && battle.turn <= 1 && (Director.shared.shot == nil || Director.shared.shot == "boss")
+        let bossIntro = !built && battle.turn <= 1 && (Director.shared.shot == nil || Director.shared.shot == "boss" || Director.shared.shot == "boss2")
             && battle.enemies.contains(where: { $0.def.tier == .boss })
         if bossIntro { entrance = true }
         refreshHUD(animated: false)

@@ -34,7 +34,9 @@ final class ActFinaleScene: MenuScene {
         dim.run(.fadeAlpha(to: 0.62, duration: 1.2))
 
         // 1. The boss, already beaten, flares white and breaks up into pale motes that drift away.
-        let bossArt = ["boss_bone_oracle", "boss_tide_bishop", "boss_fate_weaver"][min(max(cleared, 1), 3) - 1]
+        var bossArt = ["boss_bone_oracle", "boss_tide_bishop", "boss_fate_weaver"][min(max(cleared, 1), 3) - 1]
+        // Act 1 has two bosses: the one this run met is the one that breaks up.
+        if cleared == 1, Director.shared.run?.stats.enemiesMet.contains("boss_grave_bellringer") == true { bossArt = "boss_grave_bellringer" }
         if Art.has("enemy_\(bossArt)") {
             let boss = Art.sprite("enemy_\(bossArt)", height: area.height * 0.8)
             boss.position = CGPoint(x: area.maxX - boss.size.width * 0.42, y: area.midY - 10 * u)
