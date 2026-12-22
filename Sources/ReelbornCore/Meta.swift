@@ -177,6 +177,37 @@ public struct Profile: Codable, Equatable {
     public var bestScore = 0
     public init() {}
 
+    /// Stardust ever spent on stars (the sum of the costs of every lit star).
+    public var stardustSpent: Int {
+        HeroID.allCases.reduce(0) { sum, h in sum + Constellation.talents(for: h).filter { talents.contains($0.id) }.reduce(0) { $0 + $1.cost } }
+    }
+
+    /// Two copies of one player's profile (this device and iCloud) joined into one. Nothing is ever lost: sets are
+    /// united, counters and records take the larger value. Stardust is the tricky part: taking the larger purse
+    /// would refund every star lit on the other device, so the purse is «the most ever earned on either copy,
+    /// minus what the united stars cost», never below zero. The result is the same whichever copy is `self`.
+    public func merged(with o: Profile) -> Profile {
+        var m = self
+        m.schemaVersion = max(schemaVersion, o.schemaVersion)
+        m.talents = talents.union(o.talents)
+        m.unlockedHeroes = unlockedHeroes.union(o.unlockedHeroes)
+        m.milestones = milestones.union(o.milestones)
+        m.codexSymbols = codexSymbols.union(o.codexSymbols)
+        m.codexEnemies = codexEnemies.union(o.codexEnemies)
+        m.codexArcana = codexArcana.union(o.codexArcana)
+        m.winsByHero = winsByHero.union(o.winsByHero)
+        m.omenBeaten = omenBeaten.merging(o.omenBeaten) { max($0, $1) }
+        m.dailyBest = dailyBest.merging(o.dailyBest) { max($0, $1) }
+        m.runs = max(runs, o.runs); m.wins = max(wins, o.wins)
+        m.totalKills = max(totalKills, o.totalKills); m.totalUltimates = max(totalUltimates, o.totalUltimates)
+        m.bestScore = max(bestScore, o.bestScore)
+        // The copy that has played more runs names the last hero (a tie keeps the smaller raw id, so order does not matter).
+        if o.runs > runs || (o.runs == runs && o.lastHero.rawValue < lastHero.rawValue) { m.lastHero = o.lastHero }
+        let earned = max(stardust + stardustSpent, o.stardust + o.stardustSpent)
+        m.stardust = max(0, earned - m.stardustSpent)
+        return m
+    }
+
     /// True until the first finished run is recorded: the app starts that run with `RunState(…, firstRun: true)`,
     /// which shortens its opening fight (`Balance.firstFightHP`).
     public var isFirstRun: Bool { runs == 0 }

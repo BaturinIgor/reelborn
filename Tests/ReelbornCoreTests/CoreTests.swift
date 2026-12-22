@@ -617,4 +617,26 @@ final class CoreTests: XCTestCase {
         }
         XCTAssertEqual(met, ["boss_bone_oracle", "boss_grave_bellringer"])
     }
+
+    func testProfileMergeLosesNothingAndRefundsNothing() {
+        let stars = Constellation.talents(for: .knight)
+        var phone = Profile(); var pad = Profile()
+        // Both start from the same 500 stardust earned; the phone lights star 1, the iPad lights stars 1 and 2.
+        phone.stardust = 500; XCTAssertTrue(phone.buy(talent: stars[0].id, hero: .knight))
+        pad.stardust = 500; XCTAssertTrue(pad.buy(talent: stars[0].id, hero: .knight)); XCTAssertTrue(pad.buy(talent: stars[1].id, hero: .knight))
+        phone.runs = 7; phone.wins = 1; phone.bestScore = 900; phone.omenBeaten = [.knight: 2]; phone.winsByHero = [.knight]
+        phone.dailyBest = ["2027-W03": 400, "2027-01-05": 100]; phone.lastHero = .witch; phone.unlockedHeroes = [.knight, .witch]
+        pad.runs = 4; pad.bestScore = 1200; pad.omenBeaten = [.knight: 0, .witch: 1]; pad.dailyBest = ["2027-W03": 650]
+        pad.codexEnemies = ["boss_grave_bellringer"]; pad.milestones = [.fool]
+        let a = phone.merged(with: pad), b = pad.merged(with: phone)
+        XCTAssertEqual(a, b, "the result must not depend on which copy is local")
+        XCTAssertEqual(a.talents, [stars[0].id, stars[1].id])
+        XCTAssertEqual(a.stardust, 500 - stars[0].cost - stars[1].cost, "a star lit on the other device is not refunded")
+        XCTAssertEqual(a.runs, 7); XCTAssertEqual(a.bestScore, 1200); XCTAssertEqual(a.lastHero, .witch)
+        XCTAssertEqual(a.omenBeaten, [.knight: 2, .witch: 1])
+        XCTAssertEqual(a.dailyBest, ["2027-W03": 650, "2027-01-05": 100])
+        XCTAssertTrue(a.codexEnemies.contains("boss_grave_bellringer")); XCTAssertTrue(a.unlockedHeroes.contains(.witch))
+        XCTAssertEqual(a.merged(with: a), a, "merging a profile with itself changes nothing")
+        XCTAssertEqual(Profile().merged(with: phone), phone, "a fresh install takes the cloud copy whole")
+    }
 }
