@@ -162,6 +162,29 @@ final class Director {
         route()
     }
 
+    /// Weekly trial: the same run for every player this week, two rules at once. Every attempt is scored and the
+    /// week's best is kept, so it can be retried all week.
+    func startWeekly() {
+        recordReplacedRun()
+        let d = Self.thisWeek
+        let ud = UserDefaults.standard
+        ud.set(String(d.seed), forKey: "daily.seed")
+        ud.set(d.key, forKey: "daily.key")
+        let open = (Purchase.shared.unlocked ? Set(HeroID.allCases) : Store.profile.unlockedHeroes).filter { Purchase.shared.heroOpen($0) }
+        var w = d
+        w.hero = d.hero(among: open)
+        run = RunState(hero: w.hero, seed: d.seed, omen: d.omen, bonus: w.bonus(from: Store.profile))
+        runStarted = true
+        actShown = 0
+        route()
+    }
+
+    /// This week's trial (ISO week, same for every player).
+    static var thisWeek: DailyRun {
+        let c = Calendar(identifier: .iso8601).dateComponents([.yearForWeekOfYear, .weekOfYear], from: Date())
+        return DailyRun(weekYear: c.yearForWeekOfYear ?? 2026, week: c.weekOfYear ?? 1)
+    }
+
     /// Today's daily run (same for every player).
     static var today: DailyRun {
         let c = Calendar(identifier: .gregorian).dateComponents([.year, .month, .day], from: Date())

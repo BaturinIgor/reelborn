@@ -484,6 +484,27 @@ final class CoreTests: XCTestCase {
         XCTAssertEqual(Profile.unlockRuns, [.witch: 2, .rogue: 4, .necromancer: 6, .alchemist: 8])
     }
 
+    func testWeeklyTrialKeepsTheBestAttemptAndHasTwoRules() {
+        let w = DailyRun(weekYear: 2027, week: 3)
+        XCTAssertEqual(w.key, "2027-W03")
+        XCTAssertEqual(w, DailyRun(weekYear: 2027, week: 3))
+        XCTAssertNotEqual(w.seed, DailyRun(weekYear: 2027, week: 4).seed)
+        XCTAssertNotNil(w.rule2)
+        XCTAssertNotEqual(w.rule, w.rule2)
+        XCTAssertNil(DailyRun(year: 2027, month: 1, day: 5).rule2)
+        var p = Profile()
+        var run = RunState(hero: .knight, seed: 6)
+        run.stats.damage = 1000
+        _ = p.record(RunSummary(run: run, daily: w.key))
+        let first = p.dailyBest[w.key] ?? 0
+        run.stats.damage = 100_000
+        _ = p.record(RunSummary(run: run, daily: w.key))
+        XCTAssertGreaterThan(p.dailyBest[w.key] ?? 0, first)
+        run.stats.damage = 10
+        _ = p.record(RunSummary(run: run, daily: w.key))
+        XCTAssertGreaterThan(p.dailyBest[w.key] ?? 0, first)
+    }
+
     func testOnlyFirstDailyAttemptIsScored() {
         var p = Profile()
         var run = RunState(hero: .knight, seed: 6)

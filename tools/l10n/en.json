@@ -698,5 +698,7 @@
  "unlock.title": "Unlock the Full Game",
  "unlock.wait": "Contacting the App Store…",
  "unlock.wins": "Win %d runs to unlock",
- "victory": "Victory"
+ "victory": "Victory",
+ "weekly": "Weekly Trial",
+ "weekly.best": "Week's best: %d"
 }

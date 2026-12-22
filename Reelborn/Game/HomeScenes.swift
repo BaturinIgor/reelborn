@@ -6,6 +6,8 @@ final class HomeScene: MenuScene {
     private var confirmNew = false
     /// The confirmation was asked by the Daily button (Yes starts the daily, not hero select).
     private var confirmDaily = false
+    /// …or by the Weekly Trial button.
+    private var confirmWeekly = false
     override var showsRunBar: Bool { false }
     override var backgroundArt: [String] { ["bg_menu"] }
     override var titleKey: String { "" }
@@ -27,14 +29,14 @@ final class HomeScene: MenuScene {
             stage.addChild(q)
             // The saved run is replaced only once the new run really starts (startRun / startDaily),
             // so Back from hero select keeps it.
-            let daily = confirmDaily
+            let daily = confirmDaily, weekly = confirmWeekly
             entries.append(("btn_secondary", Loc.t("confirm.yes"), {
-                if daily { Director.shared.startDaily() } else { Director.shared.present(HeroSelectScene()) }
+                if weekly { Director.shared.startWeekly() } else if daily { Director.shared.startDaily() } else { Director.shared.present(HeroSelectScene()) }
             }))
-            entries.append(("btn_primary", Loc.t("confirm.no"), { [weak self] in self?.confirmNew = false; self?.confirmDaily = false; self?.layout() }))
+            entries.append(("btn_primary", Loc.t("confirm.no"), { [weak self] in self?.confirmNew = false; self?.confirmDaily = false; self?.confirmWeekly = false; self?.layout() }))
         } else if let r = saved {
             entries.append(("btn_primary", r.act >= 2 && !Purchase.shared.unlocked ? Loc.t("home.continueAct", ["I", "II", "III"][min(r.act, 3) - 1]) : Loc.t("home.continue"), { Director.shared.resume(r) }))
-            entries.append(("btn_secondary", Loc.t("home.new"), { [weak self] in self?.confirmNew = true; self?.confirmDaily = false; self?.layout() }))
+            entries.append(("btn_secondary", Loc.t("home.new"), { [weak self] in self?.confirmNew = true; self?.confirmDaily = false; self?.confirmWeekly = false; self?.layout() }))
         } else {
             entries.append(("btn_primary", Loc.t("home.play"), {
                 Director.shared.present(StoryScene.introThen { Director.shared.present(HeroSelectScene()) } ?? HeroSelectScene())
@@ -46,7 +48,7 @@ final class HomeScene: MenuScene {
             dailyIndex = entries.count
             let hasSave = saved != nil
             entries.append(("btn_secondary", Loc.t("daily"), { [weak self] in
-                if hasSave { self?.confirmNew = true; self?.confirmDaily = true; self?.layout() }
+                if hasSave { self?.confirmNew = true; self?.confirmDaily = true; self?.confirmWeekly = false; self?.layout() }
                 else { Director.shared.startDaily() }
             }))
         }
@@ -68,6 +70,34 @@ final class HomeScene: MenuScene {
             b.zPosition = 6
             b.action = act
             stage.addChild(b); buttons.append(b)
+            if i == dailyIndex {
+                // The Weekly Trial stands left of the daily, on the same row: one run for everyone all week, two rules
+                // at once, the week's best score under the button (1.0.1; it is what the App Store event points at).
+                let week = Director.thisWeek
+                let wx1 = b.position.x - bw / 2 - 12 * u
+                let ww = min(bw, wx1 - area.minX - 8 * u)
+                if ww >= 120 * u {
+                    let hasSave = saved != nil
+                    let wb = ButtonNode(art: "btn_secondary", size: CGSize(width: ww, height: bh))
+                    Theme.set(wb.caption, Loc.t("weekly"), size: 18 * u, font: Theme.title)
+                    wb.caption.verticalAlignmentMode = .center
+                    Theme.fit(wb.caption, width: ww * 0.8)
+                    wb.position = CGPoint(x: wx1 - ww / 2, y: y)
+                    wb.zPosition = 6
+                    wb.action = { [weak self] in
+                        if hasSave { self?.confirmNew = true; self?.confirmWeekly = true; self?.confirmDaily = false; self?.layout() }
+                        else { Director.shared.startWeekly() }
+                    }
+                    stage.addChild(wb); buttons.append(wb)
+                    let ws = max(Theme.minText, 12.5 * u)
+                    let line: String
+                    if let best = Store.profile.dailyBest[week.key] { line = Loc.t("weekly.best", best) }
+                    else { line = Loc.t("rule.\(week.rule.rawValue)") + " + " + Loc.t("rule.\((week.rule2 ?? week.rule).rawValue)") }
+                    let wl = Theme.block(Array(Theme.wrap(line, font: Theme.number, size: ws, width: ww).prefix(2)), size: ws, color: Theme.gold, width: ww)
+                    wl.position = CGPoint(x: wb.position.x, y: y - bh / 2 - ws * 0.75); wl.zPosition = 6
+                    stage.addChild(wl)
+                }
+            }
             if i == dailyIndex, let best = todayBest {
                 let l = Theme.label(Loc.t("daily.best", best), size: 14 * u, color: Theme.gold)
                 l.horizontalAlignmentMode = .left

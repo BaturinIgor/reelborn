@@ -225,7 +225,10 @@ public struct Profile: Codable, Equatable {
         codexArcana.formUnion(arcanaSeen)
         bestScore = max(bestScore, s.score)
         // One scored attempt per day: later attempts on the same day are played but not recorded.
-        if let d = s.daily, dailyBest[d] == nil { dailyBest[d] = s.score }
+        if let d = s.daily {
+            // A day's run is scored once; a weekly trial («2026-W52») keeps the best of every attempt.
+            if d.contains("-W") { dailyBest[d] = max(dailyBest[d] ?? 0, s.score) } else if dailyBest[d] == nil { dailyBest[d] = s.score }
+        }
 
         var newM: [Milestone] = []
         func check(_ m: Milestone, _ ok: Bool) { if ok && !milestones.contains(m) { milestones.insert(m); newM.append(m) } }
@@ -283,6 +286,23 @@ public struct DailyRun: Codable, Equatable {
         rule = DailyRule.allCases[r.int(DailyRule.allCases.count)]
     }
     public var rule: DailyRule = .goldenDay
+    /// A weekly trial plays with two rules at once; nil on a daily run.
+    public var rule2: DailyRule?
+    public var isWeekly: Bool { rule2 != nil }
+
+    /// Weekly trial: one run for every player for a whole ISO week, at a higher omen and with two rules at once.
+    /// Every attempt counts and the week's best score is kept (`Profile.dailyBest` under the week's key).
+    public init(weekYear: Int, week: Int) {
+        key = "\(weekYear)-W\(week < 10 ? "0" : "")\(week)"
+        seed = SeededRNG.dailySeed(year: weekYear, month: 13, day: week) ^ 0x5745_454B   // never a day's seed
+        var r = SeededRNG(seed: seed)
+        hero = HeroID.allCases[r.int(HeroID.allCases.count)]
+        omen = 7 + r.int(3)
+        let rules = DailyRule.allCases
+        let first = r.int(rules.count)
+        rule = rules[first]
+        rule2 = rules[(first + 1 + r.int(rules.count - 1)) % rules.count]
+    }
     /// The day's hero if the player has unlocked it, else a seeded pick among their unlocked heroes.
     public func hero(among unlocked: Set<HeroID>) -> HeroID {
         if unlocked.contains(hero) { return hero }
@@ -295,6 +315,7 @@ public struct DailyRun: Codable, Equatable {
     public func bonus(from profile: Profile) -> RunStartBonus {
         var b = profile.runBonus(for: hero)
         rule.apply(to: &b)
+        rule2?.apply(to: &b)
         return b
     }
 }

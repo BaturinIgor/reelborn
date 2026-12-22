@@ -698,5 +698,7 @@
  "unlock.title": "Открой всю игру",
  "unlock.wait": "Связываемся с App Store…",
  "unlock.wins": "Побед для открытия: %d",
- "victory": "Победа"
+ "victory": "Победа",
+ "weekly": "Испытание недели",
+ "weekly.best": "Рекорд недели: %d"
 }
