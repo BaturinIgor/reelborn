@@ -52,6 +52,25 @@ final class BattleScene: SKScene {
     private let fateText = Theme.label("", size: 14)
     private var countedGold: Int?
     private var pauseButton: ButtonNode?
+    private var speedButton: ButtonNode?
+    /// Tap-to-finish (1.0.2, R2): a tap during the strike runs the WHOLE scene about 8x faster until the next spin
+    /// lands. Nothing is cancelled: the turn's script removes the dead, seats new allies and records the best hit,
+    /// and the hero's blow is a separate action, so every action must keep its order and simply finish sooner.
+    private var rushing = false
+    private var strikeAt: TimeInterval = 0
+    private func rush() {
+        guard !rushing else { return }
+        rushing = true
+        stage.isPaused = false; removeAction(forKey: "hitstop")
+        stage.speed = 1
+        speed = 8
+    }
+    private func endRush() {
+        strikeAt = 0
+        guard rushing else { return }
+        rushing = false
+        speed = CGFloat(Prefs.speed)
+    }
     private var pauseLayer: SKNode?
     private var tipBox: SKNode?
     private var fateFrame = SKSpriteNode()
@@ -884,6 +903,12 @@ final class BattleScene: SKScene {
         if entrance { skipEntrance(); touchStart = nil; touchColumn = nil; return }
         guard let t = touches.first else { return }
         let p = t.location(in: self)
+        // During the strike any tap outside the pause button finishes the count-up (not in the first 0.35 s: that
+        // would be the second half of a double tap on Strike).
+        if busy, strikeAt > 0, !rushing, pauseLayer == nil, !ended, CACurrentMediaTime() - strikeAt > 0.35,
+           !(pauseButton?.contains(p) ?? false), !(speedButton?.contains(p) ?? false) {
+            rush(); touchStart = nil; touchColumn = nil; return
+        }
         touchStart = p
         touchColumn = reel.column(at: t.location(in: reel))
         if let btn = button(at: p) { btn.press() }
@@ -918,7 +943,7 @@ final class BattleScene: SKScene {
     }
 
     private func button(at p: CGPoint) -> ButtonNode? {
-        for b in [strikeButton, respinButton, ultButton, pauseButton] { if let b, b.contains(p) { return b } }
+        for b in [strikeButton, respinButton, ultButton, pauseButton, speedButton] { if let b, b.contains(p) { return b } }
         return nil
     }
 
@@ -1219,7 +1244,7 @@ final class BattleScene: SKScene {
     /// Hit-stop on engine time: the stage freezes, the scene's own clock lets it go.
     private func hitStop(_ seconds: TimeInterval) {
         // Reduce Motion: no freeze frames.
-        guard !UIAccessibility.isReduceMotionEnabled else { return }
+        guard !UIAccessibility.isReduceMotionEnabled, !rushing else { return }
         // Short, and never silent: a frozen frame with no signal reads as lag on a phone. The HUD keeps a white
         // flash + punch while the stage holds (see `impactFlash`).
         stage.isPaused = true
@@ -1255,6 +1280,7 @@ final class BattleScene: SKScene {
         if let l = lesson { lessonDone(l) }
         lessonDone(.strike)
         busy = true
+        strikeAt = CACurrentMediaTime()
         refreshControls()
         let before = battle
         let result = before.preview
@@ -1971,7 +1997,7 @@ final class BattleScene: SKScene {
                         }
                         if first && tier >= 4 && !UIAccessibility.isReduceMotionEnabled {
                             // Cataclysm: the world slows for a breath.
-                            self.stage.speed = 0.4
+                            if !self.rushing { self.stage.speed = 0.4 }
                             self.run(.wait(forDuration: 0.35)) { [weak self] in self?.stage.speed = 1 }
                         }
                     }
@@ -2352,8 +2378,12 @@ final class BattleScene: SKScene {
         case .lost: end(won: false)
         case .player:
             reel.setHeld([], animated: true)
-            reel.spin(columns: Array(0..<b.reel.cols), to: b.reel, fillers: fillers(), tease: worthTease(b.preview)) { [weak self] in
+            // After a tap-to-finish the next spin is the short one with no tease: the player asked for the next move.
+            // The spin itself runs at x2, not x8: the reels must still be seen to turn.
+            if rushing { speed = max(2, CGFloat(Prefs.speed)) }
+            reel.spin(columns: Array(0..<b.reel.cols), to: b.reel, fillers: fillers(), fast: rushing, tease: !rushing && worthTease(b.preview)) { [weak self] in
                 guard let self else { return }
+                self.endRush()
                 self.busy = false
                 self.reel.setSilenced(self.battle.preview.silenced); self.refreshLive()
                 self.refreshHUD(animated: false)
@@ -2540,6 +2570,9 @@ final class BattleScene: SKScene {
             layer.addChild(l)
         }
         addChild(layer)
+        // A star-born ally is the rare moment of the run: a rushed turn slows back down for it.
+        let wasRushing = rushing
+        if wasRushing { let at = strikeAt; endRush(); strikeAt = at }
         cutIn = layer
         cutInStarted = CACurrentMediaTime()
         layer.run(.sequence([.wait(forDuration: 1.27), .fadeOut(withDuration: 0.15), .run { [weak self, weak layer] in
@@ -2577,7 +2610,23 @@ final class BattleScene: SKScene {
         b.action = { [weak self] in self?.openPause() }
         hud.addChild(b)
         pauseButton = b
+        // Battle speed on the battle screen itself (1.0.2, R2): it used to live only in the pause dialog, where a
+        // newcomer never found it. One tap steps x1 -> x1.5 -> x2 -> x1; the choice is kept.
+        let s = ButtonNode(art: Art.has("btn_round") ? "btn_round" : "btn_secondary", size: CGSize(width: side, height: side))
+        s.position = CGPoint(x: b.position.x + side + 6 * u, y: y)
+        s.zPosition = 45
+        s.setCaption(Self.speedCaption(Prefs.speed), size: max(Theme.minText, 13 * u))
+        s.action = { [weak self, weak s] in
+            guard let self else { return }
+            let next: Double = Prefs.speed < 1.25 ? 1.5 : (Prefs.speed < 1.75 ? 2 : 1)
+            Prefs.speed = next
+            if !self.rushing { self.speed = CGFloat(next) }
+            s?.setCaption(Self.speedCaption(next), size: max(Theme.minText, 13 * self.u))
+        }
+        hud.addChild(s)
+        speedButton = s
     }
+    private static func speedCaption(_ v: Double) -> String { v < 1.25 ? "×1" : (v < 1.75 ? "×1.5" : "×2") }
 
     private func openPause() {
         guard pauseLayer == nil, canAct else { return }
@@ -2625,6 +2674,7 @@ final class BattleScene: SKScene {
                 guard let self else { return }
                 Prefs.speed = value
                 self.speed = CGFloat(value)
+                self.speedButton?.setCaption(Self.speedCaption(value), size: max(Theme.minText, 13 * self.u))
                 self.closePause(); self.openPause()
             }
             layer.addChild(b)
@@ -2668,6 +2718,7 @@ final class BattleScene: SKScene {
 
     private func end(won: Bool) {
         ended = true
+        endRush()
         busy = false
         refreshControls()
         let center = CGPoint(x: size.width / 2, y: size.height * 0.55)
