@@ -471,11 +471,18 @@ final class BattleScene: SKScene {
             // (R12: «81100/81100» across the Bishop on iPad and SE); only what is left moves the block.
             var infoDX: CGFloat = 0
             if e.def.tier == .boss {
-                let need = max(0, zoneMinX - (x + view.infoLeftBase * view.xScale))
-                let room = n == 1 ? max(0, size.width - 12 * u - (x + view.body.size.width * 0.5 * abs(view.xScale))) : 0
-                let step = min(need, room)
-                x += step
-                infoDX = need - step
+                let need = max(0, zoneMinX - (x + view.infoLeftBase))
+                if n == 1, need > 0 {
+                    // The boss gets smaller about his right edge until the block fits at his left (not under 72%).
+                    let half = view.body.size.width * 0.5
+                    let k = max(0.72, min(1, (zoneMinX - x - half) / min(-1, view.infoLeftBase - half)))
+                    view.setScale(k)
+                    x += (1 - k) * half
+                    infoDX = max(0, zoneMinX - (x + view.infoLeftBase * k)) / k
+                } else {
+                    if n == 1 { view.setScale(1) }
+                    infoDX = need
+                }
             }
             if animated { view.run(.move(to: CGPoint(x: x, y: y), duration: 0.25)) } else { view.position = CGPoint(x: x, y: y) }
             if e.def.tier == .boss { view.shiftInfo(to: infoDX) }
@@ -2044,7 +2051,7 @@ final class BattleScene: SKScene {
                         }
                     }
                 })
-                steps.append(.wait(forDuration: rarity >= 1 && new ? (rarity == 2 ? 1.2 : 1.1) : 0.55))
+                steps.append(.wait(forDuration: rarity >= 1 && new ? (rarity == 2 ? 1.8 : 1.1) : 0.55))   // star-born: 0.3 + a 1.5 s cut-in
             case .evolved(_, let into):
                 steps.append(.run { [weak self] in
                     guard let self else { return }
@@ -2531,7 +2538,7 @@ final class BattleScene: SKScene {
         addChild(layer)
         cutIn = layer
         cutInStarted = CACurrentMediaTime()
-        layer.run(.sequence([.wait(forDuration: 0.67), .fadeOut(withDuration: 0.15), .run { [weak self, weak layer] in
+        layer.run(.sequence([.wait(forDuration: 1.27), .fadeOut(withDuration: 0.15), .run { [weak self, weak layer] in
             if let self, self.cutIn === layer { self.cutIn = nil }
         }, .removeFromParent()]), withKey: "life")
     }
@@ -2542,8 +2549,8 @@ final class BattleScene: SKScene {
         cutIn = nil
         layer.removeAction(forKey: "life")
         layer.run(.sequence([.fadeOut(withDuration: 0.08), .removeFromParent()]))
-        // The script waits 0.9 s (scene time) from the cut-in's start to the next step.
-        let left = 0.9 - (CACurrentMediaTime() - cutInStarted) * Double(speed)
+        // The script waits 1.5 s (scene time) from the cut-in's start to the next step.
+        let left = 1.5 - (CACurrentMediaTime() - cutInStarted) * Double(speed)
         guard left > 0.15, let script = action(forKey: "play") else { return }
         script.speed = 10
         run(.sequence([.wait(forDuration: left / 10 * 0.8), .run { [weak self] in self?.action(forKey: "play")?.speed = 1 }]), withKey: "playSpeed")
