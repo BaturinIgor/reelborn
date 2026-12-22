@@ -7,8 +7,8 @@ import ReelbornCore
 final class Purchase {
     static let shared = Purchase()
     static let productID = "com.dawnwell.reelborn.fullgame"
-    /// Last day of the launch price set in App Store Connect (tools/ci asc.py `iaps 2027-01-08`).
-    static let launchUntil = ISO8601DateFormatter().date(from: "2027-01-08T00:00:00Z") ?? .distantPast
+    /// Last day of the launch price set in App Store Connect (tools/ci asc.py `iap_launch_until 2027-02-28`).
+    static let launchUntil = ISO8601DateFormatter().date(from: "2027-02-28T00:00:00Z") ?? .distantPast
     private let key = "rb.fullGame"
     private(set) var product: Product?
     private var updates: Task<Void, Never>?
