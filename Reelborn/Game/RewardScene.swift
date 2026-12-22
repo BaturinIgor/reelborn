@@ -155,6 +155,17 @@ final class RewardScene: SKScene {
         let cardW = min(cardH * (tarot ? 0.616 : 0.72), area.width * 0.72 / 3.4)
         let gap = cardW * 0.18
         let total = CGFloat(offer.symbols.count) * cardW + CGFloat(max(0, offer.symbols.count - 1)) * gap
+        // R13: a loot line level with the cards ended under the first card («Wheel of Fortun|» on the elite reward).
+        // Now that the cards' left edge is known, every such line is narrowed to the room it really has.
+        let cardsLeft = cardsMidX - total / 2
+        for n in loot {
+            for case let l as SKLabelNode in n.children where l.horizontalAlignmentMode == .left {
+                guard n.position.y + l.position.y - 10 * u < cardTop else { continue }
+                let avail = cardsLeft - (n.position.x + l.position.x) - 8 * u
+                let w = l.frame.width
+                if avail > 20 * u, w > avail { let k = avail / w; l.xScale *= k; l.yScale *= k }
+            }
+        }
         for (i, id) in offer.symbols.enumerated() {
             let c = makeCard(id, size: CGSize(width: cardW, height: tarot ? min(cardH, cardW / 0.616) : cardH))
             c.position = CGPoint(x: cardsMidX - total / 2 + cardW / 2 + CGFloat(i) * (cardW + gap), y: cardTop - cardH / 2)

@@ -58,6 +58,10 @@ targets:
         CFBundleShortVersionString: $(MARKETING_VERSION)
         CFBundleVersion: $(CURRENT_PROJECT_VERSION)
         LSRequiresIPhoneOS: true
+        # App Store in-app events need a link that opens the app: reelborn://weekly, reelborn://boss (both land on Home).
+        CFBundleURLTypes:
+          - CFBundleURLName: com.dawnwell.reelborn
+            CFBundleURLSchemes: [reelborn]
         UILaunchScreen: {}
         CADisableMinimumFrameDurationOnPhone: true
         UIRequiresFullScreen: true

@@ -4,7 +4,7 @@ on:
   workflow_dispatch:
     inputs:
       marketing_version: { description: "Version (CFBundleShortVersionString)", default: "1.0.0" }
-      runner: { description: "macOS runner", default: "macos-15" }
+      runner: { description: "macOS runner", default: "macos-15-intel" }
 permissions:
   contents: read
 concurrency:
@@ -12,7 +12,7 @@ concurrency:
   cancel-in-progress: false
 jobs:
   upload:
-    runs-on: ${{ inputs.runner || 'macos-15' }}
+    runs-on: ${{ inputs.runner || 'macos-15-intel' }}
     timeout-minutes: 90
     env:
       DEVELOPMENT_TEAM: ${{ secrets.APPLE_TEAM_ID }}

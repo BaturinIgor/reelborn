@@ -492,6 +492,20 @@ final class CoreTests: XCTestCase {
         XCTAssertNotNil(w.rule2)
         XCTAssertNotEqual(w.rule, w.rule2)
         XCTAssertNil(DailyRun(year: 2027, month: 1, day: 5).rule2)
+        for week in 1...52 {
+            let t = DailyRun(weekYear: 2027, week: week)
+            XCTAssertTrue(t.hero == .knight || t.hero == .witch)        // a hero every player has
+            XCTAssertNotEqual(t.rule, .cursedRiches); XCTAssertNotEqual(t.rule2, .cursedRiches)
+            XCTAssertNotEqual(t.rule, t.rule2)
+        }
+        // A weekly or daily win does not open the hero's next omen.
+        var climber = Profile()
+        var won = RunState(hero: .knight, seed: 9, omen: 8)
+        won.screen = .victory
+        _ = climber.record(RunSummary(run: won, daily: w.key))
+        XCTAssertEqual(climber.maxOmen(for: .knight), 0)
+        _ = climber.record(RunSummary(run: won))
+        XCTAssertEqual(climber.maxOmen(for: .knight), 9)
         var p = Profile()
         var run = RunState(hero: .knight, seed: 6)
         run.stats.damage = 1000

@@ -5,7 +5,7 @@ on:
     paths: [Reelborn/**, Sources/**, Package.swift, tools/l10n/**, .github/workflows/ios.yml]
   workflow_dispatch:
     inputs:
-      runner: { description: "macOS runner", default: "macos-15" }
+      runner: { description: "macOS runner", default: "macos-15-intel" }
 permissions:
   contents: write
 concurrency:
@@ -13,7 +13,7 @@ concurrency:
   cancel-in-progress: true
 jobs:
   build:
-    runs-on: ${{ inputs.runner || 'macos-15' }}
+    runs-on: ${{ inputs.runner || 'macos-15-intel' }}
     timeout-minutes: 100
     steps:
       - uses: actions/checkout@v4

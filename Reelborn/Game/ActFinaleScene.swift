@@ -140,7 +140,7 @@ final class ActFinaleScene: MenuScene {
         let btnTop = btnY + btnH * 0.53            // the button pulses to 1.05
         let hookS = 26 * u
         // The Weaver's line: one line where it fits (down to 80% size), two in the long languages; the layout follows.
-        let line = Theme.paragraph(Loc.t("finale.line\(min(cleared, 2))"), size: 17 * u, font: Theme.title, color: Theme.fate, stroke: 3.5,
+        let line = Theme.paragraph(Loc.t(bossArt == "boss_grave_bellringer" ? "finale.line1b" : "finale.line\(min(cleared, 2))"), size: 17 * u, font: Theme.title, color: Theme.fate, stroke: 3.5,
                                    width: area.width * 0.58, maxLines: 1)
         let lineS = (line.children.first as? SKLabelNode)?.fontSize ?? 17 * u
         let lineUp = lineS * 0.6                                                        // above the first line's centre

@@ -44,7 +44,8 @@ final class HomeScene: MenuScene {
         }
         var dailyIndex: Int?
         // The daily appears after the first finished run, so a newcomer sees one clear way in.
-        if !confirmNew, Store.profile.runs > 0 || Director.shared.shot != nil {
+        // A first run that cleared act 1 and waits at the offer is not counted yet: it opens them too (R13).
+        if !confirmNew, Store.profile.runs > 0 || (saved?.act ?? 1) >= 2 || Director.shared.shot != nil {
             dailyIndex = entries.count
             let hasSave = saved != nil
             entries.append(("btn_secondary", Loc.t("daily"), { [weak self] in

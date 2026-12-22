@@ -170,10 +170,11 @@ final class Director {
         let ud = UserDefaults.standard
         ud.set(String(d.seed), forKey: "daily.seed")
         ud.set(d.key, forKey: "daily.key")
-        let open = (Purchase.shared.unlocked ? Set(HeroID.allCases) : Store.profile.unlockedHeroes).filter { Purchase.shared.heroOpen($0) }
-        var w = d
-        w.hero = d.hero(among: open)
-        run = RunState(hero: w.hero, seed: d.seed, omen: d.omen, bonus: w.bonus(from: Store.profile))
+        // The week's hero is the knight or the witch, open to every player, and is played even before the witch is
+        // unlocked for normal runs: the same hero, map and rules for everyone.
+        // The act finales are remembered by seed, and a weekly seed lasts all week: forget them so a retry shows them.
+        for act in 1...3 { ud.removeObject(forKey: ActFinaleScene.key(seed: d.seed, act: act)) }
+        run = RunState(hero: d.hero, seed: d.seed, omen: d.omen, bonus: d.bonus(from: Store.profile))
         runStarted = true
         actShown = 0
         route()

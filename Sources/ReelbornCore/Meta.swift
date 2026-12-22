@@ -217,7 +217,12 @@ public struct Profile: Codable, Equatable {
     /// (so abandoning cannot farm hero unlocks or run-count milestones).
     public mutating func record(_ s: RunSummary, arcanaSeen: [ArcanaID] = [], abandoned: Bool = false) -> (stardust: Int, milestones: [Milestone], heroes: [HeroID]) {
         if !abandoned { runs += 1 }
-        if s.won { wins += 1; winsByHero.insert(s.hero); omenBeaten[s.hero] = max(omenBeaten[s.hero] ?? -1, s.omen) }
+        if s.won {
+            wins += 1; winsByHero.insert(s.hero)
+            // A daily or weekly win is played at an omen the game chose (up to 9): it does not open the hero's next
+            // rung, or hero select would offer omen 10 to someone who never climbed there (R13).
+            if s.daily == nil { omenBeaten[s.hero] = max(omenBeaten[s.hero] ?? -1, s.omen) }
+        }
         totalKills += s.stats.kills
         totalUltimates += s.stats.ultimates
         codexSymbols.formUnion(s.stats.symbolsOwned)
@@ -296,9 +301,12 @@ public struct DailyRun: Codable, Equatable {
         key = "\(weekYear)-W\(week < 10 ? "0" : "")\(week)"
         seed = SeededRNG.dailySeed(year: weekYear, month: 13, day: week) ^ 0x5745_454B   // never a day's seed
         var r = SeededRNG(seed: seed)
-        hero = HeroID.allCases[r.int(HeroID.allCases.count)]
+        // Knight or witch only: the heroes every player has, so the week's hero really is the same for everyone
+        // (a paid hero was swapped for free players, R13). The roll keeps its place in the sequence.
+        hero = [HeroID.knight, .witch][r.int(HeroID.allCases.count) % 2]
         omen = 7 + r.int(3)
-        let rules = DailyRule.allCases
+        // Cursed Riches at omen 7–9 with a second rule on top left the witch 1 act-1 clear in 9 (R13 design panel).
+        let rules = DailyRule.allCases.filter { $0 != .cursedRiches }
         let first = r.int(rules.count)
         rule = rules[first]
         rule2 = rules[(first + 1 + r.int(rules.count - 1)) % rules.count]

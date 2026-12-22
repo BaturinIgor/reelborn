@@ -270,6 +270,7 @@ final class MapScene: SKScene {
         if here == nil {
             let tip = Theme.label(Loc.t("map_tip"), size: 15 * u, font: Theme.title, color: Theme.cream, stroke: 3)
             tip.position = CGPoint(x: area.midX, y: area.minY + 8 * u)
+            tip.name = "map_tip"   // steps back while a place's scroll is open (R13: the scroll's roller cut it)
             stage.addChild(tip)
         }
 
@@ -378,6 +379,7 @@ final class MapScene: SKScene {
     private func closeTooltip() {
         tooltip?.run(.sequence([.fadeOut(withDuration: 0.12), .removeFromParent()]))
         tooltip = nil; selected = nil
+        stage.childNode(withName: "map_tip")?.run(.fadeAlpha(to: 1, duration: 0.12))
     }
 
     /// What a place on the map gives, on a scroll next to it; a reachable one gets a «Go» button.
@@ -429,6 +431,7 @@ final class MapScene: SKScene {
         stage.addChild(tip)
         tip.run(.group([.fadeIn(withDuration: 0.12), .scale(to: 1, duration: 0.12)]))
         tooltip = tip
+        stage.childNode(withName: "map_tip")?.run(.fadeAlpha(to: 0, duration: 0.12))
     }
 
     private func go(to id: Int, _ s: SKSpriteNode) {

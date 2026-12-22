@@ -2425,6 +2425,7 @@ final class BattleScene: SKScene {
         FX.shake(stage, strength: 8 * u, duration: 0.5)
         Sound.shared.duck(for: 2.2)
         Haptics.hit(1); Sound.shared.play(.bossEnter); Sound.shared.play(.hitHeavy, volume: 0.8, pitch: 0.8)
+        if e.def.id == "boss_grave_bellringer" { Sound.shared.play(.toll, volume: 0.9, pitch: 0.8) }   // the bell boss enters on a bell
         v.fadeInfo(to: 1, after: 2.0, from: 0)
         let name = Loc.t("enemy.\(e.def.id)")
         FX.shout(name == "enemy.\(e.def.id)" ? Loc.t("boss") : name, in: hud, at: CGPoint(x: size.width / 2, y: size.height * 0.62),
