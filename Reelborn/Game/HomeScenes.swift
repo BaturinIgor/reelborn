@@ -390,6 +390,8 @@ final class RunEndScene: MenuScene {
     override var showsRunBar: Bool { false }
     let summary: RunSummary
     let earned: (stardust: Int, milestones: [Milestone], heroes: [HeroID])
+    /// This hero's first win over the Weaver: the Star of Fate rises behind the banner and its card joins the stats.
+    var keepsake = false
     init(summary: RunSummary, earned: (stardust: Int, milestones: [Milestone], heroes: [HeroID])) {
         self.summary = summary; self.earned = earned; super.init(size: .zero)
     }
@@ -406,7 +408,7 @@ final class RunEndScene: MenuScene {
         bt.position = CGPoint(x: 0, y: banner.size.height * 0.02); bt.zPosition = 1
         Theme.fit(bt, width: banner.size.width * 0.55)
         banner.addChild(bt)
-        if summary.won { FX.bloom("vfx_rays", in: stage, at: banner.position, side: area.width * 0.7, z: 4, duration: 2.5, spin: 0.6, peak: 0.6) }
+        if summary.won { FX.bloom(keepsake ? "vfx_star_of_fate" : "vfx_rays", in: stage, at: banner.position, side: area.width * 0.7, z: 4, duration: keepsake ? 3.2 : 2.5, spin: keepsake ? 0.25 : 0.6, peak: 0.6) }
         let s = summary.stats
         let rows: [(String, String)] = [
             (Loc.t("end.reached"), Loc.t("end.act", summary.act)),
@@ -511,6 +513,21 @@ final class RunEndScene: MenuScene {
                                     .group([.fadeIn(withDuration: 0.2), .scale(to: 1.08, duration: 0.2)]), .scale(to: 1, duration: 0.1),
                                     .run { if i == 0 { Sound.shared.play(.fanfare, volume: 0.8) } else { Sound.shared.play(.sparkle) } }]))
             }
+            stage.addChild(card)
+        }
+        if keepsake, newHeroes.isEmpty, Art.has("card_star_of_fate") {
+            let ch = min(150 * u, area.height * 0.5)
+            let card = Art.sprite("card_star_of_fate", height: ch)
+            let cw = min(leftRoom - 8 * u, 170 * u)
+            if card.size.width > cw, card.size.width > 0 { card.size = CGSize(width: cw, height: card.size.height * cw / card.size.width) }
+            card.position = CGPoint(x: area.minX + leftRoom / 2, y: area.midY - 2 * u); card.zPosition = 6
+            let n = Theme.label(Loc.t("end.keepsake", Loc.t("hero.\(summary.hero.rawValue)")), size: 13 * u, font: Theme.title, color: Theme.gold, stroke: 3)
+            n.position = CGPoint(x: 0, y: -card.size.height / 2 - 11 * u); n.zPosition = 2
+            Theme.fit(n, width: cw); card.addChild(n)
+            card.alpha = 0; card.setScale(0.3)
+            card.run(.sequence([.wait(forDuration: dustAt + 0.5),
+                                .group([.fadeIn(withDuration: 0.25), .scale(to: 1.08, duration: 0.25)]), .scale(to: 1, duration: 0.12),
+                                .run { Sound.shared.play(.fanfare, volume: 0.8); Haptics.hit(0.8) }]))
             stage.addChild(card)
         }
         // A milestone that unlocks a tarot card flips that card in on the right, with its name on the plate.
