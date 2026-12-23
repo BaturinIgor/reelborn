@@ -14,7 +14,6 @@ final class EventScene: SKScene {
     /// 1.0.2: on a small phone a long story over long choices did not fit, and the choices were squeezed to 9 pt.
     /// The picture now gives way first (down to 72%), which widens the text column; text never goes under 12 pt for it.
     private var picScale: CGFloat = 1
-    private var refit = false
 
     private var run: RunState { Director.shared.run }
 
@@ -32,7 +31,6 @@ final class EventScene: SKScene {
     func layout() {
         guard size.width > 10 else { return }
         stage.removeAllChildren(); buttons = []
-        if refit { refit = false } else { picScale = 1 }
         let l = max(safe.left, 12), r = max(safe.right, 12)
         area = CGRect(x: l, y: max(safe.bottom, 8), width: size.width - l - r,
                       height: size.height - max(safe.bottom, 8) - max(safe.top, 8))
@@ -150,9 +148,22 @@ final class EventScene: SKScene {
             total = 0
             for pl in plans { total += pl.h }
         }
-        if total + gap * (n - 1) > room, picScale > 0.75 {
-            picScale -= 0.14; refit = true
-            layout(); return
+        // 1.0.2: still too tall (SE, long odds): the odds leave the plates. Each plate keeps only its title and the
+        // odds are written under it across the whole column, at full size (they used to be squeezed to 9 pt).
+        var under: [[String]] = Array(repeating: [], count: plans.count)
+        if total + gap * (n - 1) > room {
+            var t: CGFloat = 0
+            var tightPlans = plans, tightUnder = under
+            for (i, c) in ev.choices.enumerated() {
+                let name = Loc.t("event.\(eventID).\(c.id)") + (c.cost > 0 ? "  (" + Loc.t("out.cost", c.cost) + ")" : "")
+                let odds: String? = c.outcomes.isEmpty ? nil : (c.id.hasPrefix("answer_") ? Loc.t("event.riddle") : Describe.outcomes(c.outcomes))
+                let cap = Array(Theme.wrap(name, font: Theme.title, size: capS, width: faceWidth(hMin) * 0.92).prefix(2))
+                let h = cap.count > 1 ? hMin * 1.3 : hMin
+                tightPlans[i] = (h, cap, [], capPitch * CGFloat(max(1, cap.count)))
+                tightUnder[i] = odds.map { Theme.wrap($0, font: Theme.title, size: subS, width: colW * 0.94) } ?? []
+                t += h + CGFloat(tightUnder[i].count) * subPitch + (tightUnder[i].isEmpty ? 0 : 3 * u)
+            }
+            if t + 4 * u * (n - 1) <= room { plans = tightPlans; under = tightUnder; total = t; gap = 4 * u }
         }
         if total + gap * (n - 1) > room, total > 0 {
             // Still too tall (a long story over long choices): every plate gives up the same share and its text
@@ -185,6 +196,14 @@ final class EventScene: SKScene {
                 Theme.fit(sub, width: textW)
                 b.addChild(sub)
             }
+            // Odds written under the plate (tight layout).
+            for (i, t) in under[ci].enumerated() {
+                let l = Theme.label(t, size: subS, font: Theme.title, color: Theme.cream, stroke: 2.5)
+                l.verticalAlignmentMode = .center
+                l.position = CGPoint(x: x0 + colW / 2, y: y - bh - 3 * u - (CGFloat(i) + 0.5) * subPitch); l.zPosition = 2
+                Theme.fit(l, width: colW)
+                stage.addChild(l)
+            }
             // A capped (short) plate squeezes its text block onto the face instead of letting it spill.
             let k = min(1, bh * 0.435 / max(1, block))
             if k < 1 {
@@ -198,7 +217,7 @@ final class EventScene: SKScene {
             b.action = { [weak self] in self?.choose(idx) }
             stage.addChild(b)
             buttons.append(b)
-            y -= bh + gap
+            y -= bh + gap + (under[ci].isEmpty ? 0 : CGFloat(under[ci].count) * subPitch + 3 * u)
         }
         if Director.shared.shot != nil {
             run(.wait(forDuration: 2.0)) { [weak self] in self?.choose(0) }
