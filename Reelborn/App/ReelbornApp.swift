@@ -55,6 +55,7 @@ final class GameViewController: UIViewController {
             Purchase.shared.start()
             // Game Center: data only (boards for the weekly and the daily); screenshots and tests run without it.
             if Director.shared.shot == nil { GameCenter.start(host: self) }
+            CloudSave.start()
             Director.shared.start()
         } else {
             Director.shared.relayout()

@@ -320,7 +320,10 @@ enum MedalToast {
             plate.addChild(pic)
             let name = Theme.paragraph(HallScene.name(a), size: max(Theme.minText, 12.5 * u), font: Theme.title, color: Theme.gold,
                                        width: w * 0.6, maxLines: 2)
-            name.position = CGPoint(x: -w / 2 + w * 0.57, y: h * 0.06); name.zPosition = 1
+            // Lines run down from the first one: lift the block so it is centred on the plate's dark band.
+            let ts = max(Theme.minText, 12.5 * u)
+            name.position = CGPoint(x: -w / 2 + w * 0.57, y: h * 0.03 - ts * 0.35 + CGFloat(name.children.count - 1) * ts * 0.61)
+            name.zPosition = 1
             plate.addChild(name)
             stage.addChild(plate)
             plate.run(.sequence([.wait(forDuration: t), .run { Sound.shared.play(.fateFull); Haptics.hit(0.4) },

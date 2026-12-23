@@ -247,6 +247,12 @@ final class SettingsScene: MenuScene {
         mail.zPosition = 5
         mail.action = { Feedback.open() }
         stage.addChild(mail); buttons.append(mail)
+        // 1.0.2: where the progress lives. Always shown; dim when iCloud is off on this device.
+        let cloudOn = CloudSave.available || Director.shared.shot != nil
+        let cloud = Theme.paragraph(Loc.t(cloudOn ? "set.icloud.on" : "set.icloud.off"), size: max(Theme.minText, 12 * u),
+                                    color: cloudOn ? Theme.cream : Theme.dim, stroke: 2, width: 200 * u, maxLines: 2)
+        cloud.position = CGPoint(x: area.minX + 108 * u, y: area.maxY - 16 * u)
+        stage.addChild(cloud)
         // Free trial: unlock or restore the full game from here too (App Review looks for Restore).
         if !Purchase.shared.unlocked {
             let un = ButtonNode(art: "btn_primary", size: CGSize(width: 220 * u, height: 40 * u))

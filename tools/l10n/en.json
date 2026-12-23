@@ -554,6 +554,8 @@
  "set.feedback": "Write to us",
  "set.flash": "Flashes",
  "set.haptics": "Vibration",
+ "set.icloud.off": "iCloud is off: progress stays on this device",
+ "set.icloud.on": "Progress is saved to iCloud",
  "set.shake": "Screen shake",
  "set.story": "Replay story",
  "set.unlock": "Unlock / Restore",

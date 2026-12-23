@@ -554,6 +554,8 @@
  "set.feedback": "Написать нам",
  "set.flash": "Вспышки",
  "set.haptics": "Вибрация",
+ "set.icloud.off": "iCloud выключен: прогресс только на этом устройстве",
+ "set.icloud.on": "Прогресс сохранён в iCloud",
  "set.shake": "Тряска экрана",
  "set.story": "Сюжет заново",
  "set.unlock": "Открыть игру / Восстановить",

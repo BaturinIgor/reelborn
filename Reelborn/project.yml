@@ -55,6 +55,7 @@ targets:
       path: App/Reelborn.entitlements
       properties:
         com.apple.developer.game-center: true
+        com.apple.developer.ubiquity-kvstore-identifier: $(TeamIdentifierPrefix)$(CFBundleIdentifier)
     info:
       path: App/Info.plist
       properties:

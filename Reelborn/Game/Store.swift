@@ -18,6 +18,7 @@ enum Store {
     static func saveProfile() {
         guard Director.shared.shot == nil, let data = try? JSONEncoder().encode(profile) else { return }
         d.set(data, forKey: profileKey)
+        CloudSave.push()
     }
 
     /// Saves the run in progress (nil clears it). Only a run the player actually started or resumed is
