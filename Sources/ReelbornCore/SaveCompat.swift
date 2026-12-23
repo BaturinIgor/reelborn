@@ -320,7 +320,7 @@ extension Reel {
 
 /// Keys match the property names, so they read what the synthesized `encode(to:)` writes.
 private enum BattleKey: String, CodingKey {
-    case hero, reel, bag, enemies, hp, maxHP, block, fate, goldGained, turn, respinsLeft, nudgesLeft, held, phase, target, arcana, allies, omen, pendingHex, ultArmed, evolvedInto, evolveProgress, events, damageDealt, biggestHit, combosMade, ultimatesUsed, rng, luckyCell, nextEnemyID, nextInstanceID, summonPity
+    case hero, reel, bag, enemies, hp, maxHP, block, fate, goldGained, turn, respinsLeft, nudgesLeft, held, phase, target, arcana, allies, omen, pendingHex, ultArmed, evolvedInto, evolveProgress, events, damageDealt, biggestHit, combosMade, ultimatesUsed, rng, luckyCell, nextEnemyID, nextInstanceID, summonPity, opener, stagedNudge
 }
 
 extension Battle {
@@ -361,6 +361,8 @@ extension Battle {
         ultimatesUsed = c.value(.ultimatesUsed, or: 0)
         rng = try c.decode(SeededRNG.self, forKey: .rng)
         luckyCell = try? c.decodeIfPresent(Cell.self, forKey: .luckyCell)
+        opener = c.value(.opener, or: false)
+        stagedNudge = try? c.decodeIfPresent(Int.self, forKey: .stagedNudge)
         nextEnemyID = c.value(.nextEnemyID, or: enemies.map(\.id).max() ?? 0)
         let maxInstance = (bag.map(\.id) + reel.strips.flatMap { $0.map(\.id) }).max() ?? 0
         nextInstanceID = max(c.value(.nextInstanceID, or: 0), maxInstance)

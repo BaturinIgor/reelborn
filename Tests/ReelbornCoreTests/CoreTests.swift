@@ -654,6 +654,32 @@ final class CoreTests: XCTestCase {
         XCTAssertEqual(met, ["boss_bone_oracle", "boss_grave_bellringer"])
     }
 
+    /// 1.0.2: in the opening fight of a first-ever run the second spin is one nudge away from a full line.
+    func testFirstFightSecondSpinIsOneNudgeFromAFullLine() {
+        var staged = 0
+        for seed in 1...30 {
+            var run = RunState(hero: .knight, seed: UInt64(seed), firstRun: true)
+            guard let node = run.availableNodes.first(where: { $0.kind == .fight }) else { continue }
+            run.enter(node.id)
+            guard var b = run.battle else { continue }
+            XCTAssertTrue(b.opener)
+            XCTAssertNil(b.stagedNudge, "the first spin is an honest one")
+            b.commit()
+            guard b.phase == .player, b.turn == 2 else { continue }
+            guard let col = b.stagedNudge else { XCTFail("seed \(seed): turn 2 of the opener is not staged"); continue }
+            staged += 1
+            XCTAssertFalse(b.preview.combos.contains { !$0.isColumn && $0.cells.count >= b.reel.cols }, "the line is not there before the nudge")
+            XCTAssertTrue(b.nudge(col: col, up: true))
+            XCTAssertTrue(b.preview.combos.contains { !$0.isColumn && $0.cells.count >= b.reel.cols }, "seed \(seed): the nudge completes the row")
+            XCTAssertNil(b.stagedNudge)
+            // A later run of the same player is never staged.
+            var later = RunState(hero: .knight, seed: UInt64(seed))
+            if let n = later.availableNodes.first(where: { $0.kind == .fight }) { later.enter(n.id) }
+            XCTAssertEqual(later.battle?.opener, false)
+        }
+        XCTAssertGreaterThan(staged, 10)
+    }
+
     func testProfileMergeLosesNothingAndRefundsNothing() {
         let stars = Constellation.talents(for: .knight)
         var phone = Profile(); var pad = Profile()

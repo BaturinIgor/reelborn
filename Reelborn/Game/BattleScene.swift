@@ -733,6 +733,8 @@ final class BattleScene: SKScene {
         // No first-run lessons over a boss fight (R11: the tutorial scroll and its tip came back at the boss).
         if b.enemies.contains(where: { $0.def.tier == .boss }) { return nil }
         func open(_ l: Lesson) -> Bool { !Self.lessonsDone.contains(l.rawValue) }
+        // 1.0.2: the opening fight's second spin is one nudge from a full line; that lesson goes first.
+        if b.stagedNudge != nil, b.nudgesLeft > 0, open(.nudge) { return .nudge }
         if let cur = lesson, open(cur) { return cur }
         // Interrupts: a foe that is about to do something other than hit, a Fate meter close to full.
         if open(.intent), b.enemies.contains(where: { $0.isAlive && $0.intent.kind != .attack && $0.intent.kind != .attackBlock }) {
@@ -766,6 +768,11 @@ final class BattleScene: SKScene {
             guard let e = battle.enemies.first(where: { $0.isAlive && $0.intent.kind != .attack && $0.intent.kind != .attackBlock }),
                   let v = enemyViews[e.id], let f = sceneFrame(v) else { return nil }
             return CGRect(x: f.minX, y: f.maxY - f.height * 0.35, width: f.width, height: f.height * 0.4)
+        case .nudge where battle.stagedNudge != nil:
+            // Only the reel to drag: the column with the hole in the line.
+            let w = reel.window, col = CGFloat(battle.stagedNudge ?? 0), cw = w.width / CGFloat(max(1, battle.reel.cols))
+            let a = convert(CGPoint(x: w.minX + col * cw, y: w.minY), from: reel), c = convert(CGPoint(x: w.minX + (col + 1) * cw, y: w.maxY), from: reel)
+            return CGRect(x: a.x, y: a.y, width: c.x - a.x, height: c.y - a.y)
         case .lines, .hold, .nudge:
             let w = reel.window
             let a = convert(CGPoint(x: w.minX, y: w.minY), from: reel), c = convert(CGPoint(x: w.maxX, y: w.maxY), from: reel)
@@ -773,7 +780,7 @@ final class BattleScene: SKScene {
         }
     }
     private func setSpotlight(_ l: Lesson?) {
-        let key = l.map { $0.rawValue } ?? ""
+        let key = (l.map { $0.rawValue } ?? "") + (l == .nudge && battle.stagedNudge != nil ? "s" : "")
         guard key != spotKey else { return }
         spotKey = key
         spot?.run(.sequence([.fadeOut(withDuration: 0.2), .removeFromParent()])); spot = nil
@@ -826,12 +833,13 @@ final class BattleScene: SKScene {
             tipFor = v
         }
         defer { if let v = tipFor { showTip(v.intentLine, over: v) } }
-        guard shownLesson != l.rawValue else { return }
-        shownLesson = l.rawValue
+        let textKey = l == .nudge && battle.stagedNudge != nil ? "tut.3s" : l.rawValue
+        guard shownLesson != textKey else { return }
+        shownLesson = textKey
         hintBox.removeAllChildren()
         let scrollW = reel.frameSize.width * 0.9, textW = scrollW * 0.76
         let ts = max(Theme.minText, 14 * u), lineH = ts * 1.22
-        let lines = Theme.wrap(Loc.t(l.rawValue), font: Theme.title, size: ts, width: textW)
+        let lines = Theme.wrap(Loc.t(textKey), font: Theme.title, size: ts, width: textW)
         let n = CGFloat(max(1, lines.count))
         let topBorder = reel.frameSize.height / 2 - reel.window.maxY
         let h = max(topBorder * 0.95, n * lineH / 0.6)

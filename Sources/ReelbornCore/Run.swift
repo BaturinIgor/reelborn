@@ -193,6 +193,7 @@ public struct RunState: Codable, Equatable {
             // The opening fight of a first-ever run is shorter; the encounter roll itself does not change.
             let opener = firstRun && act == 1 && node.floor == 0
             startBattle(Self.pickEncounter(act: act, tier: .normal, easy: node.floor < 3, rng: &rng), enemyHP: opener ? Balance.firstFightHP : 1)
+            battle?.opener = opener
         case .elite: startBattle(Self.pickEncounter(act: act, tier: .elite, easy: false, rng: &rng))
         case .boss:
             // A first-ever run always ends on the Bone Oracle: the prologue and his last words set up the Weaver.

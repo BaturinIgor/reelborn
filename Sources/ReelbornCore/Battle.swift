@@ -140,6 +140,12 @@ public struct Battle: Codable, Equatable {
     public var rng: SeededRNG
     /// The cell Luck rewrote on the last spin (the UI flashes it). nil when Luck did not fire.
     public var luckyCell: Cell? = nil
+    /// The opening fight of a brand-new player's first run (1.0.2). Its second spin is set up so that one nudge
+    /// completes a line across the whole reel: the first big number comes from the player's own hand.
+    public var opener = false
+    /// The column whose nudge («up»: the symbol above comes in) completes the staged line. nil when nothing is staged
+    /// or the player has already moved the reel. The app points the nudge lesson at it.
+    public var stagedNudge: Int? = nil
     var nextEnemyID = 0
     var nextInstanceID: Int
 
@@ -252,6 +258,7 @@ public struct Battle: Codable, Equatable {
         guard phase == .player, respinsLeft > 0 else { return false }
         respinsLeft -= 1
         reel.spin(columns: (0..<reel.cols).filter { !held.contains($0) }, bag: bag, rng: &rng)
+        stagedNudge = nil
         applyHex()
         applyLuck()
         return true
@@ -261,6 +268,7 @@ public struct Battle: Codable, Equatable {
     public mutating func nudge(col: Int, up: Bool) -> Bool {
         guard phase == .player, nudgesLeft > 0, reel.nudge(col: col, up: up) else { return false }
         nudgesLeft -= 1
+        stagedNudge = nil
         return true
     }
 
@@ -421,10 +429,43 @@ public struct Battle: Codable, Equatable {
         reel.spinAll(bag: bag, rng: &rng)
         applyHex()
         applyLuck()
+        stagedNudge = nil
+        if opener, turn == 2 { stageOpener() }
         let p = preview
         respinsLeft += p.extraHolds
         nudgesLeft += p.extraNudges
         if !enemies.contains(where: { $0.id == target && $0.isAlive }) { target = aliveEnemies.first?.id ?? 0 }
+    }
+
+    /// Sets the middle row to the bag's most common family with a hole in the middle column, and puts the missing
+    /// symbol right above the hole. Only symbols from the player's own bag are used, as in any spin.
+    mutating func stageOpener() {
+        guard reel.cols >= 3, reel.rows >= 2, nudgesLeft > 0 else { return }
+        var byFamily: [String: [SymbolInstance]] = [:]
+        for s in bag {
+            let d = Catalog.symbol(s.defID)
+            if !d.isCurse { byFamily[d.family, default: []].append(s) }
+        }
+        guard let best = byFamily.max(by: { ($0.value.count, $1.key) < ($1.value.count, $0.key) }),
+              let other = bag.first(where: { !Catalog.symbol($0.defID).isCurse && Catalog.symbol($0.defID).family != best.key })
+        else { return }
+        let line = best.value
+        let row = reel.rows / 2, gap = reel.cols / 2
+        guard row >= 1 else { return }
+        for c in 0..<reel.cols {
+            if c == gap {
+                reel.replace(Cell(c, row), with: other)
+                reel.replace(Cell(c, row - 1), with: line[c % line.count])
+            } else {
+                reel.replace(Cell(c, row), with: line[c % line.count])
+            }
+        }
+        luckyCell = nil
+        // Point at the column only when the nudge really completes the whole row.
+        var trial = reel
+        guard trial.nudge(col: gap, up: true) else { return }
+        let full = Resolver.resolve(trial, mods: modifiers()).combos.contains { !$0.isColumn && $0.cells.count >= reel.cols }
+        if full { stagedNudge = gap }
     }
 
     mutating func applyHex() {
