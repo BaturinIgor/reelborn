@@ -446,26 +446,34 @@ public struct Battle: Codable, Equatable {
             let d = Catalog.symbol(s.defID)
             if !d.isCurse { byFamily[d.family, default: []].append(s) }
         }
-        guard let best = byFamily.max(by: { ($0.value.count, $1.key) < ($1.value.count, $0.key) }),
-              let other = bag.first(where: { !Catalog.symbol($0.defID).isCurse && Catalog.symbol($0.defID).family != best.key })
-        else { return }
+        guard let best = byFamily.max(by: { ($0.value.count, $1.key) < ($1.value.count, $0.key) }) else { return }
         let line = best.value
         let row = reel.rows / 2, gap = reel.cols / 2
         guard row >= 1 else { return }
-        for c in 0..<reel.cols {
-            if c == gap {
-                reel.replace(Cell(c, row), with: other)
-                reel.replace(Cell(c, row - 1), with: line[c % line.count])
-            } else {
-                reel.replace(Cell(c, row), with: line[c % line.count])
-            }
+        func fullRow(_ r: Reel) -> Bool {
+            Resolver.resolve(r, mods: modifiers()).combos.contains { !$0.isColumn && $0.cells.count >= r.cols }
         }
-        luckyCell = nil
-        // Point at the column only when the nudge really completes the whole row.
-        var trial = reel
-        guard trial.nudge(col: gap, up: true) else { return }
-        let full = Resolver.resolve(trial, mods: modifiers()).combos.contains { !$0.isColumn && $0.cells.count >= reel.cols }
-        if full { stagedNudge = gap }
+        // The hole takes a symbol of another family. Some symbols join any line, so each candidate is checked:
+        // no full row before the nudge, a full row after it. If none fits, the spin stays as it fell.
+        var tried: Set<String> = []
+        for other in bag where !Catalog.symbol(other.defID).isCurse && Catalog.symbol(other.defID).family != best.key {
+            guard tried.insert(other.defID).inserted else { continue }
+            var staged = reel
+            for c in 0..<staged.cols {
+                if c == gap {
+                    staged.replace(Cell(c, row), with: other)
+                    staged.replace(Cell(c, row - 1), with: line[c % line.count])
+                } else {
+                    staged.replace(Cell(c, row), with: line[c % line.count])
+                }
+            }
+            var after = staged
+            guard !fullRow(staged), after.nudge(col: gap, up: true), fullRow(after) else { continue }
+            reel = staged
+            luckyCell = nil
+            stagedNudge = gap
+            return
+        }
     }
 
     mutating func applyHex() {
