@@ -63,6 +63,11 @@ final class Director {
             present(ConstellationScene(hero: HeroID(rawValue: String(s.dropFirst(6))) ?? .knight)); return
         case "map", "pause": break
         case "codex": present(CodexScene()); return
+        case "hall":
+            // A profile part of the way: some medals gold, some iron, one counted medal half full.
+            Store.profile.milestones = [.fool, .magician, .hierophant, .lovers, .chariot, .hermit, .wheel, .sun]
+            Store.profile.winsByHero = [.knight]; Store.profile.runs = 12; Store.profile.totalKills = 430
+            present(HallScene()); return
         case "paywall": present(UnlockScene { [weak self] in self?.present(HomeScene()) }); return
         case "finale":
             run.stats.kills = 14; run.stats.biggestHit = 860; run.stats.combos = 9; run.stats.goldEarned = 212
@@ -422,7 +427,7 @@ final class Director {
         scene.size = v.bounds.size
         scene.scaleMode = .resizeFill
         let menu = scene is HomeScene || scene is HeroSelectScene || scene is SettingsScene
-            || scene is CodexScene || scene is ConstellationScene || scene is RunEndScene || scene is StoryScene
+            || scene is CodexScene || scene is HallScene || scene is ConstellationScene || scene is RunEndScene || scene is StoryScene
         Sound.shared.music(scene is BattleScene ? "battle" : menu ? "menu" : "map")
         (scene as? SafeScene)?.safe = v.safeAreaInsets
         if v.scene == nil { v.presentScene(scene) }

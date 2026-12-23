@@ -158,6 +158,24 @@ final class HomeScene: MenuScene {
         gear.zPosition = 6
         gear.action = { Director.shared.present(SettingsScene()) }
         stage.addChild(gear); buttons.append(gear)
+        // The Hall of Glory (1.0.2): the trophy medallion beside the gear, with how many medals are earned.
+        // New medals waiting to be seen make it glow.
+        if Art.has("icon_hall") {
+            let hall = ButtonNode(art: "icon_hall", size: CGSize(width: 44 * u, height: 44 * u))
+            hall.position = CGPoint(x: gear.position.x + 50 * u, y: gear.position.y)
+            hall.zPosition = 6
+            hall.action = { Director.shared.present(HallScene()) }
+            stage.addChild(hall); buttons.append(hall)
+            let prof = Store.profile
+            let n = Theme.label("\(Achievement.earned(in: prof).count)/\(Achievement.allCases.count)", size: 14 * u, color: Theme.gold)
+            n.horizontalAlignmentMode = .left
+            n.position = CGPoint(x: hall.position.x + 26 * u, y: hall.position.y); n.zPosition = 6
+            stage.addChild(n)
+            if HallScene.fresh(in: prof) > 0, !Director.shared.calm {
+                hall.run(.repeatForever(.sequence([.scale(to: 1.12, duration: 0.6), .scale(to: 1, duration: 0.6)])))
+                FX.bloom("vfx_rays", in: stage, at: hall.position, side: 90 * u, z: 5, duration: 1.6, spin: 0.6, peak: 0.7)
+            }
+        }
     }
 }
 
