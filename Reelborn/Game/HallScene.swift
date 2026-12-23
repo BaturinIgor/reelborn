@@ -60,11 +60,11 @@ final class HallScene: MenuScene {
             // The window is 0.72 of the frame. A round emblem fills it; a tall card or a figure fits inside its circle.
             let ts = t.size()
             let round = abs(ts.width / ts.height - 1) < 0.08
-            let k = round ? side * 0.72 / ts.width : side * 0.66 / (ts.width * ts.width + ts.height * ts.height).squareRoot()
+            let k = round ? side * 0.72 / ts.width : side * 0.78 / (ts.width * ts.width + ts.height * ts.height).squareRoot()
             pic.size = CGSize(width: ts.width * k, height: ts.height * k)
         }
         pic.zPosition = 0.5
-        if !earned { pic.color = UIColor(red: 0.10, green: 0.12, blue: 0.20, alpha: 1); pic.colorBlendFactor = 0.82 }
+        if !earned { pic.color = UIColor(red: 0.10, green: 0.12, blue: 0.20, alpha: 1); pic.colorBlendFactor = 0.72 }
         b.addChild(pic)
         return b
     }
@@ -90,18 +90,25 @@ final class HallScene: MenuScene {
             b.zPosition = a == sel ? 8 : 6
             if a == sel {
                 b.setScale(1.12)
+                // The chosen medal stands in a golden glow, so it reads at a glance which one the panel describes.
+                if Art.has("tile_highlight") {
+                    let ring = Art.sprite("tile_highlight", side: side * 1.7)
+                    ring.blendMode = .add; ring.position = b.position; ring.zPosition = 5.5
+                    if !Director.shared.calm { ring.run(.repeatForever(.sequence([.fadeAlpha(to: 0.55, duration: 0.7), .fadeAlpha(to: 1, duration: 0.7)]))) }
+                    stage.addChild(ring)
+                }
                 if !Director.shared.calm { b.run(.repeatForever(.sequence([.scale(to: 1.16, duration: 0.7), .scale(to: 1.10, duration: 0.7)]))) }
             }
             b.action = { [weak self] in self?.selected = a; self?.layout() }
             stage.addChild(b); buttons.append(b)
             if animateIn, fresh.contains(a), Art.has("vfx_medal_shine") {
                 // Newly earned: the star opens behind the medal once.
-                let s = Art.sprite("vfx_medal_shine", side: side * 2.1)
+                let s = Art.sprite("vfx_medal_shine", side: side * 1.7)
                 s.blendMode = .add; s.position = b.position; s.zPosition = 5; s.alpha = 0; s.setScale(0.5)
                 let peak: CGFloat = Prefs.flash ? 0.95 : 0.35
                 s.run(.sequence([.wait(forDuration: 0.25 + 0.08 * Double(i % cols)),
                                  .group([.fadeAlpha(to: peak, duration: 0.3), .scale(to: 1, duration: 0.45)]),
-                                 .fadeAlpha(to: peak * 0.45, duration: 1.2)]))
+                                 .wait(forDuration: 0.5), .fadeOut(withDuration: 0.9), .removeFromParent()]))
                 stage.addChild(s)
             }
         }
@@ -136,11 +143,10 @@ final class HallScene: MenuScene {
         stage.addChild(how)
         // Progress: the groove fills with gold; a counted medal also shows its numbers above it.
         let g = sel.progress(in: p)
-        let gx0 = c.x - pw / 2 + pw * 0.366, gw = pw * 0.545, gy = c.y - ph * 0.343, gh = ph * 0.03
+        let gx0 = c.x - pw / 2 + pw * 0.366, gw = pw * 0.545, gy = c.y - ph * 0.338, gh = ph * 0.032
         let frac = CGFloat(g.have) / CGFloat(max(1, g.need))
-        if frac > 0, let ft = Art.tex("hpbar_fill") {
+        if frac > 0, let ft = Art.first(["hpbar_fill_shield", "hpbar_fill"]) {
             let fill = SKSpriteNode(texture: ft, size: CGSize(width: max(gh, gw * frac), height: gh))
-            fill.color = Theme.gold; fill.colorBlendFactor = 0.9
             fill.anchorPoint = CGPoint(x: 0, y: 0.5)
             fill.position = CGPoint(x: gx0, y: gy); fill.zPosition = 5
             stage.addChild(fill)
