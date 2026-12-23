@@ -11,6 +11,10 @@ final class EventScene: SKScene {
     private var buttons: [ButtonNode] = []
     private var done = false
     private var area = CGRect.zero
+    /// 1.0.2: on a small phone a long story over long choices did not fit, and the choices were squeezed to 9 pt.
+    /// The picture now gives way first (down to 72%), which widens the text column; text never goes under 12 pt for it.
+    private var picScale: CGFloat = 1
+    private var refit = false
 
     private var run: RunState { Director.shared.run }
 
@@ -28,6 +32,7 @@ final class EventScene: SKScene {
     func layout() {
         guard size.width > 10 else { return }
         stage.removeAllChildren(); buttons = []
+        if refit { refit = false } else { picScale = 1 }
         let l = max(safe.left, 12), r = max(safe.right, 12)
         area = CGRect(x: l, y: max(safe.bottom, 8), width: size.width - l - r,
                       height: size.height - max(safe.bottom, 8) - max(safe.top, 8))
@@ -46,7 +51,7 @@ final class EventScene: SKScene {
         stage.addChild(shade)
 
         // Illustration.
-        let side = min(area.height - 16 * u, area.width * 0.46)
+        let side = min(area.height - 16 * u, area.width * 0.46) * picScale
         let pic = Art.sprite(Art.has(ev.art) ? ev.art : (Events.standIn[ev.id] ?? "bg_map"), side: side)
         pic.position = CGPoint(x: area.minX + side / 2 + 4 * u, y: area.midY)
         stage.addChild(pic)
@@ -144,6 +149,10 @@ final class EventScene: SKScene {
             plans = ev.choices.map { plan($0, compact: true) }
             total = 0
             for pl in plans { total += pl.h }
+        }
+        if total + gap * (n - 1) > room, picScale > 0.75 {
+            picScale -= 0.14; refit = true
+            layout(); return
         }
         if total + gap * (n - 1) > room, total > 0 {
             // Still too tall (a long story over long choices): every plate gives up the same share and its text
