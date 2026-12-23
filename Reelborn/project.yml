@@ -50,6 +50,11 @@ targets:
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
         PRODUCT_MODULE_NAME: Reelborn
         TARGETED_DEVICE_FAMILY: "1,2"
+    # Game Center (1.0.2): boards for the Weekly Trial and the daily run; the game draws its own tables.
+    entitlements:
+      path: App/Reelborn.entitlements
+      properties:
+        com.apple.developer.game-center: true
     info:
       path: App/Info.plist
       properties:

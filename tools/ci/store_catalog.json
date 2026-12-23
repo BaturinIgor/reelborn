@@ -102,5 +102,70 @@
     }
    }
   }
- ]
+ ],
+ "leaderboards": [
+  {
+   "ref": "Weekly Trial",
+   "vendorId": "rb.board.weekly",
+   "recur": "weekly",
+   "weekly": true,
+   "names": {
+    "en-US": "Weekly Trial",
+    "ru": "Испытание недели",
+    "de-DE": "Wochenprüfung",
+    "fr-FR": "Épreuve de la semaine",
+    "es-ES": "Prueba semanal",
+    "it": "Prova della settimana",
+    "pt-BR": "Desafio da semana",
+    "nl-NL": "Weekproef",
+    "pl": "Próba tygodnia",
+    "tr": "Haftanın Sınavı",
+    "sv": "Veckans prövning",
+    "da": "Ugens prøve",
+    "no": "Ukens prøve",
+    "fi": "Viikon koetus",
+    "uk": "Випробування тижня",
+    "ja": "週の試練",
+    "ko": "주간 시련",
+    "zh-Hans": "每周试炼",
+    "zh-Hant": "每週試煉",
+    "th": "บททดสอบประจำสัปดาห์",
+    "id": "Ujian Mingguan",
+    "vi": "Thử thách tuần",
+    "en-GB": "Weekly Trial"
+   }
+  },
+  {
+   "ref": "Daily Run",
+   "vendorId": "rb.board.daily",
+   "recur": "daily",
+   "weekly": false,
+   "names": {
+    "en-US": "Daily run",
+    "ru": "Забег дня",
+    "de-DE": "Tageslauf",
+    "fr-FR": "Partie du jour",
+    "es-ES": "Partida diaria",
+    "it": "Giornaliera",
+    "pt-BR": "Jornada diária",
+    "nl-NL": "Dagelijkse run",
+    "pl": "Wyprawa dnia",
+    "tr": "Günlük macera",
+    "sv": "Dagens färd",
+    "da": "Dagens eventyr",
+    "no": "Dagens eventyr",
+    "fi": "Päivän retki",
+    "uk": "Похід дня",
+    "ja": "今日の冒険",
+    "ko": "오늘의 모험",
+    "zh-Hans": "每日冒险",
+    "zh-Hant": "每日冒險",
+    "th": "ผจญภัยรายวัน",
+    "id": "Harian",
+    "vi": "Thử thách ngày",
+    "en-GB": "Daily run"
+   }
+  }
+ ],
+ "achievements": []
 }

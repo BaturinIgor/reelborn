@@ -10,6 +10,11 @@ final class HallScene: MenuScene {
     override var backgroundArt: [String] { ["bg_hall", "bg_codex", "bg_menu"] }
     override var titleKey: String { "hall.title" }
     private var selected: Achievement?
+    enum Tab { case medals, records }
+    var tab = Tab.medals
+    /// The boards as last loaded; asked from Game Center once each time the hall opens.
+    private var tables: [String: GameCenter.Table] = [:]
+    private var asked = false
 
     /// Medals the player has already seen as earned: a new one shines the next time the hall opens.
     private static let seenKey = "hall.seen"
@@ -69,7 +74,129 @@ final class HallScene: MenuScene {
         return b
     }
 
+    /// Two tabs on the title row, right of the title: Medals and Records.
+    private func addTabs() {
+        let w = 96 * u, h = 30 * u
+        for (i, (t, key)) in [(Tab.records, "hall.records"), (Tab.medals, "hall.medals")].enumerated() {
+            let b = ButtonNode(art: t == tab ? "btn_primary" : "btn_secondary", size: CGSize(width: w, height: h))
+            Theme.set(b.caption, Loc.t(key), size: 13 * u, font: Theme.title)
+            b.caption.verticalAlignmentMode = .center
+            Theme.fit(b.caption, width: w * 0.8)
+            b.position = CGPoint(x: area.maxX - w / 2 - 4 * u - CGFloat(i) * (w + 6 * u), y: area.maxY - 22 * u)
+            b.zPosition = 6
+            b.action = { [weak self] in guard let self, self.tab != t else { return }; self.tab = t; self.layout() }
+            stage.addChild(b); buttons.append(b)
+        }
+    }
+
+    private func addBack() {
+        let back = ButtonNode(art: "btn_secondary", size: CGSize(width: 110 * u, height: 36 * u))
+        Theme.set(back.caption, Loc.t("btn.back"), size: 14 * u, font: Theme.title)
+        Theme.fit(back.caption, width: back.size.width * 0.8)
+        back.caption.verticalAlignmentMode = .center
+        back.position = CGPoint(x: area.minX + 58 * u, y: area.minY + 20 * u)
+        back.zPosition = 6
+        back.action = { Director.shared.present(HomeScene()) }
+        stage.addChild(back); buttons.append(back)
+    }
+
+    /// One line of a board on its plate: place (a medal for the first three), name, score.
+    private func row(_ r: GameCenter.Row?, name: String, score: Int?, width: CGFloat, at p: CGPoint) {
+        let me = r?.me ?? true
+        let art = me && Art.has("ui_rank_row_me") ? "ui_rank_row_me" : "ui_rank_row"
+        let plate = Art.sprite(art, width: width)
+        plate.position = p; plate.zPosition = 5
+        stage.addChild(plate)
+        let h = plate.size.height
+        let sx = p.x - width / 2 + width * 0.09
+        if let rank = r?.rank, rank >= 1, rank <= 3, Art.has("rank_medal_gold") {
+            let m = Art.sprite(["rank_medal_gold", "rank_medal_silver", "rank_medal_bronze"][rank - 1], height: h * 0.98)
+            m.position = CGPoint(x: sx, y: p.y); m.zPosition = 6
+            stage.addChild(m)
+        } else {
+            let n = Theme.label(r.map { "\($0.rank)" } ?? "–", size: max(Theme.minText, h * 0.3), color: Theme.gold)
+            n.verticalAlignmentMode = .center
+            n.position = CGPoint(x: sx, y: p.y); n.zPosition = 6
+            Theme.fit(n, width: h * 0.52)
+            stage.addChild(n)
+        }
+        let nl = Theme.label(name, size: max(Theme.minText, h * 0.3), font: Theme.title, color: me ? Theme.gold : Theme.cream)
+        nl.horizontalAlignmentMode = .left; nl.verticalAlignmentMode = .center
+        nl.position = CGPoint(x: p.x - width / 2 + width * 0.2, y: p.y); nl.zPosition = 6
+        Theme.fit(nl, width: width * 0.53)
+        stage.addChild(nl)
+        let sl = Theme.label(score.map { "\($0)" } ?? "–", size: max(Theme.minText, h * 0.28), color: Theme.gold)
+        sl.verticalAlignmentMode = .center
+        sl.position = CGPoint(x: p.x - width / 2 + width * 0.874, y: p.y); sl.zPosition = 6
+        Theme.fit(sl, width: width * 0.15)
+        stage.addChild(sl)
+    }
+
+    /// Records: the week's board on the left, the day's on the right. Four places and the player's own line.
+    private func buildRecords() {
+        let p = Store.profile
+        let boards: [(String, String, String)] = [(GameCenter.weeklyBoard, "weekly", Director.thisWeek.key),
+                                                  (GameCenter.dailyBoard, "daily", Director.today.key)]
+        if !asked {
+            asked = true
+            for (id, _, _) in boards {
+                GameCenter.load(id, count: 5) { [weak self] t in
+                    guard let self, let t else { return }
+                    self.tables[id] = t
+                    if self.tab == .records, self.stage.parent != nil { self.layout() }
+                }
+            }
+        }
+        let top = area.maxY - 48 * u, bottom = area.minY + 46 * u
+        let headH = 22 * u, gap = 3 * u
+        let colW = min(area.width / 2 - 14 * u, 330 * u)
+        let rowH = min((top - bottom - headH) / 5 - gap, colW * 146 / 814)
+        let rowW = rowH * 814 / 146
+        for (i, (id, key, period)) in boards.enumerated() {
+            let cx = area.midX + (i == 0 ? -1 : 1) * (area.width / 4)
+            let head = Theme.label(Loc.t(key), size: 16 * u, font: Theme.title, color: Theme.gold)
+            head.position = CGPoint(x: cx, y: top - headH / 2); head.zPosition = 6
+            Theme.fit(head, width: rowW)
+            stage.addChild(head)
+            let t = tables[id]
+            var lines: [GameCenter.Row] = Array((t?.top ?? []).prefix(5))
+            let mine = t?.me
+            // The player's own line always shows: in place if it is among the first, else as the fifth line.
+            if let m = mine, !lines.contains(where: { $0.me }) { lines = Array(lines.prefix(4)) + [m] }
+            var y = top - headH - rowH / 2
+            for r in lines {
+                row(r, name: r.name, score: r.score, width: rowW, at: CGPoint(x: cx, y: y))
+                y -= rowH + gap
+            }
+            if mine == nil {
+                // Not on the board (or no Game Center): the player's own best of this period, without a place.
+                row(nil, name: GameCenter.playerName ?? Loc.t("hall.you"), score: p.dailyBest[period], width: rowW, at: CGPoint(x: cx, y: y))
+                y -= rowH + gap
+            }
+            if lines.isEmpty {
+                let canSign = GameCenter.canSignIn
+                let hint = Theme.paragraph(Loc.t(GameCenter.signedIn ? "hall.empty" : "hall.signin"), size: 13 * u,
+                                           color: canSign ? Theme.gold : Theme.dim, width: rowW * 0.9, maxLines: 3)
+                hint.position = CGPoint(x: cx, y: y - 4 * u); hint.zPosition = 6
+                stage.addChild(hint)
+                if canSign {
+                    // Tapping the hint opens Apple's sign-in sheet (the one system screen the game allows).
+                    let tap = ButtonNode(art: "", size: CGSize(width: rowW, height: 60 * u))
+                    tap.position = CGPoint(x: cx, y: y - 16 * u); tap.zPosition = 7
+                    tap.action = { GameCenter.signIn() }
+                    stage.addChild(tap); buttons.append(tap)
+                }
+            }
+        }
+        let eqW = area.width - 2 * 128 * u
+        let eq = Theme.paragraph(Loc.t("hall.equal"), size: max(Theme.minText, 12.5 * u), color: Theme.cream, width: eqW, maxLines: 2)
+        eq.position = CGPoint(x: area.midX, y: area.minY + 26 * u); eq.zPosition = 6
+        stage.addChild(eq)
+    }
+
     override func build() {
+        addTabs()
+        if tab == .records { buildRecords(); addBack(); return }
         let p = Store.profile
         let all = Achievement.allCases
         let earned = Set(all.filter { $0.earned(in: p) })
@@ -168,13 +295,6 @@ final class HallScene: MenuScene {
             l.position = CGPoint(x: area.maxX - 8 * u - count.frame.width - 22 * u, y: count.position.y); l.zPosition = 6
             stage.addChild(l)
         }
-        let back = ButtonNode(art: "btn_secondary", size: CGSize(width: 110 * u, height: 36 * u))
-        Theme.set(back.caption, Loc.t("btn.back"), size: 14 * u, font: Theme.title)
-        Theme.fit(back.caption, width: back.size.width * 0.8)
-        back.caption.verticalAlignmentMode = .center
-        back.position = CGPoint(x: area.minX + 58 * u, y: area.minY + 20 * u)
-        back.zPosition = 6
-        back.action = { Director.shared.present(HomeScene()) }
-        stage.addChild(back); buttons.append(back)
+        addBack()
     }
 }

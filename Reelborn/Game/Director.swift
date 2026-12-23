@@ -63,6 +63,15 @@ final class Director {
             present(ConstellationScene(hero: HeroID(rawValue: String(s.dropFirst(6))) ?? .knight)); return
         case "map", "pause": break
         case "codex": present(CodexScene()); return
+        case "hall_records":
+            // A made-up board, so the Records tab can be checked without a Game Center account.
+            let names = ["Mirelle", "OldGrum", "Vesper_7", "Tallow", "Quillon"]
+            GameCenter.demo[GameCenter.weeklyBoard] = .init(top: names.enumerated().map { .init(rank: $0.offset + 1, name: $0.element, score: 9340 - 870 * $0.offset, me: false) },
+                                                             me: .init(rank: 17, name: "Starborn", score: 4120, me: true), total: 58)
+            GameCenter.demo[GameCenter.dailyBoard] = .init(top: names.reversed().enumerated().map { .init(rank: $0.offset + 1, name: $0.element, score: 7710 - 640 * $0.offset, me: $0.offset == 2) },
+                                                            me: .init(rank: 3, name: "Tallow", score: 6430, me: true), total: 21)
+            let h = HallScene(); h.tab = .records
+            present(h); return
         case "hall":
             // A profile part of the way: some medals gold, some iron, one counted medal half full.
             Store.profile.milestones = [.fool, .magician, .hierophant, .lovers, .chariot, .hermit, .wheel, .sun]
@@ -189,13 +198,17 @@ final class Director {
 
     /// This week's trial (ISO week, same for every player).
     static var thisWeek: DailyRun {
-        let c = Calendar(identifier: .iso8601).dateComponents([.yearForWeekOfYear, .weekOfYear], from: Date())
+        // UTC, not the phone's zone (1.0.2): one shared board needs one week for everyone; Game Center's weekly board
+        // also turns over on Monday 00:00 UTC.
+        var cal = Calendar(identifier: .iso8601); cal.timeZone = TimeZone(identifier: "UTC") ?? .current
+        let c = cal.dateComponents([.yearForWeekOfYear, .weekOfYear], from: Date())
         return DailyRun(weekYear: c.yearForWeekOfYear ?? 2026, week: c.weekOfYear ?? 1)
     }
 
     /// Today's daily run (same for every player).
     static var today: DailyRun {
-        let c = Calendar(identifier: .gregorian).dateComponents([.year, .month, .day], from: Date())
+        var cal = Calendar(identifier: .gregorian); cal.timeZone = TimeZone(identifier: "UTC") ?? .current
+        let c = cal.dateComponents([.year, .month, .day], from: Date())
         return DailyRun(year: c.year ?? 2026, month: c.month ?? 1, day: c.day ?? 1)
     }
 
@@ -224,6 +237,10 @@ final class Director {
             UserDefaults.standard.set(true, forKey: Self.rateArmedKey)
         }
         let earned = Store.profile.record(summary, arcanaSeen: run.arcana, abandoned: abandoned)
+        // A ranked run goes on its board: every weekly attempt (the board keeps the best), a daily's first attempt.
+        if shot == nil, !abandoned, let key = dailyKey, key.contains("-W") || before.dailyBest[key] == nil {
+            GameCenter.submit(summary.score, board: GameCenter.board(for: key))
+        }
         Store.saveProfile()
         runStarted = false
         Store.saveRun(nil)

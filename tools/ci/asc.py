@@ -306,8 +306,11 @@ def cmd_gamecenter():
         try:
             attrs = {"referenceName": lb["ref"], "vendorIdentifier": lb["vendorId"], "defaultFormatter": "INTEGER",
                      "submissionType": "BEST_SCORE", "scoreSortType": "DESC"}
+            # Both boards turn over at 00:00 UTC, the weekly on Mondays: the game counts its day and ISO week in UTC too.
             if lb["weekly"]:
-                attrs.update({"recurrenceStartDate": "2026-12-14T00:00:00Z", "recurrenceDuration": "PT168H", "recurrenceRule": "FREQ=DAILY;INTERVAL=7"})
+                attrs.update({"recurrenceStartDate": "2026-12-21T00:00:00Z", "recurrenceDuration": "PT168H", "recurrenceRule": "FREQ=DAILY;INTERVAL=7"})
+            elif lb.get("recur") == "daily":
+                attrs.update({"recurrenceStartDate": "2026-12-21T00:00:00Z", "recurrenceDuration": "PT24H", "recurrenceRule": "FREQ=DAILY;INTERVAL=1"})
             b = call("POST", "/gameCenterLeaderboards", {"data": {"type": "gameCenterLeaderboards", "attributes": attrs,
                 "relationships": {"gameCenterDetail": {"data": {"type": "gameCenterDetails", "id": gcd["id"]}}}}})["data"]
             for loc, n in lb["names"].items():

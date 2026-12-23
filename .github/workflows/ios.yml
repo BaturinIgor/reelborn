@@ -59,7 +59,7 @@ jobs:
           xcrun simctl install "$SIM" "$APP"
           BID=$(/usr/libexec/PlistBuddy -c "Print CFBundleIdentifier" "$APP/Info.plist")
           xcrun simctl launch "$SIM" "$BID" -seed 1; sleep 10   # warm-up: first launch is slow
-          for job in strike:3:24 reward:5:7 reward_elite:6:7 shop:7:8 rest:8:7 forge:9:7 event:10:8 treasure:11:8 boss:12:12 boss2:12:14 home:1:5 select:1:5 stars:1:5 codex:1:5 hall:1:5 settings:1:5 settings_locked:1:5 select_locked:1:5 stars_locked:1:5 end:2:6 story:1:16 paywall:1:6 finale:1:10 promo:13:6 squad:14:20 squad_boss:12:14 map:1:5 pause:1:6 stars_witch:1:4 stars_rogue:1:4 stars_necromancer:1:4 stars_alchemist:1:4; do
+          for job in strike:3:24 reward:5:7 reward_elite:6:7 shop:7:8 rest:8:7 forge:9:7 event:10:8 treasure:11:8 boss:12:12 boss2:12:14 home:1:5 select:1:5 stars:1:5 codex:1:5 hall:1:5 hall_records:1:5 settings:1:5 settings_locked:1:5 select_locked:1:5 stars_locked:1:5 end:2:6 story:1:16 paywall:1:6 finale:1:10 promo:13:6 squad:14:20 squad_boss:12:14 map:1:5 pause:1:6 stars_witch:1:4 stars_rogue:1:4 stars_necromancer:1:4 stars_alchemist:1:4; do
             IFS=: read SHOT SEED WAIT <<< "$job"
             xcrun simctl terminate "$SIM" "$BID" 2>/dev/null || true
             D=$(xcrun simctl get_app_container "$SIM" "$BID" data)
@@ -78,7 +78,7 @@ jobs:
           xcrun simctl install "$SMALL" "$APP"
           xcrun simctl launch "$SMALL" "$BID" -seed 1; sleep 8
           # The purchase screens (act finale, paywall) are checked on the small screen too.
-          for job in strike:3:10 shop:7:5 select:1:4 reward:5:5 event:10:5 map:1:4 pause:1:6 stars_necromancer:1:4 codex:1:4 hall:1:5 squad:14:18 squad_boss:12:12 boss2:12:10 home:1:4 finale:1:10 paywall:1:6 end:2:6; do
+          for job in strike:3:10 shop:7:5 select:1:4 reward:5:5 event:10:5 map:1:4 pause:1:6 stars_necromancer:1:4 codex:1:4 hall:1:5 hall_records:1:5 squad:14:18 squad_boss:12:12 boss2:12:10 home:1:4 finale:1:10 paywall:1:6 end:2:6; do
             IFS=: read SHOT SEED WAIT <<< "$job"
             xcrun simctl terminate "$SMALL" "$BID" 2>/dev/null || true
             D=$(xcrun simctl get_app_container "$SMALL" "$BID" data)
@@ -89,7 +89,7 @@ jobs:
           done
           # Language pass on the small screen: long words (de, fi), CJK and Thai glyphs.
           for L in de fi ja th zh-Hant ru; do
-            JOBS="strike:3:9 event:10:5 select:1:4 shop:7:5 map:1:4 codex:1:4 hall:1:5"
+            JOBS="strike:3:9 event:10:5 select:1:4 shop:7:5 map:1:4 codex:1:4 hall:1:5 hall_records:1:5"
             # German has the longest words: it also gets the purchase screens (act finale, paywall).
             if [ "$L" = "de" ]; then JOBS="$JOBS finale:1:10 paywall:1:6"; fi
             for job in $JOBS; do
