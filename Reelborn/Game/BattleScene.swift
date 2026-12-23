@@ -2656,13 +2656,13 @@ final class BattleScene: SKScene {
         let s = ButtonNode(art: Art.has("btn_round") ? "btn_round" : "btn_secondary", size: CGSize(width: side, height: side))
         s.position = CGPoint(x: b.position.x + side + 6 * u, y: y)
         s.zPosition = 45
-        s.setCaption(Self.speedCaption(Prefs.speed), size: max(Theme.minText, 13 * u))
+        s.setCaption(Self.speedCaption(Prefs.speed), size: 20 * u)
         s.action = { [weak self, weak s] in
             guard let self else { return }
             let next: Double = Prefs.speed < 1.25 ? 1.5 : (Prefs.speed < 1.75 ? 2 : 1)
             Prefs.speed = next
             if !self.rushing { self.speed = CGFloat(next) }
-            s?.setCaption(Self.speedCaption(next), size: max(Theme.minText, 13 * self.u))
+            s?.setCaption(Self.speedCaption(next), size: 20 * self.u)
         }
         hud.addChild(s)
         speedButton = s
@@ -2715,7 +2715,7 @@ final class BattleScene: SKScene {
                 guard let self else { return }
                 Prefs.speed = value
                 self.speed = CGFloat(value)
-                self.speedButton?.setCaption(Self.speedCaption(value), size: max(Theme.minText, 13 * self.u))
+                self.speedButton?.setCaption(Self.speedCaption(value), size: 20 * self.u)
                 self.closePause(); self.openPause()
             }
             layer.addChild(b)
