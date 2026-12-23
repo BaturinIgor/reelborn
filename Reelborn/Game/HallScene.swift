@@ -91,10 +91,12 @@ final class HallScene: MenuScene {
             if a == sel {
                 b.setScale(1.12)
                 // The chosen medal stands in a golden glow, so it reads at a glance which one the panel describes.
-                if Art.has("tile_highlight") {
-                    let ring = Art.sprite("tile_highlight", side: side * 1.7)
+                if Art.has("vfx_rays") {
+                    // Round rays (the tile highlight is square and stuck out past the round frame).
+                    let ring = Art.sprite("vfx_rays", side: side * 1.9)
+                    ring.alpha = 0.8
                     ring.blendMode = .add; ring.position = b.position; ring.zPosition = 5.5
-                    if !Director.shared.calm { ring.run(.repeatForever(.sequence([.fadeAlpha(to: 0.55, duration: 0.7), .fadeAlpha(to: 1, duration: 0.7)]))) }
+                    if !Director.shared.calm { ring.run(.repeatForever(.sequence([.fadeAlpha(to: 0.45, duration: 0.7), .fadeAlpha(to: 0.8, duration: 0.7)]))) }
                     stage.addChild(ring)
                 }
                 if !Director.shared.calm { b.run(.repeatForever(.sequence([.scale(to: 1.16, duration: 0.7), .scale(to: 1.10, duration: 0.7)]))) }

@@ -335,7 +335,10 @@ public struct DailyRun: Codable, Equatable {
         // Knight or witch only: the heroes every player has, so the week's hero really is the same for everyone
         // (a paid hero was swapped for free players, R13). The roll keeps its place in the sequence.
         hero = [HeroID.knight, .witch][r.int(HeroID.allCases.count) % 2]
-        omen = 7 + r.int(3)
+        // 1.0.2: omen 5–7 (was 7–9). With the equal start (three stars for everyone) the bots give, over 26 weeks:
+        // regular player clears act 1 in 70% of attempts and wins 29% (at 7–9: 60% and 15%), novice 38% and 3%,
+        // expert 96% and 54% (weekly.txt, a0b7274).
+        omen = 5 + r.int(3)
         // Cursed Riches at omen 7–9 with a second rule on top left the witch 1 act-1 clear in 9 (R13 design panel).
         let rules = DailyRule.allCases.filter { $0 != .cursedRiches }
         let first = r.int(rules.count)
