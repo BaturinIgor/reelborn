@@ -639,4 +639,20 @@ final class CoreTests: XCTestCase {
         XCTAssertEqual(a.merged(with: a), a, "merging a profile with itself changes nothing")
         XCTAssertEqual(Profile().merged(with: phone), phone, "a fresh install takes the cloud copy whole")
     }
+
+    func testAchievementsAreReadFromTheProfile() {
+        XCTAssertEqual(Achievement.allCases.count, 33)
+        XCTAssertEqual(Set(Achievement.allCases.map(\.id)).count, 33, "ids are unique")
+        var p = Profile()
+        XCTAssertTrue(Achievement.earned(in: p).isEmpty)
+        p.milestones = [.fool]; p.winsByHero = [.witch]; p.omenBeaten = [.witch: 5]; p.runs = 30; p.totalKills = 400
+        p.dailyBest = ["2027-W03": 10, "2027-01-05": 1, "2027-01-06": 1]
+        let got = Set(Achievement.earned(in: p))
+        XCTAssertEqual(got, [.arcana(.fool), .starOfFate(.witch), .omen5, .weeklyTrial, .runs25])
+        XCTAssertEqual(Achievement.omen10.progress(in: p).have, 5)
+        XCTAssertEqual(Achievement.sevenDailies.progress(in: p).have, 2)
+        XCTAssertEqual(Achievement.kills1000.progress(in: p).have, 400)
+        XCTAssertEqual(Achievement.omen5.progress(in: Profile()).have, 0)
+        XCTAssertEqual(Achievement.arcana(.sun).gameCenterID, "rb.ach.arcana_sun")
+    }
 }
