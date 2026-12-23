@@ -151,7 +151,18 @@ public struct RunSummary: Codable, Equatable {
     }
 
     public var score: Int {
-        stats.damage / 10 + 50 * stats.bossesWon + 15 * stats.elitesWon + 5 * stats.battlesWon + (won ? 500 : 0) + omen * 40
+        if daily != nil { return rankScore }
+        return stats.damage / 10 + 50 * stats.bossesWon + 15 * stats.elitesWon + 5 * stats.battlesWon + (won ? 500 : 0) + omen * 40
+    }
+
+    /// The score of a ranked run (daily, weekly): what goes on the board (1.0.2). Everyone plays the same hero, map,
+    /// omen and start, so it counts how far the run got and how cleanly, never raw damage (act 3 damage is ×100 and
+    /// would drown everything else). How far: bosses, elites, fights, the win. How cleanly, for a win only: health
+    /// left and few turns. Combos break ties among runs that fell at the same place.
+    public var rankScore: Int {
+        var s = 1000 * stats.bossesWon + 150 * stats.elitesWon + 40 * stats.battlesWon + 3 * min(stats.combos, 200)
+        if won { s += 3000 + 5 * max(0, finalHP) + max(0, 2000 - 10 * stats.turns) }
+        return s
     }
 }
 
@@ -259,7 +270,8 @@ public struct Profile: Codable, Equatable {
         codexSymbols.formUnion(s.stats.symbolsOwned)
         codexEnemies.formUnion(s.stats.enemiesMet)
         codexArcana.formUnion(arcanaSeen)
-        bestScore = max(bestScore, s.score)
+        // A ranked run is scored on its own scale (rankScore): it never moves the best score of normal runs.
+        if s.daily == nil { bestScore = max(bestScore, s.score) }
         // One scored attempt per day: later attempts on the same day are played but not recorded.
         if let d = s.daily {
             // A day's run is scored once; a weekly trial («2026-W52») keeps the best of every attempt.

@@ -484,6 +484,20 @@ final class CoreTests: XCTestCase {
         XCTAssertEqual(Profile.unlockRuns, [.witch: 2, .rogue: 4, .necromancer: 6, .alchemist: 8])
     }
 
+    /// 1.0.2: the board score of a ranked run counts progress and a clean win, never raw damage.
+    func testRankScoreIgnoresDamageAndRewardsProgress() {
+        var a = RunState(hero: .knight, seed: 3, omen: 5)
+        a.stats.bossesWon = 1; a.stats.battlesWon = 6; a.stats.damage = 9_000_000
+        var b = a
+        b.stats.damage = 10
+        XCTAssertEqual(RunSummary(run: a, daily: "2027-W03").score, RunSummary(run: b, daily: "2027-W03").score)
+        var c = b
+        c.stats.bossesWon = 2; c.stats.battlesWon = 12
+        XCTAssertGreaterThan(RunSummary(run: c, daily: "2027-W03").score, RunSummary(run: b, daily: "2027-W03").score)
+        // A normal run keeps its old score.
+        XCTAssertGreaterThan(RunSummary(run: a).score, RunSummary(run: b).score)
+    }
+
     /// 1.0.2: a ranked run starts the same for everyone; the player's own stars and arcana feats do not count.
     func testRankedRunsStartEqualForEveryPlayer() {
         let week = DailyRun(weekYear: 2027, week: 3)
@@ -530,13 +544,13 @@ final class CoreTests: XCTestCase {
         XCTAssertEqual(climber.maxOmen(for: .knight), 9)
         var p = Profile()
         var run = RunState(hero: .knight, seed: 6)
-        run.stats.damage = 1000
+        run.stats.battlesWon = 1
         _ = p.record(RunSummary(run: run, daily: w.key))
         let first = p.dailyBest[w.key] ?? 0
-        run.stats.damage = 100_000
+        run.stats.battlesWon = 6
         _ = p.record(RunSummary(run: run, daily: w.key))
         XCTAssertGreaterThan(p.dailyBest[w.key] ?? 0, first)
-        run.stats.damage = 10
+        run.stats.battlesWon = 0
         _ = p.record(RunSummary(run: run, daily: w.key))
         XCTAssertGreaterThan(p.dailyBest[w.key] ?? 0, first)
     }
@@ -544,12 +558,12 @@ final class CoreTests: XCTestCase {
     func testOnlyFirstDailyAttemptIsScored() {
         var p = Profile()
         var run = RunState(hero: .knight, seed: 6)
-        run.stats.damage = 1000
+        run.stats.battlesWon = 2
         _ = p.record(RunSummary(run: run, daily: "2027-01-05"))
         let first = p.dailyBest["2027-01-05"]
         XCTAssertNotNil(first)
         XCTAssertTrue(p.dailyPlayed("2027-01-05"))
-        run.stats.damage = 100_000
+        run.stats.battlesWon = 9
         _ = p.record(RunSummary(run: run, daily: "2027-01-05"))
         XCTAssertEqual(p.dailyBest["2027-01-05"], first)
     }

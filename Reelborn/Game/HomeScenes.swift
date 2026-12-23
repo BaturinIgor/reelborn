@@ -463,7 +463,7 @@ final class RunEndScene: MenuScene {
                                  .run { Sound.shared.play(.tick, volume: 0.6, pitch: Sound.step(i)) },
                                  .scale(to: 1.25, duration: 0.06), .scale(to: 1, duration: 0.08)]))
             }
-            if i == rows.count - 1, summary.score > 0, Store.profile.runs > 1, summary.score >= Store.profile.bestScore {
+            if i == rows.count - 1, summary.daily == nil, summary.score > 0, Store.profile.runs > 1, summary.score >= Store.profile.bestScore {
                 let nb = Theme.label(Loc.t("end.newbest"), size: 15 * u, font: Theme.title, color: Theme.damage, stroke: 3)
                 nb.horizontalAlignmentMode = .left
                 nb.position = CGPoint(x: b.position.x + 70 * u, y: y); nb.zRotation = 0.12
