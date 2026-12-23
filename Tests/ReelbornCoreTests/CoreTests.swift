@@ -484,6 +484,28 @@ final class CoreTests: XCTestCase {
         XCTAssertEqual(Profile.unlockRuns, [.witch: 2, .rogue: 4, .necromancer: 6, .alchemist: 8])
     }
 
+    /// 1.0.2: a ranked run starts the same for everyone; the player's own stars and arcana feats do not count.
+    func testRankedRunsStartEqualForEveryPlayer() {
+        let week = DailyRun(weekYear: 2027, week: 3)
+        var rich = Profile()
+        rich.talents = Set(Constellation.talents(for: week.hero).map(\.id))
+        rich.milestones = [.sun]
+        XCTAssertEqual(week.bonus(), week.bonus(for: week.hero))
+        XCTAssertNotEqual(week.bonus(), rich.runBonus(for: week.hero), "the full constellation must not be the ranked start")
+        var three = Profile()
+        three.talents = Set(Constellation.talents(for: week.hero).prefix(TrialRules.stars).map(\.id))
+        three.milestones = Set(Milestone.allCases)
+        var expect = three.runBonus(for: week.hero)
+        week.rule.apply(to: &expect); week.rule2?.apply(to: &expect)
+        XCTAssertEqual(week.bonus(), expect)
+        // A daily played with a swapped hero takes that hero's stars, not the day's hero's.
+        let day = DailyRun(year: 2027, month: 1, day: 5)
+        let other: HeroID = day.hero == .knight ? .witch : .knight
+        var o = Profile(); o.talents = Set(Constellation.talents(for: other).prefix(TrialRules.stars).map(\.id)); o.milestones = Set(Milestone.allCases)
+        var eo = o.runBonus(for: other); day.rule.apply(to: &eo)
+        XCTAssertEqual(day.bonus(for: other), eo)
+    }
+
     func testWeeklyTrialKeepsTheBestAttemptAndHasTwoRules() {
         let w = DailyRun(weekYear: 2027, week: 3)
         XCTAssertEqual(w.key, "2027-W03")

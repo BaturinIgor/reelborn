@@ -132,6 +132,34 @@ if CommandLine.arguments.count > 2, CommandLine.arguments[2] == "sweep" {
 // Tiers mode: reelsim 200 tiers [runsPerLife] → four kinds of player (novice, regular, strong, expert) living through
 // their first runs, with the stars their own stardust buys. First the free trial (act 1, two heroes, three stars),
 // then the full game. Read with tools/sim/README.md.
+// Weekly mode: reelsim 60 weekly → how each kind of player does in the Weekly Trial with the equal start,
+// at the week's own omen and a few lower ones. 26 weeks of 2027, `runs` players per week.
+if CommandLine.arguments.count > 2, CommandLine.arguments[2] == "weekly" {
+    print("WEEKLY TRIAL, equal start (first \(TrialRules.stars) stars for everyone): 26 weeks, \(runs) players per week")
+    print("tier     omen      act1   act2   won")
+    for tier in BotTier.allCases {
+        for off in [0, -2, -4, -6] {
+            var a1 = 0, a2 = 0, won = 0, n = 0
+            for week in 1...26 {
+                let d = DailyRun(weekYear: 2027, week: week)
+                for p in 0..<runs {
+                    var run = RunState(hero: d.hero, seed: d.seed, omen: max(0, d.omen + off), bonus: d.bonus())
+                    var rng = SeededRNG(seed: UInt64(week) &* 40_503 &+ UInt64(p) &* 31 &+ 5)
+                    var log = BotRunLog()
+                    Bot(tier: tier).playRun(&run, rng: &rng, stopAtAct: 4, log: &log)
+                    n += 1
+                    let w = run.screen == .victory
+                    if w || run.act >= 2 { a1 += 1 }
+                    if w || run.act >= 3 { a2 += 1 }
+                    if w { won += 1 }
+                }
+            }
+            print([tier.rawValue.padding(8), "week\(off == 0 ? "" : "\(off)")".padding(9), "\(a1 * 100 / n)%".padding(6), "\(a2 * 100 / n)%".padding(6), "\(won * 100 / n)%"].joined(separator: " "))
+        }
+    }
+    exit(0)
+}
+
 if CommandLine.arguments.count > 2, CommandLine.arguments[2] == "tiers" {
     let lifeRuns = max(1, CommandLine.arguments.count > 3 ? Int(CommandLine.arguments[3]) ?? 6 : 6)
     func share(_ a: Int, _ b: Int) -> String { b == 0 ? "-" : "\(a * 100 / b)%" }

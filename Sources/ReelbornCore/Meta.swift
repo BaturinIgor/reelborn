@@ -350,9 +350,16 @@ public struct DailyRun: Codable, Equatable {
         return pool[Int(seed % UInt64(pool.count))]
     }
 
-    /// The day's start bonus: the hero's constellation plus the rule of the day.
-    public func bonus(from profile: Profile) -> RunStartBonus {
-        var b = profile.runBonus(for: hero)
+    /// The start bonus of a ranked run (daily or weekly): the SAME for every player. The player's own stars do not
+    /// count here (1.0.2, meeting-103: a board on personal stars would rank hours and purchases, not play). Everyone
+    /// gets the hero's first three stars (the ones a free player can light), every achievement arcana in the pool,
+    /// and the rules of the day. `hero`: the hero actually played (a daily swaps a hero the player does not own).
+    public func bonus(for played: HeroID? = nil) -> RunStartBonus {
+        var preset = Profile()
+        let stars = Constellation.talents(for: played ?? hero).prefix(TrialRules.stars)
+        preset.talents = Set(stars.map(\.id))
+        preset.milestones = Set(Milestone.allCases)
+        var b = preset.runBonus(for: played ?? hero)
         rule.apply(to: &b)
         rule2?.apply(to: &b)
         return b

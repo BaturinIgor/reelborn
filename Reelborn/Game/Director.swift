@@ -161,7 +161,9 @@ final class Director {
         } else {
             ud.removeObject(forKey: "daily.seed")
         }
-        run = RunState(hero: d.hero(among: (Purchase.shared.unlocked ? Set(HeroID.allCases) : Store.profile.unlockedHeroes).filter { Purchase.shared.heroOpen($0) }), seed: d.seed, omen: d.omen, bonus: d.bonus(from: Store.profile))
+        // Equal start (1.0.2): the same stars for everyone, counted for the hero really played.
+        let dayHero = d.hero(among: (Purchase.shared.unlocked ? Set(HeroID.allCases) : Store.profile.unlockedHeroes).filter { Purchase.shared.heroOpen($0) })
+        run = RunState(hero: dayHero, seed: d.seed, omen: d.omen, bonus: d.bonus(for: dayHero))
         runStarted = true
         actShown = 0
         route()
@@ -179,7 +181,7 @@ final class Director {
         // unlocked for normal runs: the same hero, map and rules for everyone.
         // The act finales are remembered by seed, and a weekly seed lasts all week: forget them so a retry shows them.
         for act in 1...3 { ud.removeObject(forKey: ActFinaleScene.key(seed: d.seed, act: act)) }
-        run = RunState(hero: d.hero, seed: d.seed, omen: d.omen, bonus: d.bonus(from: Store.profile))
+        run = RunState(hero: d.hero, seed: d.seed, omen: d.omen, bonus: d.bonus())
         runStarted = true
         actShown = 0
         route()
