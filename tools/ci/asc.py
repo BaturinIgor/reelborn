@@ -676,15 +676,15 @@ def cmd_review_show():
     say(f"- build attached: {b['attributes'].get('version') if b else 'NONE'}")
 
 # ---- App Review prep / IAP status / IAP review shots / build attach / submit ----
-REVIEW_NOTES = """No login or demo account is needed: the game starts immediately and all progress is stored on the device.
+REVIEW_NOTES = """No login or demo account is needed: the game starts immediately. Progress is stored on the device and, when the player has iCloud turned on, also in the iCloud key-value store, so it follows them to a new phone (Settings shows one line about it).
 
 Business model: the app is free to download and Act 1 is a free trial. One non-consumable in-app purchase, "Unlock the full game" (com.dawnwell.reelborn.fullgame), opens Acts 2 and 3 forever. There are no ads, no subscriptions, no consumables, no analytics and no tracking.
 
-Where to find the purchase: Settings (gear icon on the home screen) > "Unlock / Restore" (top right), which opens the purchase screen with "Restore purchase". The same screen appears by itself after the Act 1 boss; "Later" closes it and the run stays saved.
+Where to find the purchase: Settings (gear icon on the home screen) > "Unlock / Restore" (top right), which opens the purchase screen with "Restore purchase". The same screen appears by itself after the Act 1 boss; "Play Act 1 again, free" closes it and the run stays saved.
 
 How to play: tap Play, choose the Knight, then pick a node on the map. In battle, tap a reel to hold it, swipe a reel to nudge it, tap Reweave to re-spin the others, and tap Strike to attack. Settings also has sound, music, vibration, screen shake, flashes and fast battles.
 
-New in 1.0.1: a second Act 1 boss (the Grave Bellringer; from the second run on, Act 1 ends with him or with the Bone Oracle at random) and the Weekly Trial (home screen, button left of the daily run; it appears after the first finished run). Both are free and need no purchase.
+New in 1.0.2: the Hall of Glory (cup icon on the home screen, beside the gear) with 33 medals and a Records tab. Records shows two Game Center leaderboards, "Weekly Trial" and "Daily Run", drawn in the game's own style. Game Center is optional: the game never asks to sign in at launch, and Apple's sign-in sheet opens only if the player taps the hint on the Records tab. Scores are posted from the Weekly Trial and the daily run (home screen), where every player starts with the same hero and the same stars. Also new: a speed button in battle, and iCloud save. Since 1.0.1: a second Act 1 boss (the Grave Bellringer) and the Weekly Trial. All of this is free and needs no purchase.
 
 The "machine" is an ancient magic artifact from the story (the Loom-engine). It is not a casino: there is no betting, nothing of value is wagered, and the in-game gold and symbols cannot be bought or cashed out."""
 
