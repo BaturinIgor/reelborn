@@ -307,10 +307,14 @@ def cmd_gamecenter():
             attrs = {"referenceName": lb["ref"], "vendorIdentifier": lb["vendorId"], "defaultFormatter": "INTEGER",
                      "submissionType": "BEST_SCORE", "scoreSortType": "DESC"}
             # Both boards turn over at 00:00 UTC, the weekly on Mondays: the game counts its day and ISO week in UTC too.
+            # Apple refuses a start in the past: the weekly starts next Monday, the daily at the next midnight (UTC).
+            import datetime as _dt
+            day0 = _dt.datetime.now(_dt.timezone.utc).replace(hour=0, minute=0, second=0, microsecond=0) + _dt.timedelta(days=1)
+            monday = day0 + _dt.timedelta(days=(7 - day0.weekday()) % 7)
             if lb["weekly"]:
-                attrs.update({"recurrenceStartDate": "2026-12-21T00:00:00Z", "recurrenceDuration": "PT168H", "recurrenceRule": "FREQ=DAILY;INTERVAL=7"})
+                attrs.update({"recurrenceStartDate": monday.strftime("%Y-%m-%dT00:00:00Z"), "recurrenceDuration": "PT168H", "recurrenceRule": "FREQ=DAILY;INTERVAL=7"})
             elif lb.get("recur") == "daily":
-                attrs.update({"recurrenceStartDate": "2026-12-21T00:00:00Z", "recurrenceDuration": "PT24H", "recurrenceRule": "FREQ=DAILY;INTERVAL=1"})
+                attrs.update({"recurrenceStartDate": day0.strftime("%Y-%m-%dT00:00:00Z"), "recurrenceDuration": "PT24H", "recurrenceRule": "FREQ=DAILY;INTERVAL=1"})
             b = call("POST", "/gameCenterLeaderboards", {"data": {"type": "gameCenterLeaderboards", "attributes": attrs,
                 "relationships": {"gameCenterDetail": {"data": {"type": "gameCenterDetails", "id": gcd["id"]}}}}})["data"]
             for loc, n in lb["names"].items():
