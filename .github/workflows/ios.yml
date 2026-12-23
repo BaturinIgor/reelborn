@@ -50,8 +50,12 @@ jobs:
           # sleeps): wait until the first frame is on disk (up to 12x the nominal wait), then the nominal wait for the rest.
           wait_shots() { local i=0; while [ $i -lt $(($2*12)) ] && ! ls "$1"/Documents/shots/*.png >/dev/null 2>&1; do sleep 2; i=$((i+2)); done; sleep $(($2*${SLOW:-1})); }
           SLOW=1   # the first-frame wait already absorbs the slow start; doubling every wait made the Intel run pass 4 h
+          # Dec 23: on the Intel runner a simctl call hung and the step sat until its limit, twice. Every simctl call
+          # now has its own limit (macOS has no `timeout`), and only ONE simulator is booted at a time.
+          lim() { perl -e 'alarm shift; exec @ARGV' "$@"; }
+          xcrun() { if [ "$1" = "simctl" ]; then lim 240 /usr/bin/xcrun "$@"; else /usr/bin/xcrun "$@"; fi; }
           xcrun simctl boot "$SIM" || true
-          xcrun simctl bootstatus "$SIM" -b
+          xcrun simctl bootstatus "$SIM" -b || true
           xcrun simctl install "$SIM" "$APP"
           BID=$(/usr/libexec/PlistBuddy -c "Print CFBundleIdentifier" "$APP/Info.plist")
           xcrun simctl launch "$SIM" "$BID" -seed 1; sleep 10   # warm-up: first launch is slow
@@ -67,8 +71,10 @@ jobs:
           # Small screen pass (iPhone SE or the smallest iPhone available).
           SMALL=$(xcrun simctl list devices available -j | python3 -c "import json,sys; d=json.load(sys.stdin)['devices']; c=[x for k,v in sorted(d.items(), reverse=True) if 'iOS' in k for x in v if x['name'].startswith('iPhone')]; p=[x for x in c if 'SE' in x['name']] or [x for x in c if x['name'].endswith('e')] or c; print(p[0]['udid'])")
           xcrun simctl list devices available | grep "$SMALL" || true
+          xcrun simctl spawn "$SIM" log show --last 3m --predicate 'process == "Reelborn"' --style compact > /tmp/out/app.log 2>/dev/null || true
+          xcrun simctl shutdown "$SIM" || true
           xcrun simctl boot "$SMALL" || true
-          xcrun simctl bootstatus "$SMALL" -b
+          xcrun simctl bootstatus "$SMALL" -b || true
           xcrun simctl install "$SMALL" "$APP"
           xcrun simctl launch "$SMALL" "$BID" -seed 1; sleep 8
           # The purchase screens (act finale, paywall) are checked on the small screen too.
@@ -99,8 +105,9 @@ jobs:
           # iPad pass (4:3): every main screen must fill and fit.
           PAD=$(xcrun simctl list devices available -j | python3 -c "import json,sys; d=json.load(sys.stdin)['devices']; c=[x for k,v in sorted(d.items(), reverse=True) if 'iOS' in k for x in v if x['name'].startswith('iPad')]; p=[x for x in c if 'Air' in x['name']] or c; print(p[0]['udid'] if p else '')")
           if [ -n "$PAD" ]; then
+            xcrun simctl shutdown "$SMALL" || true
             xcrun simctl boot "$PAD" || true
-            xcrun simctl bootstatus "$PAD" -b
+            xcrun simctl bootstatus "$PAD" -b || true
             xcrun simctl install "$PAD" "$APP"
             xcrun simctl launch "$PAD" "$BID" -seed 1; sleep 8
             # "strike" walks map -> first fight like a player. The iPad simulator loses about 6 s to launch and its
@@ -116,16 +123,18 @@ jobs:
             done
             xcrun simctl shutdown "$PAD" || true
           fi
-          xcrun simctl spawn "$SIM" log show --last 3m --predicate 'process == "Reelborn"' --style compact > /tmp/out/app.log 2>/dev/null || true
       - name: Layout check
         if: always()
+        timeout-minutes: 15
         run: |
           # The app writes NN.json beside every NN.png (texts, buttons and art with their rectangles).
           # The script reports overlapping texts, text off the screen, text under 12 pt and broken strings into
           # /tmp/out/layout_report.txt, which is published with the screenshots. It never fails the build.
-          python3 tools/ci/layout_check.py --selftest || true
+          lim() { perl -e 'alarm shift; exec @ARGV' "$@"; }
+          lim 120 /usr/bin/xcrun simctl shutdown all || true; killall -9 Simulator 2>/dev/null || true
+          lim 120 python3 tools/ci/layout_check.py --selftest || true
           mkdir -p /tmp/out
-          python3 tools/ci/layout_check.py /tmp/out > /tmp/layout_stdout.txt 2>&1 || true
+          lim 600 python3 tools/ci/layout_check.py /tmp/out > /tmp/layout_stdout.txt 2>&1 || true
           tail -n 80 /tmp/layout_stdout.txt || true
           { echo '### Layout check'; echo '```'; tail -n 60 /tmp/layout_stdout.txt; echo '```'; } >> "$GITHUB_STEP_SUMMARY" 2>/dev/null || true
       - name: Publish to ci-ios branch
