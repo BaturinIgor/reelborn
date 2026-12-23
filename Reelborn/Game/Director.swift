@@ -458,6 +458,8 @@ final class Director {
 
     func present(_ scene: SKScene) {
         guard let v = view else { return }
+        // A battle left in the middle of a rushed turn must not leave the small sounds muted.
+        Sound.shared.rushing = false
         Art.purgeIfLarge()
         // A steady 60 fps while things move: 120 Hz left an 8 ms budget that payouts kept missing, and it heated the
         // phone (Igor's playtest).

@@ -531,6 +531,7 @@ final class CoreTests: XCTestCase {
             let t = DailyRun(weekYear: 2027, week: week)
             XCTAssertTrue(t.hero == .knight || t.hero == .witch)        // a hero every player has
             XCTAssertNotEqual(t.rule, .cursedRiches); XCTAssertNotEqual(t.rule2, .cursedRiches)
+            XCTAssertNotEqual(t.rule, .arsenal); XCTAssertNotEqual(t.rule2, .arsenal)
             XCTAssertNotEqual(t.rule, t.rule2)
         }
         // A weekly or daily win does not open the hero's next omen.

@@ -357,7 +357,9 @@ public struct DailyRun: Codable, Equatable {
         // expert 96% and 54% (weekly.txt, a0b7274).
         omen = 5 + r.int(3)
         // Cursed Riches at omen 7–9 with a second rule on top left the witch 1 act-1 clear in 9 (R13 design panel).
-        let rules = DailyRule.allCases.filter { $0 != .cursedRiches }
+        // The Arsenal is out as well (R14): its three daggers dilute the bag, and at omen 6 it won 9% of runs where
+        // the other rules won 18–48%.
+        let rules = DailyRule.allCases.filter { $0 != .cursedRiches && $0 != .arsenal }
         let first = r.int(rules.count)
         rule = rules[first]
         rule2 = rules[(first + 1 + r.int(rules.count - 1)) % rules.count]

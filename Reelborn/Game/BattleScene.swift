@@ -60,7 +60,7 @@ final class BattleScene: SKScene {
     private var strikeAt: TimeInterval = 0
     private func rush() {
         guard !rushing else { return }
-        rushing = true
+        rushing = true; Sound.shared.rushing = true
         stage.isPaused = false; removeAction(forKey: "hitstop")
         stage.speed = 1
         speed = 8
@@ -68,7 +68,7 @@ final class BattleScene: SKScene {
     private func endRush() {
         strikeAt = 0
         guard rushing else { return }
-        rushing = false
+        rushing = false; Sound.shared.rushing = false
         speed = CGFloat(Prefs.speed)
     }
     private var pauseLayer: SKNode?

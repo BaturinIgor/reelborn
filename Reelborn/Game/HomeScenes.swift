@@ -473,7 +473,10 @@ final class RunEndScene: MenuScene {
                                  .run { Sound.shared.play(.tick, volume: 0.6, pitch: Sound.step(i)) },
                                  .scale(to: 1.25, duration: 0.06), .scale(to: 1, duration: 0.08)]))
             }
-            if i == rows.count - 1, summary.daily == nil, summary.score > 0, Store.profile.runs > 1, summary.score >= Store.profile.bestScore {
+            // A weekly attempt that sets the week's best is celebrated the same way (R14).
+            let weekBest = summary.daily.map { $0.contains("-W") && summary.score >= (Store.profile.dailyBest[$0] ?? Int.max) } ?? false
+            if i == rows.count - 1, summary.score > 0,
+               weekBest || (summary.daily == nil && Store.profile.runs > 1 && summary.score >= Store.profile.bestScore) {
                 let nb = Theme.label(Loc.t("end.newbest"), size: 15 * u, font: Theme.title, color: Theme.damage, stroke: 3)
                 nb.horizontalAlignmentMode = .left
                 nb.position = CGPoint(x: b.position.x + 70 * u, y: y); nb.zRotation = 0.12
@@ -621,13 +624,23 @@ final class RunEndScene: MenuScene {
             a.position = CGPoint(x: b.position.x - 90 * u - 100 * u - 10 * u, y: b.position.y)
             a.action = { Director.shared.startRun(hero: hero, omen: omen) }
             stage.addChild(a); buttons.append(a)
+        } else if let key = summary.daily, key.contains("-W"), key == Director.thisWeek.key {
+            // The week's trial can be tried again all week: one tap, like a normal run (R14).
+            let a = ButtonNode(art: "btn_secondary", size: CGSize(width: 200 * u, height: 38 * u))
+            a.setCaption(Loc.t("end.again", Loc.t("hero.\(summary.hero.rawValue)")), size: 15 * u)
+            a.position = CGPoint(x: b.position.x - 90 * u - 100 * u - 10 * u, y: b.position.y)
+            a.action = { Director.shared.startWeekly() }
+            stage.addChild(a); buttons.append(a)
         }
     }
 
     /// Progress to this hero's next constellation star: the bar fills from before this run to now, so every run visibly moves it.
     private func addNextStarBar(below p: CGPoint, appearAt t: TimeInterval) {
         let p0 = Store.profile
-        guard let next = Constellation.talents(for: summary.hero).first(where: { !p0.talents.contains($0.id) }) else {
+        // A free player's goal is never a star of the full game (R14: after the third star the bar counted toward a
+        // star they cannot buy): the nearest medal takes its place.
+        let stars = Constellation.talents(for: summary.hero)
+        guard let next = stars.enumerated().first(where: { !p0.talents.contains($0.element.id) }).flatMap({ Purchase.shared.starOpen($0.offset) ? $0.element : nil }) else {
             // 1.0.2: a goal is always in sight. With every star lit, the nearest medal of the hall takes the bar's place.
             let open = Achievement.allCases.filter { !$0.earned(in: p0) }
             let near = open.max { x, y in

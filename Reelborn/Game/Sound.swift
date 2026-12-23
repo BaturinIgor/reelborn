@@ -141,8 +141,15 @@ final class Sound {
     }
 
     /// pitch 1 = as recorded; 1.12 ≈ two semitones up (true pitch via varispeed). Clamped to 0.7…1.3.
+    /// A rushed turn (tap-to-finish, scene x8) fires its count-up steps 6–8 ms apart: they would take every voice
+    /// slot and the blow itself would be silent (R14). While this is set the small steps are dropped, so the hit,
+    /// the boom and the death keep their place.
+    var rushing = false
+    private static let rushDropped: Set<Sfx> = [.tick, .pop, .chime, .coin]
+
     func play(_ s: Sfx, volume: Float = 1, pitch: Float = 1) {
         guard soundOn, !muted, let b = buffers[s], !voices.isEmpty else { return }
+        if rushing, Self.rushDropped.contains(s) { return }
         if !engine.isRunning {
             // Waking the engine takes a few ms: never on the main thread (R9: a hitch on the first tap after silence).
             guard !waking else { return }
