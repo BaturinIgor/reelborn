@@ -384,6 +384,12 @@ final class HeroSelectScene: MenuScene {
             b.action = { [weak self] in self?.omen += d; self?.layout() }
             stage.addChild(b); buttons.append(b)
         }
+        // What an omen is, in one line under the picker (the text existed since 1.0.1 and was never shown).
+        let tipW = area.maxX - (area.minX + 136 * u) - 8 * u
+        let tip = Theme.paragraph(Loc.t("omen.tip"), size: max(Theme.minText, 12.5 * u), color: Theme.dim, width: tipW, maxLines: 1)
+        tip.position = CGPoint(x: area.minX + 136 * u + tipW / 2, y: area.minY + 24 * u)
+        tip.zPosition = 4
+        stage.addChild(tip)
         let start = ButtonNode(art: "btn_primary", size: CGSize(width: 210 * u, height: 46 * u))
         Theme.set(start.caption, Loc.t("select.start"), size: 19 * u, font: Theme.title)
         start.caption.verticalAlignmentMode = .center

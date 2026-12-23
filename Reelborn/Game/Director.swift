@@ -229,7 +229,7 @@ final class Director {
         Store.saveRun(nil)
         let end = RunEndScene(summary: summary, earned: earned)
         // 1.0.2 (R8): the Star of Fate is a keepsake, never a roll: the first time each hero beats the Weaver.
-        end.keepsake = won && run.act >= 3 && dailyKey == nil && !before.winsByHero.contains(run.hero)
+        end.keepsake = won && run.act >= 3 && !before.winsByHero.contains(run.hero)
         // Beating the Weaver (act 3 boss) earns the ending pages first.
         if won && run.act >= 3 && shot == nil {
             let hero = run.hero
