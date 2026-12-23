@@ -298,3 +298,34 @@ final class HallScene: MenuScene {
         addBack()
     }
 }
+
+/// «Medal earned» plate (1.0.2): shown on the run-end screen for medals the screen does not already celebrate.
+enum MedalToast {
+    /// Shows the medals one after another in the top left corner of `area`; each stays about two seconds.
+    static func show(_ medals: [Achievement], in stage: SKNode, area: CGRect, u: CGFloat, after delay: TimeInterval) {
+        guard Art.has("toast_achievement") else { return }
+        let w = min(area.width * 0.29 - 8 * u, 240 * u)
+        var t = delay
+        for a in medals.prefix(3) {
+            let plate = Art.sprite("toast_achievement", width: w)
+            let h = plate.size.height
+            plate.position = CGPoint(x: area.minX + w / 2 + 2 * u, y: area.maxY - h / 2 - 4 * u)
+            plate.zPosition = 40; plate.alpha = 0
+            let pic = SKSpriteNode(texture: Art.first(HallScene.art(a)))
+            if let ts = pic.texture?.size(), ts.width > 0, ts.height > 0 {
+                let k = h * 0.56 / hypot(ts.width, ts.height) * 1.3
+                pic.size = CGSize(width: ts.width * k, height: ts.height * k)
+            }
+            pic.position = CGPoint(x: -w / 2 + w * 0.085, y: 0); pic.zPosition = 1
+            plate.addChild(pic)
+            let name = Theme.paragraph(HallScene.name(a), size: max(Theme.minText, 12.5 * u), font: Theme.title, color: Theme.gold,
+                                       width: w * 0.6, maxLines: 2)
+            name.position = CGPoint(x: -w / 2 + w * 0.57, y: h * 0.06); name.zPosition = 1
+            plate.addChild(name)
+            stage.addChild(plate)
+            plate.run(.sequence([.wait(forDuration: t), .run { Sound.shared.play(.fateFull); Haptics.hit(0.4) },
+                                 .fadeIn(withDuration: 0.25), .wait(forDuration: 2.1), .fadeOut(withDuration: 0.35), .removeFromParent()]))
+            t += 2.8
+        }
+    }
+}

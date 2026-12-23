@@ -320,6 +320,11 @@ final class CodexScene: MenuScene {
                 name = Loc.t("arc.\(e.id)")
                 let lore = "lore.arcana.\(e.id)"
                 if e.seen { lines = [Loc.t("arcd.\(e.id)")] + (Loc.t(lore) != lore ? [Loc.t(lore)] : []) }
+                else {
+                    // 1.0.2: a card not met yet says how it is earned (it used to be a bare «???»).
+                    let m = ["priestess": "highPriestess", "hanged_man": "hangedMan"][e.id] ?? e.id
+                    if let ms = Milestone(rawValue: m), !Store.profile.milestones.contains(ms) { lines = [Loc.t("ach.d.\(m)")] }
+                }
             }
             let n = Theme.label(e.seen ? name : "???", size: 17 * u, font: Theme.title, color: Theme.gold)
             n.position = CGPoint(x: x, y: pic.position.y - pic.size.height / 2 - 16 * u)

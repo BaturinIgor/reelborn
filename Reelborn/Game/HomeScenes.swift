@@ -416,6 +416,9 @@ final class RunEndScene: MenuScene {
     let earned: (stardust: Int, milestones: [Milestone], heroes: [HeroID])
     /// This hero's first win over the Weaver: the Star of Fate rises behind the banner and its card joins the stats.
     var keepsake = false
+    /// Medals earned by this run that this screen does not already show (arcana and the Star of Fate have their own moment).
+    var medals: [Achievement] = []
+    private var toasted = false
     init(summary: RunSummary, earned: (stardust: Int, milestones: [Milestone], heroes: [HeroID])) {
         self.summary = summary; self.earned = earned; super.init(size: .zero)
     }
@@ -424,6 +427,7 @@ final class RunEndScene: MenuScene {
     override var titleKey: String { "" }
 
     override func build() {
+        if !medals.isEmpty, !toasted { toasted = true; MedalToast.show(medals, in: stage, area: area, u: u, after: 1.6) }
         let banner = Art.sprite(summary.won ? "banner_victory" : "banner_defeat", width: min(area.width * 0.42, 330 * u))
         banner.position = CGPoint(x: area.midX, y: area.maxY - banner.size.height / 2)
         banner.zPosition = 5
@@ -611,7 +615,23 @@ final class RunEndScene: MenuScene {
     /// Progress to this hero's next constellation star: the bar fills from before this run to now, so every run visibly moves it.
     private func addNextStarBar(below p: CGPoint, appearAt t: TimeInterval) {
         let p0 = Store.profile
-        guard let next = Constellation.talents(for: summary.hero).first(where: { !p0.talents.contains($0.id) }) else { return }
+        guard let next = Constellation.talents(for: summary.hero).first(where: { !p0.talents.contains($0.id) }) else {
+            // 1.0.2: a goal is always in sight. With every star lit, the nearest medal of the hall takes the bar's place.
+            let open = Achievement.allCases.filter { !$0.earned(in: p0) }
+            let near = open.max { x, y in
+                let a = x.progress(in: p0), b = y.progress(in: p0)
+                return a.have * b.need < b.have * a.need
+            }
+            guard let m = near else { return }
+            let g = m.progress(in: p0)
+            let text = Loc.t("end.nextmedal", HallScene.name(m)) + (g.need > 1 ? "  \(g.have) / \(g.need)" : "")
+            let l = Theme.label(text, size: 13 * u, color: Theme.cream, stroke: 3)
+            l.position = CGPoint(x: p.x, y: p.y - 34 * u); l.zPosition = 5; l.alpha = 0
+            Theme.fit(l, width: 300 * u)
+            stage.addChild(l)
+            l.run(.sequence([.wait(forDuration: t), .fadeIn(withDuration: 0.2)]))
+            return
+        }
         let now = p0.stardust, before = max(0, now - earned.stardust)
         let w = 220 * u, h = 12 * u
         let node = SKNode(); node.position = CGPoint(x: p.x, y: p.y - 30 * u); node.alpha = 0; node.zPosition = 5
