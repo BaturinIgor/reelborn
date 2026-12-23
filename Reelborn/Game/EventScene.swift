@@ -12,7 +12,8 @@ final class EventScene: SKScene {
     private var done = false
     private var area = CGRect.zero
     /// 1.0.2: on a small phone a long story over long choices did not fit, and the choices were squeezed to 9 pt.
-    /// The picture now gives way first (down to 72%), which widens the text column; text never goes under 12 pt for it.
+    /// When even the tight layout does not fit, the picture gives way in steps (down to 72%), which widens the text
+    /// column, and the screen is laid out again.
     private var picScale: CGFloat = 1
 
     private var run: RunState { Director.shared.run }
@@ -28,9 +29,14 @@ final class EventScene: SKScene {
 
     override func didChangeSize(_ oldSize: CGSize) { if stage.parent != nil, !done { layout() } }
 
-    func layout() {
+    /// Odds written under the plates (tight layout): they leave with the plates when a choice is made.
+    private var underLabels: [SKNode] = []
+
+    func layout() { picScale = 1; layoutPass() }
+
+    private func layoutPass() {
         guard size.width > 10 else { return }
-        stage.removeAllChildren(); buttons = []
+        stage.removeAllChildren(); buttons = []; underLabels = []
         let l = max(safe.left, 12), r = max(safe.right, 12)
         area = CGRect(x: l, y: max(safe.bottom, 8), width: size.width - l - r,
                       height: size.height - max(safe.bottom, 8) - max(safe.top, 8))
@@ -44,7 +50,7 @@ final class EventScene: SKScene {
         }
         bg.position = CGPoint(x: size.width / 2, y: size.height / 2); bg.zPosition = -100
         stage.addChild(bg)
-        let shade = SKSpriteNode(color: UIColor(white: 0, alpha: 0.6), size: size)
+        let shade = SKSpriteNode(color: UIColor(white: 0, alpha: 0.42), size: size)
         shade.position = bg.position; shade.zPosition = -99
         stage.addChild(shade)
 
@@ -150,20 +156,34 @@ final class EventScene: SKScene {
         }
         // 1.0.2: still too tall (SE, long odds): the odds leave the plates. Each plate keeps only its title and the
         // odds are written under it across the whole column, at full size (they used to be squeezed to 9 pt).
+        // R14: the same when the stack fits but ONE plate is capped and would shrink its own text (Star Well and the
+        // Grave on SE drew at 9 pt with room to spare).
+        func shrinks(_ ps: [(h: CGFloat, cap: [String], sub: [String], block: CGFloat)]) -> Bool { ps.contains { $0.block > $0.h * 0.435 } }
         var under: [[String]] = Array(repeating: [], count: plans.count)
-        if total + gap * (n - 1) > room {
+        if total + gap * (n - 1) > room || shrinks(plans) {
             var t: CGFloat = 0
+            // A riddle's three answers share one line («Think before you answer»): it is written once, under the last.
+            let allOdds = ev.choices.map { c -> String? in c.outcomes.isEmpty ? nil : (c.id.hasPrefix("answer_") ? Loc.t("event.riddle") : Describe.outcomes(c.outcomes)) }
+            let shared = allOdds.count > 1 && Set(allOdds.map { $0 ?? "" }).count == 1
             var tightPlans = plans, tightUnder = under
             for (i, c) in ev.choices.enumerated() {
                 let name = Loc.t("event.\(eventID).\(c.id)") + (c.cost > 0 ? "  (" + Loc.t("out.cost", c.cost) + ")" : "")
-                let odds: String? = c.outcomes.isEmpty ? nil : (c.id.hasPrefix("answer_") ? Loc.t("event.riddle") : Describe.outcomes(c.outcomes))
+                let odds: String? = shared && i < ev.choices.count - 1 ? nil : allOdds[i]
                 let cap = Array(Theme.wrap(name, font: Theme.title, size: capS, width: faceWidth(hMin) * 0.92).prefix(2))
-                let h = cap.count > 1 ? hMin * 1.3 : hMin
-                tightPlans[i] = (h, cap, [], capPitch * CGFloat(max(1, cap.count)))
+                let block = capPitch * CGFloat(max(1, cap.count))
+                // Tall enough for a two-line title to sit on the face at full size.
+                let h = min(hMax, max(hMin, block / 0.42))
+                tightPlans[i] = (h, cap, [], block)
                 tightUnder[i] = odds.map { Theme.wrap($0, font: Theme.title, size: subS, width: colW * 0.94) } ?? []
-                t += h + CGFloat(tightUnder[i].count) * subPitch + (tightUnder[i].isEmpty ? 0 : 3 * u)
+                t += h + CGFloat(tightUnder[i].count) * subPitch + (tightUnder[i].isEmpty ? 0 : 2 * u)
             }
-            if t + 4 * u * (n - 1) <= room { plans = tightPlans; under = tightUnder; total = t; gap = 4 * u }
+            if t + 7 * u * (n - 1) <= room && !shrinks(tightPlans) { plans = tightPlans; under = tightUnder; total = t; gap = 7 * u }
+        }
+        // Still no room at full text size: the picture gives way and everything is laid out again.
+        if (total + gap * (n - 1) > room || shrinks(plans)) && picScale > 0.73 {
+            picScale = max(0.72, picScale - 0.14)
+            layoutPass()
+            return
         }
         if total + gap * (n - 1) > room, total > 0 {
             // Still too tall (a long story over long choices): every plate gives up the same share and its text
@@ -200,9 +220,9 @@ final class EventScene: SKScene {
             for (i, t) in under[ci].enumerated() {
                 let l = Theme.label(t, size: subS, font: Theme.title, color: Theme.cream, stroke: 2.5)
                 l.verticalAlignmentMode = .center
-                l.position = CGPoint(x: x0 + colW / 2, y: y - bh - 3 * u - (CGFloat(i) + 0.5) * subPitch); l.zPosition = 2
+                l.position = CGPoint(x: x0 + colW / 2, y: y - bh - 2 * u - (CGFloat(i) + 0.5) * subPitch); l.zPosition = 2
                 Theme.fit(l, width: colW)
-                stage.addChild(l)
+                stage.addChild(l); underLabels.append(l)
             }
             // A capped (short) plate squeezes its text block onto the face instead of letting it spill.
             let k = min(1, bh * 0.435 / max(1, block))
@@ -217,7 +237,7 @@ final class EventScene: SKScene {
             b.action = { [weak self] in self?.choose(idx) }
             stage.addChild(b)
             buttons.append(b)
-            y -= bh + gap + (under[ci].isEmpty ? 0 : CGFloat(under[ci].count) * subPitch + 3 * u)
+            y -= bh + gap + (under[ci].isEmpty ? 0 : CGFloat(under[ci].count) * subPitch + 2 * u)
         }
         if Director.shared.shot != nil {
             run(.wait(forDuration: 2.0)) { [weak self] in self?.choose(0) }
@@ -290,6 +310,8 @@ final class EventScene: SKScene {
         if anyGain && !anyLoss { Haptics.hit(0.5) }
 
         for b in buttons { b.run(.fadeOut(withDuration: 0.2)) }
+        for l in underLabels { l.run(.sequence([.fadeOut(withDuration: 0.2), .removeFromParent()])) }
+        underLabels = []
         guard let first = buttons.first else { return }
         let x = first.position.x
         let res = SKNode()

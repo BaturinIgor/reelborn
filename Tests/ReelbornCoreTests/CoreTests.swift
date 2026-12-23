@@ -344,8 +344,7 @@ final class CoreTests: XCTestCase {
     func testDailyHeroIsAlwaysUnlocked() {
         for day in 1...28 {
             let d = DailyRun(year: 2027, month: 2, day: day)
-            XCTAssertEqual(d.hero(among: [.knight]), .knight)
-            XCTAssertTrue([HeroID.knight, .witch].contains(d.hero(among: [.knight, .witch])))
+            XCTAssertTrue([HeroID.knight, .witch].contains(d.hero), "the day's hero is one every player has")
         }
     }
 
@@ -553,6 +552,33 @@ final class CoreTests: XCTestCase {
         run.stats.battlesWon = 0
         _ = p.record(RunSummary(run: run, daily: w.key))
         XCTAssertGreaterThan(p.dailyBest[w.key] ?? 0, first)
+    }
+
+    func testGivenUpWeeklyIsNotAResultAndEarnsNoMedal() {
+        let w = DailyRun(weekYear: 2027, week: 3)
+        var p = Profile()
+        var run = RunState(hero: .knight, seed: 6)
+        run.stats.battlesWon = 3
+        _ = p.record(RunSummary(run: run, daily: w.key), abandoned: true)
+        XCTAssertNil(p.dailyBest[w.key], "a weekly attempt that was given up leaves no best")
+        XCTAssertFalse(Achievement.earned(in: p).contains(.weeklyTrial))
+        // A day's single attempt is spent even when given up, but an empty one is not a played day for the medal.
+        let fresh = RunState(hero: .knight, seed: 7)
+        _ = p.record(RunSummary(run: fresh, daily: "2027-01-05"), abandoned: true)
+        XCTAssertTrue(p.dailyPlayed("2027-01-05"))
+        XCTAssertEqual(Achievement.sevenDailies.progress(in: p).have, 0)
+    }
+
+    func testNewerCloudCopyIsRecognisedByItsRawVersion() throws {
+        var p = Profile(); p.runs = 3
+        var json = try XCTUnwrap(JSONSerialization.jsonObject(with: JSONEncoder().encode(p)) as? [String: Any])
+        XCTAssertEqual(SaveSchema.version(of: try JSONSerialization.data(withJSONObject: json)), SaveSchema.current)
+        json["schemaVersion"] = SaveSchema.current + 1
+        json["fieldFromTheFuture"] = ["a": 1]
+        let newer = try JSONSerialization.data(withJSONObject: json)
+        XCTAssertEqual(SaveSchema.version(of: newer), SaveSchema.current + 1)
+        XCTAssertEqual(try JSONDecoder().decode(Profile.self, from: newer).runs, 3, "still readable, so it can be merged in")
+        XCTAssertEqual(SaveSchema.version(of: Data("junk".utf8)), 0)
     }
 
     func testOnlyFirstDailyAttemptIsScored() {

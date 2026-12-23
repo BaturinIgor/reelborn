@@ -511,6 +511,7 @@ final class RunEndScene: MenuScene {
         // Free trial: a hero that needs the full game is never celebrated as "new" (it read as bait): it is shown
         // greyed with a padlock and «Full game», with no fanfare.
         let newHeroes = Array(earned.heroes.prefix(2))
+        let showKeepsake = keepsake && Art.has("card_star_of_fate")
         let heroLabelW = min(170 * u, leftRoom - 8 * u)
         for (i, h) in newHeroes.enumerated() {
             let def = Heroes.all.first { $0.id == h }
@@ -538,7 +539,9 @@ final class RunEndScene: MenuScene {
             card.position = CGPoint(x: area.minX + leftRoom / 2, y: cy)
             card.zPosition = 6
             card.alpha = 0
-            let at = dustAt + 0.5 + 0.3 * Double(i)
+            // The keepsake of a first win comes first, alone; the new heroes follow in the same column (R14: a first
+            // win that also opened a hero never showed the keepsake at all).
+            let at = dustAt + 0.5 + 0.3 * Double(i) + (showKeepsake ? 2.4 : 0)
             if paid {
                 card.run(.sequence([.wait(forDuration: at), .fadeAlpha(to: 0.9, duration: 0.3)]))
             } else {
@@ -549,7 +552,7 @@ final class RunEndScene: MenuScene {
             }
             stage.addChild(card)
         }
-        if keepsake, newHeroes.isEmpty, Art.has("card_star_of_fate") {
+        if showKeepsake {
             let ch = min(150 * u, area.height * 0.5)
             let card = Art.sprite("card_star_of_fate", height: ch)
             let cw = min(leftRoom - 8 * u, 170 * u)
@@ -559,9 +562,12 @@ final class RunEndScene: MenuScene {
             n.position = CGPoint(x: 0, y: -card.size.height / 2 - 11 * u); n.zPosition = 2
             Theme.fit(n, width: cw); card.addChild(n)
             card.alpha = 0; card.setScale(0.3)
-            card.run(.sequence([.wait(forDuration: dustAt + 0.5),
-                                .group([.fadeIn(withDuration: 0.25), .scale(to: 1.08, duration: 0.25)]), .scale(to: 1, duration: 0.12),
-                                .run { Sound.shared.play(.fanfare, volume: 0.8); Haptics.hit(0.8) }]))
+            var steps: [SKAction] = [.wait(forDuration: dustAt + 0.5),
+                                     .group([.fadeIn(withDuration: 0.25), .scale(to: 1.08, duration: 0.25)]), .scale(to: 1, duration: 0.12),
+                                     .run { Sound.shared.play(.fanfare, volume: 0.8); Haptics.hit(0.8) }]
+            // New heroes share this column: the keepsake makes way for them.
+            if !newHeroes.isEmpty { steps += [SKAction.wait(forDuration: 1.7), SKAction.fadeOut(withDuration: 0.3), SKAction.removeFromParent()] }
+            card.run(.sequence(steps))
             stage.addChild(card)
         }
         // A milestone that unlocks a tarot card flips that card in on the right, with its name on the plate.

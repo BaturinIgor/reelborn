@@ -325,6 +325,7 @@
  "hall.empty": "No one is on the board yet. Be the first!",
  "hall.equal": "Equal start: your own stars do not count here.",
  "hall.medals": "Medals",
+ "hall.offline": "No connection. Your score is kept and will be sent later.",
  "hall.records": "Records",
  "hall.signin": "Sign in to Game Center to see everyone's records",
  "hall.title": "Hall of Glory",

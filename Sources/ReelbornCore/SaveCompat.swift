@@ -6,8 +6,17 @@ import Foundation
 // mapped to a safe default instead of crashing.
 
 /// Bumped whenever the save format changes in a way a decoder may want to know about.
+/// RAISE IT WITH EVERY NEW PROFILE FIELD: the iCloud copy is shared with older installs, and an older version
+/// only knows to leave a newer copy alone by this number (`version(of:)`, CloudSave.push).
 public enum SaveSchema {
     public static let current = 1
+
+    /// The schema number written in a saved profile, read from the raw JSON (the decoder resets it to `current`).
+    /// 0 when the data is not a profile at all.
+    public static func version(of data: Data) -> Int {
+        struct Probe: Decodable { var schemaVersion: Int? }
+        return (try? JSONDecoder().decode(Probe.self, from: data))?.schemaVersion ?? 0
+    }
 }
 
 /// Decodes any JSON value and throws it away (used to step over an array element that failed to decode).

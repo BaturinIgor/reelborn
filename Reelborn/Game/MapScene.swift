@@ -129,7 +129,7 @@ final class MapScene: SKScene {
         wide.position = CGPoint(x: worldW / 2, y: size.height / 2)
         wide.zPosition = -100
         world.addChild(wide)
-        let shade = SKSpriteNode(color: UIColor(white: 0, alpha: 0.32), size: CGSize(width: worldW + 4, height: size.height))
+        let shade = SKSpriteNode(color: UIColor(white: 0, alpha: 0.2), size: CGSize(width: worldW + 4, height: size.height))
         shade.position = wide.position; shade.zPosition = -99
         world.addChild(shade)
 

@@ -970,6 +970,7 @@ final class BattleScene: SKScene {
     private func swipe(col: Int, up: Bool) {
         guard canAct, battle.nudgesLeft > 0 else { return }
         let before = reel.currentIDs(col)
+        let linesBefore = battle.preview.combos.count
         guard battle.nudge(col: col, up: up) else { return }
         lessonDone(.nudge)
         busy = true
@@ -980,6 +981,15 @@ final class BattleScene: SKScene {
             self.reel.setHeld(self.battle.held, animated: false)
             self.reel.setSilenced(self.battle.preview.silenced); self.refreshLive()
             self.refreshControls()
+            // A line closed under the player's own finger is marked like a lucky spin (R14: the staged first line of
+            // the first fight closed in silence).
+            let combos = self.battle.preview.combos
+            if combos.count > linesBefore {
+                for combo in combos { for c in combo.cells {
+                    FX.bloom("tile_highlight", in: self.reel, at: self.reel.center(c), side: self.reel.cw * 1.15, z: 8, duration: 0.6, peak: 0.8)
+                } }
+                Haptics.hit(0.4); Sound.shared.play(.chime, volume: 0.7)
+            }
         }
         Haptics.tick(); Sound.shared.play(.nudge)
     }

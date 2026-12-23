@@ -15,6 +15,8 @@ final class HallScene: MenuScene {
     /// The boards as last loaded; asked from Game Center once each time the hall opens.
     private var tables: [String: GameCenter.Table] = [:]
     private var asked = false
+    /// Tables whose load came back with nothing (offline, Game Center unreachable).
+    private var failed: Set<String> = []
 
     /// Medals the player has already seen as earned: a new one shines the next time the hall opens.
     private static let seenKey = "hall.seen"
@@ -69,7 +71,7 @@ final class HallScene: MenuScene {
             pic.size = CGSize(width: ts.width * k, height: ts.height * k)
         }
         pic.zPosition = 0.5
-        if !earned { pic.color = UIColor(red: 0.10, green: 0.12, blue: 0.20, alpha: 1); pic.colorBlendFactor = 0.72 }
+        if !earned { pic.color = UIColor(red: 0.10, green: 0.12, blue: 0.20, alpha: 1); pic.colorBlendFactor = 0.55 }
         b.addChild(pic)
         return b
     }
@@ -134,15 +136,21 @@ final class HallScene: MenuScene {
 
     /// Records: the week's board on the left, the day's on the right. Four places and the player's own line.
     private func buildRecords() {
-        let p = Store.profile
         let boards: [(String, String, String)] = [(GameCenter.weeklyBoard, "weekly", Director.thisWeek.key),
                                                   (GameCenter.dailyBoard, "daily", Director.today.key)]
+        // Signing in (or out) while the tab is open loads the tables again.
+        GameCenter.onChange = { [weak self] in
+            guard let self, self.stage.parent != nil else { return }
+            self.asked = false; self.tables = [:]; self.failed = []
+            if self.tab == .records { self.layout() }
+        }
         if !asked {
             asked = true
+            GameCenter.resend()
             for (id, _, _) in boards {
                 GameCenter.load(id, count: 5) { [weak self] t in
-                    guard let self, let t else { return }
-                    self.tables[id] = t
+                    guard let self else { return }
+                    if let t { self.tables[id] = t } else { self.failed.insert(id) }
                     if self.tab == .records, self.stage.parent != nil { self.layout() }
                 }
             }
@@ -159,8 +167,10 @@ final class HallScene: MenuScene {
             Theme.fit(head, width: rowW)
             stage.addChild(head)
             let t = tables[id]
-            var lines: [GameCenter.Row] = Array((t?.top ?? []).prefix(5))
             let mine = t?.me
+            // Five lines in all: without a place of the player's own, four places and the own line below them
+            // (R14: five strangers and the own line made six, and the sixth covered Back).
+            var lines: [GameCenter.Row] = Array((t?.top ?? []).prefix(mine == nil ? 4 : 5))
             // The player's own line always shows: in place if it is among the first, else as the fifth line.
             if let m = mine, !lines.contains(where: { $0.me }) { lines = Array(lines.prefix(4)) + [m] }
             var y = top - headH - rowH / 2
@@ -170,12 +180,14 @@ final class HallScene: MenuScene {
             }
             if mine == nil {
                 // Not on the board (or no Game Center): the player's own best of this period, without a place.
-                row(nil, name: GameCenter.playerName ?? Loc.t("hall.you"), score: p.dailyBest[period], width: rowW, at: CGPoint(x: cx, y: y))
+                row(nil, name: GameCenter.playerName ?? Loc.t("hall.you"), score: GameCenter.best(for: period), width: rowW, at: CGPoint(x: cx, y: y))
                 y -= rowH + gap
             }
             if lines.isEmpty {
                 let canSign = GameCenter.canSignIn
-                let hint = Theme.paragraph(Loc.t(GameCenter.signedIn ? "hall.empty" : "hall.signin"), size: 13 * u,
+                // Signed in: «nobody yet» only once the table really came back empty; a failed load says so.
+                let text = !GameCenter.signedIn ? Loc.t("hall.signin") : t != nil ? Loc.t("hall.empty") : failed.contains(id) ? Loc.t("hall.offline") : ""
+                let hint = Theme.paragraph(text, size: 13 * u,
                                            color: canSign ? Theme.gold : Theme.dim, width: rowW * 0.9, maxLines: 3)
                 hint.position = CGPoint(x: cx, y: y - 4 * u); hint.zPosition = 6
                 stage.addChild(hint)
@@ -272,7 +284,7 @@ final class HallScene: MenuScene {
         stage.addChild(how)
         // Progress: the groove fills with gold; a counted medal also shows its numbers above it.
         let g = sel.progress(in: p)
-        let gx0 = c.x - pw / 2 + pw * 0.366, gw = pw * 0.545, gy = c.y - ph * 0.338, gh = ph * 0.032
+        let gx0 = c.x - pw / 2 + pw * 0.366, gw = pw * 0.545, gy = c.y - ph * 0.317, gh = ph * 0.032
         let frac = CGFloat(g.have) / CGFloat(max(1, g.need))
         if frac > 0, let ft = Art.first(["hpbar_fill_shield", "hpbar_fill"]) {
             let fill = SKSpriteNode(texture: ft, size: CGSize(width: max(gh, gw * frac), height: gh))
@@ -282,7 +294,7 @@ final class HallScene: MenuScene {
         }
         if g.need > 1 {
             let n = Theme.label("\(g.have) / \(g.need)", size: max(Theme.minText, 12.5 * u), color: Theme.gold)
-            n.position = CGPoint(x: tx, y: gy + ph * 0.085); n.zPosition = 6
+            n.position = CGPoint(x: tx, y: gy + ph * 0.064); n.zPosition = 6
             stage.addChild(n)
         }
 
@@ -316,7 +328,7 @@ enum MedalToast {
                 let k = h * 0.56 / hypot(ts.width, ts.height) * 1.3
                 pic.size = CGSize(width: ts.width * k, height: ts.height * k)
             }
-            pic.position = CGPoint(x: -w / 2 + w * 0.085, y: 0); pic.zPosition = 1
+            pic.position = CGPoint(x: -w / 2 + w * 0.1226, y: 0); pic.zPosition = 1
             plate.addChild(pic)
             let name = Theme.paragraph(HallScene.name(a), size: max(Theme.minText, 12.5 * u), font: Theme.title, color: Theme.gold,
                                        width: w * 0.6, maxLines: 2)

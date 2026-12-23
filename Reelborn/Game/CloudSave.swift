@@ -36,12 +36,18 @@ enum CloudSave {
         else if joined != remote { push() }
     }
 
+
     /// Called after every local save.
     static func push() {
         guard started, let data = try? JSONEncoder().encode(Store.profile) else { return }
         let store = NSUbiquitousKeyValueStore.default
-        // A cloud copy this version cannot read belongs to a newer version: leave it alone.
-        if let there = store.data(forKey: key), (try? JSONDecoder().decode(Profile.self, from: there)) == nil { return }
+        // A cloud copy this version cannot read, or one written by a newer version, is left alone.
+        if let there = store.data(forKey: key) {
+            if SaveSchema.version(of: there) > SaveSchema.current || (try? JSONDecoder().decode(Profile.self, from: there)) == nil { return }
+        } else if Store.profile == Profile() {
+            // A fresh install has nothing to send: an empty copy must not race the real one from another device.
+            return
+        }
         store.set(data, forKey: key)
     }
 }

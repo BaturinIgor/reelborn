@@ -275,7 +275,10 @@ public struct Profile: Codable, Equatable {
         // One scored attempt per day: later attempts on the same day are played but not recorded.
         if let d = s.daily {
             // A day's run is scored once; a weekly trial («2026-W52») keeps the best of every attempt.
-            if d.contains("-W") { dailyBest[d] = max(dailyBest[d] ?? 0, s.score) } else if dailyBest[d] == nil { dailyBest[d] = s.score }
+            // A weekly attempt that was given up is not a result (R14: it showed a best the table never got and
+            // earned the weekly medal for nothing). A day's one attempt is spent even when given up.
+            if d.contains("-W") { if !abandoned { dailyBest[d] = max(dailyBest[d] ?? 0, s.score) } }
+            else if dailyBest[d] == nil { dailyBest[d] = s.score }
         }
 
         var newM: [Milestone] = []
@@ -329,7 +332,9 @@ public struct DailyRun: Codable, Equatable {
         key = "\(year)-\(pad(month))-\(pad(day))"
         seed = SeededRNG.dailySeed(year: year, month: month, day: day)
         var r = SeededRNG(seed: seed)
-        hero = HeroID.allCases[r.int(HeroID.allCases.count)]
+        // Knight or witch only (1.0.2, R14): the day's table is shared, so the day's hero must be one every player
+        // has. A paid hero used to be swapped for free players, who then posted to the same table.
+        hero = [HeroID.knight, .witch][r.int(HeroID.allCases.count) % 2]
         omen = 2 + r.int(5)
         rule = DailyRule.allCases[r.int(DailyRule.allCases.count)]
     }
@@ -357,14 +362,6 @@ public struct DailyRun: Codable, Equatable {
         rule = rules[first]
         rule2 = rules[(first + 1 + r.int(rules.count - 1)) % rules.count]
     }
-    /// The day's hero if the player has unlocked it, else a seeded pick among their unlocked heroes.
-    public func hero(among unlocked: Set<HeroID>) -> HeroID {
-        if unlocked.contains(hero) { return hero }
-        let pool = HeroID.allCases.filter { unlocked.contains($0) }
-        guard !pool.isEmpty else { return .knight }
-        return pool[Int(seed % UInt64(pool.count))]
-    }
-
     /// The start bonus of a ranked run (daily or weekly): the SAME for every player. The player's own stars do not
     /// count here (1.0.2, meeting-103: a board on personal stars would rank hours and purchases, not play). Everyone
     /// gets the hero's first three stars (the ones a free player can light), every achievement arcana in the pool,

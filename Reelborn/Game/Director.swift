@@ -131,8 +131,24 @@ final class Director {
     private func recordReplacedRun() {
         guard shot == nil, let old = Store.loadRun() else { return }
         let trialCleared = old.act >= 2 && !Purchase.shared.unlocked
-        _ = Store.profile.record(RunSummary(run: old, daily: dailyKey(for: old)), arcanaSeen: old.arcana, abandoned: !trialCleared)
+        let summary = RunSummary(run: old, daily: dailyKey(for: old))
+        // A ranked run that is replaced still counts on its table: a free player's cleared trial ends here, and a
+        // day's single attempt is spent whatever happened to it (R14).
+        if trialCleared || summary.daily.map({ !$0.contains("-W") }) == true { submitRanked(summary, run: old) }
+        _ = Store.profile.record(summary, arcanaSeen: old.arcana, abandoned: !trialCleared)
         Store.saveProfile()
+    }
+
+    /// Sends a ranked run's score to its table, if the run is a fair entry (R14): its own day or week is still
+    /// running (checked again in GameCenter), it is the day's first attempt, and it was started on the equal
+    /// start of this version (a 1.0.1 weekly resumed after the update carries the player's own stars).
+    private func submitRanked(_ s: RunSummary, run r: RunState) {
+        guard shot == nil, let key = s.daily else { return }
+        let weekly = key.contains("-W")
+        let d = weekly ? Self.thisWeek : Self.today
+        guard d.key == key, r.seed == d.seed, r.hero == d.hero, r.omenLevel == d.omen, r.bonus == d.bonus() else { return }
+        if !weekly && Store.profile.dailyBest[key] != nil { return }
+        GameCenter.submit(s.score, key: key)
     }
 
     func startRun(hero: HeroID, omen: Int) {
@@ -164,17 +180,14 @@ final class Director {
         recordReplacedRun()
         let d = Self.today
         let ud = UserDefaults.standard
-        let first = ud.string(forKey: "daily.attempt") != d.key && !Store.profile.dailyPlayed(d.key)
-        if first {
-            ud.set(d.key, forKey: "daily.attempt")
-            ud.set(String(d.seed), forKey: "daily.seed")
-            ud.set(d.key, forKey: "daily.key")
-        } else {
-            ud.removeObject(forKey: "daily.seed")
-        }
-        // Equal start (1.0.2): the same stars for everyone, counted for the hero really played.
-        let dayHero = d.hero(among: (Purchase.shared.unlocked ? Set(HeroID.allCases) : Store.profile.unlockedHeroes).filter { Purchase.shared.heroOpen($0) })
-        run = RunState(hero: dayHero, seed: d.seed, omen: d.omen, bonus: d.bonus(for: dayHero))
+        // Every attempt of the day stays marked as the day's run (R14: a second attempt used to lose the mark, so
+        // its win raised the hero's omens like a normal run). Only the first is scored: the profile keeps one
+        // result per day, and `submitRanked` sends nothing once it is there.
+        ud.set(d.key, forKey: "daily.attempt")
+        ud.set(String(d.seed), forKey: "daily.seed")
+        ud.set(d.key, forKey: "daily.key")
+        // Equal start (1.0.2): the same hero (knight or witch, open to everyone) and the same stars for everyone.
+        run = RunState(hero: d.hero, seed: d.seed, omen: d.omen, bonus: d.bonus())
         runStarted = true
         actShown = 0
         route()
@@ -238,11 +251,10 @@ final class Director {
         if shot == nil, !abandoned, dailyKey == nil, before.runs >= 2, summary.score > 0, summary.score > before.bestScore {
             UserDefaults.standard.set(true, forKey: Self.rateArmedKey)
         }
+        // A ranked run goes on its table: every finished weekly attempt (the table keeps the best) and a day's
+        // first attempt, given up or not. Before `record`, which marks the day as played.
+        if !abandoned || dailyKey.map({ !$0.contains("-W") }) == true { submitRanked(summary, run: run) }
         let earned = Store.profile.record(summary, arcanaSeen: run.arcana, abandoned: abandoned)
-        // A ranked run goes on its board: every weekly attempt (the board keeps the best), a daily's first attempt.
-        if shot == nil, !abandoned, let key = dailyKey, key.contains("-W") || before.dailyBest[key] == nil {
-            GameCenter.submit(summary.score, board: GameCenter.board(for: key))
-        }
         Store.saveProfile()
         runStarted = false
         Store.saveRun(nil)
@@ -361,6 +373,9 @@ final class Director {
                 return
             }
             if run.act >= 2 && !Purchase.shared.unlocked {
+                // A free player's ranked run ends at this screen: its score goes on the table now (R14: dying in
+                // act 1 got a place, clearing it got none).
+                submitRanked(RunSummary(run: run, daily: dailyKey), run: run)
                 present(UnlockScene { [weak self] in self?.route() })
                 return
             }

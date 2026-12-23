@@ -43,8 +43,8 @@ public enum Achievement: Hashable, CaseIterable {
         case .starOfFate(let h): return flag(p.winsByHero.contains(h))
         case .omen5: return count(topOmen - 1, 5)                      // beat omen 5 = omens 1...5
         case .omen10: return count(topOmen - 1, 10)
-        case .weeklyTrial: return flag(p.dailyBest.keys.contains { $0.contains("-W") })
-        case .sevenDailies: return count(p.dailyBest.keys.filter { !$0.contains("-W") }.count, 7)
+        case .weeklyTrial: return flag(p.dailyBest.contains { $0.key.contains("-W") && $0.value > 0 })
+        case .sevenDailies: return count(p.dailyBest.filter { !$0.key.contains("-W") && $0.value > 0 }.count, 7)
         case .runs25: return count(p.runs, 25)
         case .kills1000: return count(p.totalKills, 1000)
         }

@@ -26,8 +26,8 @@ enum GameCenter {
         signInSheet = nil
         host.present(sheet, animated: true)
     }
-    /// Scores made before sign-in finished (or offline) wait here and go out when the player is known.
-    private static var pending: [(Int, String)] = []
+    /// Called on the main queue when the player's sign-in state changes (the Records tab reloads itself).
+    static var onChange: (() -> Void)?
 
     /// Call once at launch. Apple's sheet (if any) is presented from `host`.
     static func start(host: UIViewController) {
@@ -37,20 +37,37 @@ enum GameCenter {
         GKLocalPlayer.local.authenticateHandler = { [weak host] sheet, _ in
             // Apple's sign-in sheet is kept, not thrown at a newcomer on first launch: it opens when the player
             // asks for the shared tables (the Records tab of the hall).
-            if let sheet { signInSheet = sheet; GameCenter.host = host; return }
+            if let sheet { signInSheet = sheet; GameCenter.host = host; DispatchQueue.main.async { onChange?() }; return }
             signInSheet = nil
-            guard GKLocalPlayer.local.isAuthenticated else { return }
-            let wait = pending; pending = []
-            for (score, board) in wait { submit(score, board: board) }
+            if GKLocalPlayer.local.isAuthenticated { resend() }
+            DispatchQueue.main.async { onChange?() }
         }
     }
 
     static func board(for dailyKey: String) -> String { dailyKey.contains("-W") ? weeklyBoard : dailyBoard }
 
-    static func submit(_ score: Int, board: String) {
-        guard score > 0 else { return }
-        guard signedIn else { pending.append((score, board)); return }
-        GKLeaderboard.submitScore(score, context: 0, player: GKLocalPlayer.local, leaderboardIDs: [board]) { _ in }
+    /// The best ranked score of each period is kept on the device (R14), so it survives a relaunch, a day offline
+    /// and a sign-in made later. Its own keys: the profile's `dailyBest` of 1.0.1 holds scores on the old scale.
+    private static func slot(_ key: String) -> String { "rb.rank2." + key }
+    static func best(for key: String) -> Int? {
+        let v = UserDefaults.standard.integer(forKey: slot(key))
+        return v > 0 ? v : nil
+    }
+    /// Only the running day and week take scores: a run begun before the reset and finished after it was played
+    /// on the old map and must not land on the new table.
+    static func isCurrent(_ key: String) -> Bool { key == Director.today.key || key == Director.thisWeek.key }
+
+    /// The one way a ranked score reaches a table. `key`: the run's own day or week.
+    static func submit(_ score: Int, key: String) {
+        guard score > 0, isCurrent(key) else { return }
+        if score > (best(for: key) ?? 0) { UserDefaults.standard.set(score, forKey: slot(key)) }
+        send(key)
+    }
+    /// Sends the kept scores of the running day and week again (after sign-in, and when the Records tab opens).
+    static func resend() { send(Director.today.key); send(Director.thisWeek.key) }
+    private static func send(_ key: String) {
+        guard signedIn, isCurrent(key), let score = best(for: key) else { return }
+        GKLeaderboard.submitScore(score, context: 0, player: GKLocalPlayer.local, leaderboardIDs: [board(for: key)]) { _ in }
     }
 
     /// The board's current period: the first `count` places and the player's own row.
