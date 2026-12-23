@@ -43,13 +43,13 @@ jobs:
       - name: Screenshots
         # A step limit, not only the job's: when the job limit hit (4 h on Intel, Dec 23) the Publish step never ran
         # and every frame was lost. A step that times out fails, and the always() steps below still publish.
-        timeout-minutes: 100
+        timeout-minutes: 150
         run: |
           APP=$(find /tmp/dd/Build/Products -name "Reelborn.app" -maxdepth 3 | head -1)
           # The simulator speed differs a lot between runners (Intel froze for up to 10 s and lost most frames with fixed
           # sleeps): wait until the first frame is on disk (up to 12x the nominal wait), then the nominal wait for the rest.
           wait_shots() { local i=0; while [ $i -lt $(($2*12)) ] && ! ls "$1"/Documents/shots/*.png >/dev/null 2>&1; do sleep 2; i=$((i+2)); done; sleep $(($2*${SLOW:-1})); }
-          [ "$(uname -m)" = "x86_64" ] && SLOW=2 || SLOW=1
+          SLOW=1   # the first-frame wait already absorbs the slow start; doubling every wait made the Intel run pass 4 h
           xcrun simctl boot "$SIM" || true
           xcrun simctl bootstatus "$SIM" -b
           xcrun simctl install "$SIM" "$APP"
