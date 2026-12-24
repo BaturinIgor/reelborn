@@ -474,7 +474,7 @@ final class RunEndScene: MenuScene {
                                  .scale(to: 1.25, duration: 0.06), .scale(to: 1, duration: 0.08)]))
             }
             // A weekly attempt that sets the week's best is celebrated the same way (R14).
-            let weekBest = summary.daily.map { $0.contains("-W") && summary.score >= (Store.profile.dailyBest[$0] ?? Int.max) } ?? false
+            let weekBest = summary.daily.map { $0.contains("-W") && summary.score == (Store.profile.dailyBest[$0] ?? Int.max) } ?? false   // == : an abandoned attempt is not recorded and must not be praised (R15)
             if i == rows.count - 1, summary.score > 0,
                weekBest || (summary.daily == nil && Store.profile.runs > 1 && summary.score >= Store.profile.bestScore) {
                 let nb = Theme.label(Loc.t("end.newbest"), size: 15 * u, font: Theme.title, color: Theme.damage, stroke: 3)
@@ -584,7 +584,8 @@ final class RunEndScene: MenuScene {
         let fanSpan = 1 + fanStep * CGFloat(max(0, fanCards.count - 1)) + 0.05   // in card widths, with room for the tilt
         let cardH = min(150 * u, area.height * 0.42, (rightRoom - 2 * u) / fanSpan / cardAspect)
         for (i, a) in fanCards.enumerated() {
-            let c = Art.arcanaCard(a, height: cardH)
+            // R15: the name on the card's plate is 4.5% of its height (6 pt on SE): here the names go under the fan at full size.
+            let c = Art.arcanaCard(a, height: cardH, named: false)
             let cw = c.size.width
             c.position = CGPoint(x: area.maxX - 2 * u - cw / 2 - CGFloat(i) * cw * fanStep, y: area.midY + 10 * u - CGFloat(i) * 6 * u)
             c.zPosition = 6 + CGFloat(i)
@@ -598,6 +599,22 @@ final class RunEndScene: MenuScene {
             run(.wait(forDuration: at + 0.2)) { [weak self] in
                 guard let self else { return }
                 FX.burst(in: self.stage, at: c.position, count: 10, radius: cardH * 0.5, size: 9 * self.u, color: Theme.gold)
+            }
+        }
+        if !fanCards.isEmpty {
+            let ns = max(Theme.minText, 13 * u)
+            let cw = cardH * cardAspect
+            let fanW = cw * (1 + fanStep * CGFloat(fanCards.count - 1))
+            let names = fanCards.reversed().map { Loc.t("arc.\($0.rawValue)") }.joined(separator: "  ·  ")
+            let lines = Array(Theme.wrap(names, font: Theme.title, size: ns, width: rightRoom - 4 * u).prefix(3))
+            let fanBottom = area.midY + 10 * u - CGFloat(fanCards.count - 1) * 6 * u - cardH / 2
+            for (k, line) in lines.enumerated() {
+                let l = Theme.label(line, size: ns, font: Theme.title, color: Theme.gold, stroke: 3)
+                l.position = CGPoint(x: area.maxX - 2 * u - fanW / 2, y: fanBottom - 6 * u - ns * (0.9 + 1.25 * CGFloat(k)))
+                l.zPosition = 9; l.alpha = 0
+                Theme.fit(l, width: rightRoom - 4 * u)
+                l.run(.sequence([.wait(forDuration: dustAt + 0.9 + 0.35 * Double(fanCards.count - 1)), .fadeIn(withDuration: 0.25)]))
+                stage.addChild(l)
             }
         }
         let shownArcana = Set(unlockCards.prefix(3).compactMap { $0.milestone })

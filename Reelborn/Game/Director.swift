@@ -46,6 +46,7 @@ final class Director {
         case "rest": run.debugEnter(.rest)
         case "forge": run.debugEnter(.forge)
         case "event": run.debugEnter(.event)
+        case "sphinx": run.debugEnter(.event); if case .event = run.screen { run.screen = .event("sphinx") }   // the longest choice list (R15)
         case "treasure": run.debugEnter(.treasure)
         case "elite": run.debugEnter(.elite)
         case "boss": run.debugEnter(.boss)
@@ -142,7 +143,7 @@ final class Director {
     /// Sends a ranked run's score to its table, if the run is a fair entry (R14): its own day or week is still
     /// running (checked again in GameCenter), it is the day's first attempt, and it was started on the equal
     /// start of this version (a 1.0.1 weekly resumed after the update carries the player's own stars).
-    private func submitRanked(_ s: RunSummary, run r: RunState) {
+    func submitRanked(_ s: RunSummary, run r: RunState) {
         guard shot == nil, let key = s.daily else { return }
         let weekly = key.contains("-W")
         let d = weekly ? Self.thisWeek : Self.today

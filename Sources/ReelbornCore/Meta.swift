@@ -334,9 +334,12 @@ public struct DailyRun: Codable, Equatable {
         var r = SeededRNG(seed: seed)
         // Knight or witch only (1.0.2, R14): the day's table is shared, so the day's hero must be one every player
         // has. A paid hero used to be swapped for free players, who then posted to the same table.
-        hero = [HeroID.knight, .witch][r.int(HeroID.allCases.count) % 2]
+        hero = [HeroID.knight, .witch][r.int(HeroID.allCases.count * 2) % 2]   // an even draw (R15: 5 % 2 gave the knight 3 days in 5)
         omen = 2 + r.int(5)
-        rule = DailyRule.allCases[r.int(DailyRule.allCases.count)]
+        // R15: the same five rules as the weekly. Cursed Riches (act 1 cleared in 16–29% of runs) and the Arsenal cost
+        // the day's only scored attempt; changed before the first public build with boards, so no live day moves.
+        let rules = DailyRule.allCases.filter { $0 != .cursedRiches && $0 != .arsenal }
+        rule = rules[r.int(rules.count)]
     }
     public var rule: DailyRule = .goldenDay
     /// A weekly trial plays with two rules at once; nil on a daily run.
@@ -351,7 +354,7 @@ public struct DailyRun: Codable, Equatable {
         var r = SeededRNG(seed: seed)
         // Knight or witch only: the heroes every player has, so the week's hero really is the same for everyone
         // (a paid hero was swapped for free players, R13). The roll keeps its place in the sequence.
-        hero = [HeroID.knight, .witch][r.int(HeroID.allCases.count) % 2]
+        hero = [HeroID.knight, .witch][r.int(HeroID.allCases.count * 2) % 2]   // an even draw (R15: 5 % 2 gave the knight 3 days in 5)
         // 1.0.2: omen 5–7 (was 7–9). With the equal start (three stars for everyone) the bots give, over 26 weeks:
         // regular player clears act 1 in 70% of attempts and wins 29% (at 7–9: 60% and 15%), novice 38% and 3%,
         // expert 96% and 54% (weekly.txt, a0b7274).

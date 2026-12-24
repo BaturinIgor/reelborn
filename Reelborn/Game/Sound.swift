@@ -145,7 +145,9 @@ final class Sound {
     /// slot and the blow itself would be silent (R14). While this is set the small steps are dropped, so the hit,
     /// the boom and the death keep their place.
     var rushing = false
-    private static let rushDropped: Set<Sfx> = [.tick, .pop, .chime, .coin]
+    private static let rushDropped: Set<Sfx> = [.tick, .pop, .chime, .coin, .fateFull]
+    /// The blow and the death are never dropped by the burst cap (R15: a rushed kill could be silent).
+    private static let alwaysHeard: Set<Sfx> = [.enemyDie, .mega, .boom, .hit, .hitHeavy, .hitHeavy2, .hitMed, .hitMed2, .crumble]
 
     func play(_ s: Sfx, volume: Float = 1, pitch: Float = 1) {
         guard soundOn, !muted, let b = buffers[s], !voices.isEmpty else { return }
@@ -163,7 +165,7 @@ final class Sound {
         // No more than 3 voices start within 60 ms.
         let now = ProcessInfo.processInfo.systemUptime
         recentStarts.removeAll { now - $0 > Self.burstWindow }
-        guard recentStarts.count < Self.burstMax else { return }
+        guard recentStarts.count < Self.burstMax || Self.alwaysHeard.contains(s) else { return }
         recentStarts.append(now)
         // Prefer an idle voice; otherwise steal the oldest.
         var idx = nextVoice

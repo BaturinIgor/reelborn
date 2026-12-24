@@ -39,7 +39,9 @@ enum Store {
             // A run that ended (e.g. death in an event) but was never recorded because the app was closed
             // before Continue: record it now so its stardust, run count and daily attempt are not lost.
             if r.screen == .victory || r.screen == .defeat {
-                _ = profile.record(RunSummary(run: r, daily: Director.shared.dailyKey(for: r)), arcanaSeen: r.arcana)
+                let s = RunSummary(run: r, daily: Director.shared.dailyKey(for: r))
+                Director.shared.submitRanked(s, run: r)   // R15: a ranked run closed on its result text kept its record but lost its place
+                _ = profile.record(s, arcanaSeen: r.arcana)
                 saveProfile()
                 d.removeObject(forKey: runKey)
                 return nil

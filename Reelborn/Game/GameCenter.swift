@@ -76,7 +76,9 @@ enum GameCenter {
         guard signedIn else { done(nil); return }
         GKLeaderboard.loadLeaderboards(IDs: [board]) { boards, _ in
             guard let lb = boards?.first else { DispatchQueue.main.async { done(nil) }; return }
-            lb.loadEntries(for: .global, timeScope: .allTime, range: NSRange(location: 1, length: max(1, count))) { mine, entries, total, _ in
+            lb.loadEntries(for: .global, timeScope: .allTime, range: NSRange(location: 1, length: max(1, count))) { mine, entries, total, err in
+                // R15: a failed load used to read as an empty table («Be the first!»).
+                if err != nil, (entries ?? []).isEmpty, mine == nil { DispatchQueue.main.async { done(nil) }; return }
                 var t = Table()
                 let myID = GKLocalPlayer.local.gamePlayerID
                 t.top = (entries ?? []).map { Row(rank: $0.rank, name: $0.player.displayName, score: $0.score, me: $0.player.gamePlayerID == myID) }

@@ -292,6 +292,62 @@ final class PauseMenu: SKNode {
 
 /// Full description of one symbol, opened by "?" on reward cards, a tap on a bag tile, or long-press on the reel
 /// (Igor: "I need to understand what each symbol means and what it gives me"). Any tap closes it.
+/// The whole text of an option card whose rule did not fit on its face (shop, forge, campfire): same look as SymbolInfoCard.
+final class RuleInfoCard: SKNode {
+    static func show(icon: String, title: String, detail: String, in scene: SKScene, u: CGFloat) {
+        scene.childNode(withName: "symbolInfo")?.removeFromParent()
+        let n = RuleInfoCard(icon: icon, title: title, detail: detail, scene: scene, u: u)
+        n.name = "symbolInfo"
+        scene.addChild(n)
+        n.alpha = 0; n.setScale(0.92)
+        n.run(.group([.fadeIn(withDuration: 0.15), .scale(to: 1, duration: 0.15)]))
+        Sound.shared.play(.page, volume: 0.6)
+    }
+
+    private init(icon: String, title: String, detail: String, scene: SKScene, u: CGFloat) {
+        super.init()
+        isUserInteractionEnabled = true
+        zPosition = 900
+        let size = scene.size
+        position = CGPoint(x: size.width / 2, y: size.height / 2)
+        let dim = SKSpriteNode(color: UIColor(white: 0, alpha: 0.72), size: CGSize(width: size.width * 2, height: size.height * 2))
+        addChild(dim)
+        let pw = min(size.width * 0.72, 560 * u), ph = min(size.height * 0.84, 330 * u)
+        let panel = Art.has("panel_dialog") ? Art.sprite("panel_dialog", width: pw) : SKSpriteNode(color: .darkGray, size: CGSize(width: pw, height: ph))
+        panel.size = CGSize(width: pw, height: ph)
+        addChild(panel)
+        let artSide = min(ph * 0.5, pw * 0.28)
+        let art = Art.sprite(icon, side: artSide)
+        art.position = CGPoint(x: -pw / 2 + pw * 0.08 + artSide / 2, y: ph * 0.08)
+        art.zPosition = 2
+        addChild(art)
+        let tx = art.position.x + artSide / 2 + pw * 0.05
+        let tw = pw / 2 - tx - pw * 0.08
+        var y = ph / 2 - ph * 0.17
+        let name = Theme.label(title, size: 24 * u, font: Theme.title, color: Theme.gold, stroke: 4)
+        name.horizontalAlignmentMode = .left; name.position = CGPoint(x: tx, y: y); name.zPosition = 2
+        Theme.fit(name, width: tw); addChild(name)
+        y -= 34 * u
+        let ts = max(Theme.minText, 15 * u)
+        for line in Theme.wrap(detail, font: Theme.number, size: ts, width: tw) {
+            guard y > -ph / 2 + ph * 0.12 else { break }
+            let l = Theme.label(line, size: ts, color: Theme.cream, stroke: 3)
+            l.horizontalAlignmentMode = .left; l.position = CGPoint(x: tx, y: y); l.zPosition = 2
+            addChild(l)
+            y -= ts * 1.3
+        }
+        let close = Theme.label(Loc.t("tap"), size: 13 * u, font: Theme.title, color: Theme.dim, stroke: 2.5)
+        close.position = CGPoint(x: 0, y: -ph / 2 + ph * 0.07); close.zPosition = 2
+        addChild(close)
+    }
+    required init?(coder: NSCoder) { fatalError() }
+
+    override func touchesEnded(_ touches: Set<UITouch>, with event: UIEvent?) {
+        isUserInteractionEnabled = false
+        run(.sequence([.fadeOut(withDuration: 0.12), .removeFromParent()]))
+    }
+}
+
 final class SymbolInfoCard: SKNode {
     static func show(_ id: String, count: Int? = nil, in scene: SKScene, u: CGFloat) {
         scene.childNode(withName: "symbolInfo")?.removeFromParent()

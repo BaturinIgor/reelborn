@@ -345,6 +345,7 @@ final class CoreTests: XCTestCase {
         for day in 1...28 {
             let d = DailyRun(year: 2027, month: 2, day: day)
             XCTAssertTrue([HeroID.knight, .witch].contains(d.hero), "the day's hero is one every player has")
+            XCTAssertNotEqual(d.rule, .cursedRiches); XCTAssertNotEqual(d.rule, .arsenal)   // R15: they cost the day's only scored attempt
         }
     }
 

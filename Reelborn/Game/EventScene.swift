@@ -162,13 +162,13 @@ final class EventScene: SKScene {
         var under: [[String]] = Array(repeating: [], count: plans.count)
         if total + gap * (n - 1) > room || shrinks(plans) {
             var t: CGFloat = 0
-            // A riddle's three answers share one line («Think before you answer»): it is written once, under the last.
             let allOdds = ev.choices.map { c -> String? in c.outcomes.isEmpty ? nil : (c.id.hasPrefix("answer_") ? Loc.t("event.riddle") : Describe.outcomes(c.outcomes)) }
-            let shared = allOdds.count > 1 && Set(allOdds.map { $0 ?? "" }).count == 1
             var tightPlans = plans, tightUnder = under
             for (i, c) in ev.choices.enumerated() {
                 let name = Loc.t("event.\(eventID).\(c.id)") + (c.cost > 0 ? "  (" + Loc.t("out.cost", c.cost) + ")" : "")
-                let odds: String? = shared && i < ev.choices.count - 1 ? nil : allOdds[i]
+                // R15: the Sphinx has a fourth, paid choice, so «all odds equal» never held and the hint was counted
+                // three times (10 pt text). In the tight layout a riddle's answers carry no line: the story asks the riddle.
+                let odds: String? = c.id.hasPrefix("answer_") ? nil : allOdds[i]
                 let cap = Array(Theme.wrap(name, font: Theme.title, size: capS, width: faceWidth(hMin) * 0.92).prefix(2))
                 let block = capPitch * CGFloat(max(1, cap.count))
                 // Tall enough for a two-line title to sit on the face at full size.

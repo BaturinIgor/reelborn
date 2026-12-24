@@ -119,7 +119,11 @@ class MenuScene: SKScene, SafeScene {
             let l = Theme.wrap(detail, font: Theme.number, size: Theme.minText, width: wide)
             if l.count <= capFor(tiny, Theme.minText) { dw = wide; minIcon = tiny; dSize = Theme.minText; lines = l }
         }
-        if lines.count > capFor(minIcon, dSize) { lines = Theme.capped(detail, size: dSize, width: dw, maxLines: capFor(minIcon, dSize)) }
+        var cut = false
+        if lines.count > capFor(minIcon, dSize) {
+            lines = Theme.capped(detail, size: dSize, width: dw, maxLines: capFor(minIcon, dSize))
+            cut = true
+        }
         let lineH = dSize * 1.22
         let d = Theme.block(lines, size: dSize, width: dw)
         let n = CGFloat(max(1, lines.count))
@@ -142,6 +146,21 @@ class MenuScene: SKScene, SafeScene {
                 c.alpha = c is SKLabelNode ? 0.85 : 0.7
                 if let sp = c as? SKSpriteNode { sp.color = .darkGray; sp.colorBlendFactor = 0.6 }
             }
+        }
+        if cut {
+            // R15: a rule that lost sentences must say so (the shop's Dagger read only «2 damage»): "?" opens the
+            // whole text, as on reward cards. It works on a greyed card too.
+            let side = max(30 * u, min(w, h) * 0.2)
+            let q = SKSpriteNode(texture: Art.tex("btn_round"), size: CGSize(width: side, height: side))
+            q.name = "info"
+            q.userData = ["icon": icon, "title": title, "detail": detail]
+            q.position = CGPoint(x: w / 2 - side * 0.4, y: -h / 2 + side * 0.4)
+            q.zPosition = 8
+            let ql = Theme.label("?", size: side * 0.55, font: Theme.title, color: Theme.cream, stroke: 3)
+            ql.verticalAlignmentMode = .center
+            ql.zPosition = 1
+            q.addChild(ql)
+            b.addChild(q)
         }
         b.action = action
         stage.addChild(b)
@@ -200,6 +219,16 @@ class MenuScene: SKScene, SafeScene {
         guard !locked, let touch = touches.first else { return }
         let p = touch.location(in: self)
         if let pk = picker { pk.tap(touch.location(in: pk)); return }
+        if childNode(withName: "symbolInfo") != nil { return }
+        for b in buttons {
+            guard let q = b.childNode(withName: "info") as? SKSpriteNode, let d = q.userData else { continue }
+            let qp = convert(q.position, from: b)
+            if hypot(p.x - qp.x, p.y - qp.y) <= max(22 * u, q.size.width * 0.75) {
+                RuleInfoCard.show(icon: d["icon"] as? String ?? "", title: d["title"] as? String ?? "",
+                                  detail: d["detail"] as? String ?? "", in: self, u: u)
+                return
+            }
+        }
         for b in buttons.reversed() {
             guard let parent = b.parent, b.contains(parent.convert(p, from: self)) else { continue }
             guard b.isEnabled else { Haptics.tap(); return }
