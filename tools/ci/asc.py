@@ -601,6 +601,25 @@ def cmd_meta_push(only=None):
     say(f"- done, {errors} errors")
     if errors: raise RuntimeError(f"{errors} locale errors")
 
+def cmd_subtitle_push():
+    """Only the subtitles (appInfoLocalizations). For a metadata rejection on a version whose
+    other texts must stay as they are (Dec 24: guideline 2.3.7, a price word in the subtitle)."""
+    m = store_meta()
+    info, _ = editable_info()
+    if not info: raise RuntimeError("no editable appInfo")
+    have = {l["attributes"]["locale"]: l for l in paged(f"/v1/appInfos/{info['id']}/appInfoLocalizations")}
+    errors = 0
+    for ours, L in m["locales"].items():
+        loc = ASC_LOCALE.get(ours, ours); cur = have.get(loc)
+        if not cur: say(f"- {loc}: no localization, skipped"); continue
+        try:
+            call("PATCH", f"/appInfoLocalizations/{cur['id']}", {"data": {"type": "appInfoLocalizations", "id": cur["id"], "attributes": {"subtitle": L["subtitle"]}}})
+            say(f"- {loc}: {cur['attributes'].get('subtitle')} -> {L['subtitle']}")
+        except Exception as e:
+            errors += 1; say(f"- {loc}: ERROR {str(e)[:200]}")
+    say(f"- done, {errors} errors")
+    if errors: raise RuntimeError(f"{errors} locale errors")
+
 SHOT_TYPES = ["APP_IPHONE_67", "APP_IPAD_PRO_3GEN_129"]
 
 def cmd_shots_push(only=None):
@@ -1105,7 +1124,7 @@ if __name__ == "__main__":
         else:
             {"review_prep": cmd_review_prep, "iap_status": cmd_iap_status, "iap_shots": cmd_iap_shots, "status": cmd_status, "bundle": cmd_bundle, "testflight": cmd_testflight,
              "iaps": cmd_iaps, "iap_notes": cmd_iap_notes, "builds": cmd_builds, "compliance": cmd_compliance, "subs": cmd_subs, "gamecenter": cmd_gamecenter, "crashes": cmd_crashes, "certs": cmd_certs, "diag": cmd_diag, "certs_snapshot": cmd_certs_snapshot, "certs_revoke_new": cmd_certs_revoke_new, "certs_revoke_api": cmd_certs_revoke_api, "age_show": cmd_age_show, "review_show": cmd_review_show, "age_set": cmd_age_set,
-             "meta_show": cmd_meta_show, "set_version": cmd_set_version, "gc_version": cmd_gc_version, "cancel_review": cmd_cancel_review, "versions": cmd_versions, "sub_items": cmd_sub_items, "resubmit": cmd_resubmit, "content_rights": cmd_content_rights}[c]()
+             "meta_show": cmd_meta_show, "subtitle_push": cmd_subtitle_push, "set_version": cmd_set_version, "gc_version": cmd_gc_version, "cancel_review": cmd_cancel_review, "versions": cmd_versions, "sub_items": cmd_sub_items, "resubmit": cmd_resubmit, "content_rights": cmd_content_rights}[c]()
         code = 0
     except Exception as e:
         say(f"- ERROR: {e}"); code = 1
