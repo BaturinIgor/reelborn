@@ -426,7 +426,7 @@ extension HomeScene {
         let week = Director.thisWeek
         let bw = min(220 * u, area.width * 0.3), bh = 44 * u
         let buttonsTop = area.minY + 4 * u + bh
-        let w = min(520 * u, area.width * 0.78)
+        let w = min(500 * u, area.width * 0.7)
         let ts = 20 * u, hs = max(Theme.minText, 15 * u), ns = max(Theme.minText, 14 * u), ds = max(Theme.minText, 12.5 * u)
         var rows: [(String, CGFloat, String, UIColor)] = []   // text, size, font, colour
         rows.append((Loc.t("weekly"), ts, Theme.title, Theme.gold))
@@ -439,16 +439,18 @@ extension HomeScene {
         }
         if let best = Store.profile.dailyBest[week.key] { rows.append((Loc.t("weekly.best", best), hs, Theme.title, Theme.gold)) }
         let total = rows.reduce(CGFloat(0)) { $0 + $1.1 * 1.32 }
-        var y = logo.position.y - logo.size.height / 2 - 6 * u
-        if y - total < buttonsTop + 6 * u {
+        // The plate's gold frame takes about 26 u above and below the text (first frames: the title sat on the frame).
+        let pad = 28 * u
+        var y = logo.position.y - logo.size.height / 2 - pad
+        if y - total - pad < buttonsTop + 4 * u {
             // No room under the logo (small phones): the card takes the logo's place.
             logo.removeFromParent()
-            y = min(area.maxY - 8 * u, (area.maxY + buttonsTop) / 2 + total / 2)
+            y = min(area.maxY - pad, (area.maxY + buttonsTop) / 2 + total / 2)
         }
         if let pt = Art.tex("panel_large") {
             let plate = SKSpriteNode(texture: pt)
             plate.centerRect = CGRect(x: 0.3, y: 0.3, width: 0.4, height: 0.4)
-            plate.size = CGSize(width: w + 44 * u, height: total + 26 * u)
+            plate.size = CGSize(width: w + 80 * u, height: total + 2 * pad)
             plate.position = CGPoint(x: area.midX, y: y - total / 2)
             plate.zPosition = 5; plate.alpha = 0.94
             stage.addChild(plate)
