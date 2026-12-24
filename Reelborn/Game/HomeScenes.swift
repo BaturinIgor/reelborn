@@ -8,6 +8,8 @@ final class HomeScene: MenuScene {
     private var confirmDaily = false
     /// …or by the Weekly Trial button.
     private var confirmWeekly = false
+    /// R15: the Weekly Trial's start card (hero, omen, both rules in words, the week's best) before the run starts.
+    var weeklyCard = false
     override var showsRunBar: Bool { false }
     override var backgroundArt: [String] { ["bg_menu"] }
     override var titleKey: String { "" }
@@ -20,6 +22,7 @@ final class HomeScene: MenuScene {
         logo.run(.repeatForever(.sequence([.scale(to: 1.02, duration: 1.6), .scale(to: 1, duration: 1.6)])))
 
         let saved = Store.loadRun()
+        if weeklyCard && !confirmNew { buildWeeklyCard(logo: logo, hasSave: saved != nil); return }
         var entries: [(String, String, () -> Void)] = []
         if confirmNew {
             // Starting over throws the saved run away: ask first.
@@ -31,9 +34,12 @@ final class HomeScene: MenuScene {
             // so Back from hero select keeps it.
             let daily = confirmDaily, weekly = confirmWeekly
             entries.append(("btn_secondary", Loc.t("confirm.yes"), {
-                if weekly { Director.shared.startWeekly() } else if daily { Director.shared.startDaily() } else { Director.shared.present(HeroSelectScene()) }
+                if weekly { Director.shared.startWeekly() } else if daily { Director.shared.startDaily() }
+                // R15: a cleared free act 1 pays out on screen first (stardust, medals, a new hero), then «Again».
+                else if let r = saved, r.act >= 2, !Purchase.shared.unlocked { Director.shared.closeTrial(r) }
+                else { Director.shared.present(HeroSelectScene()) }
             }))
-            entries.append(("btn_primary", Loc.t("confirm.no"), { [weak self] in self?.confirmNew = false; self?.confirmDaily = false; self?.confirmWeekly = false; self?.layout() }))
+            entries.append(("btn_primary", Loc.t("confirm.no"), { [weak self] in self?.confirmNew = false; self?.confirmDaily = false; self?.confirmWeekly = false; self?.weeklyCard = false; self?.layout() }))
         } else if let r = saved {
             entries.append(("btn_primary", r.act >= 2 && !Purchase.shared.unlocked ? Loc.t("home.continueAct", ["I", "II", "III"][min(r.act, 3) - 1]) : Loc.t("home.continue"), { Director.shared.resume(r) }))
             entries.append(("btn_secondary", Loc.t("home.new"), { [weak self] in self?.confirmNew = true; self?.confirmDaily = false; self?.confirmWeekly = false; self?.layout() }))
@@ -85,10 +91,8 @@ final class HomeScene: MenuScene {
                     Theme.fit(wb.caption, width: ww * 0.8)
                     wb.position = CGPoint(x: wx1 - ww / 2, y: y)
                     wb.zPosition = 6
-                    wb.action = { [weak self] in
-                        if hasSave { self?.confirmNew = true; self?.confirmWeekly = true; self?.confirmDaily = false; self?.layout() }
-                        else { Director.shared.startWeekly() }
-                    }
+                    wb.action = { [weak self] in self?.weeklyCard = true; self?.layout() }
+                    _ = hasSave
                     stage.addChild(wb); buttons.append(wb)
                     let ws = max(Theme.minText, 12.5 * u)
                     let line: String
@@ -415,6 +419,67 @@ final class HeroSelectScene: MenuScene {
     }
 }
 
+extension HomeScene {
+    /// The week's trial in words before it starts: until R15 Home showed only the two rule names, not the hero, the
+    /// omen or what the rules do («Glass Cannon» costs 10 max HP). Only existing strings, so all 22 languages have it.
+    fileprivate func buildWeeklyCard(logo: SKSpriteNode, hasSave: Bool) {
+        let week = Director.thisWeek
+        let bw = min(220 * u, area.width * 0.3), bh = 44 * u
+        let buttonsTop = area.minY + 4 * u + bh
+        let w = min(520 * u, area.width * 0.78)
+        let ts = 20 * u, hs = max(Theme.minText, 15 * u), ns = max(Theme.minText, 14 * u), ds = max(Theme.minText, 12.5 * u)
+        var rows: [(String, CGFloat, String, UIColor)] = []   // text, size, font, colour
+        rows.append((Loc.t("weekly"), ts, Theme.title, Theme.gold))
+        rows.append((Loc.t("hero.\(week.hero.rawValue)") + "  ·  " + Loc.t("select.omen", week.omen), hs, Theme.title, Theme.cream))
+        for r in [week.rule, week.rule2].compactMap({ $0 }) {
+            rows.append((Loc.t("rule.\(r.rawValue)"), ns, Theme.title, Theme.gold))
+            for line in Theme.wrap(Loc.t("ruled.\(r.rawValue)"), font: Theme.number, size: ds, width: w).prefix(3) {
+                rows.append((line, ds, Theme.number, Theme.cream))
+            }
+        }
+        if let best = Store.profile.dailyBest[week.key] { rows.append((Loc.t("weekly.best", best), hs, Theme.title, Theme.gold)) }
+        let total = rows.reduce(CGFloat(0)) { $0 + $1.1 * 1.32 }
+        var y = logo.position.y - logo.size.height / 2 - 6 * u
+        if y - total < buttonsTop + 6 * u {
+            // No room under the logo (small phones): the card takes the logo's place.
+            logo.removeFromParent()
+            y = min(area.maxY - 8 * u, (area.maxY + buttonsTop) / 2 + total / 2)
+        }
+        if let pt = Art.tex("panel_large") {
+            let plate = SKSpriteNode(texture: pt)
+            plate.centerRect = CGRect(x: 0.3, y: 0.3, width: 0.4, height: 0.4)
+            plate.size = CGSize(width: w + 44 * u, height: total + 26 * u)
+            plate.position = CGPoint(x: area.midX, y: y - total / 2)
+            plate.zPosition = 5; plate.alpha = 0.94
+            stage.addChild(plate)
+        }
+        for (text, size, font, color) in rows {
+            let l = Theme.label(text, size: size, font: font, color: color, stroke: 3)
+            l.verticalAlignmentMode = .center
+            l.position = CGPoint(x: area.midX, y: y - size * 0.66); l.zPosition = 6
+            Theme.fit(l, width: w)
+            stage.addChild(l)
+            y -= size * 1.32
+        }
+        let back = ButtonNode(art: "btn_secondary", size: CGSize(width: bw, height: bh))
+        Theme.set(back.caption, Loc.t("btn.back"), size: 18 * u, font: Theme.title)
+        back.caption.verticalAlignmentMode = .center
+        back.position = CGPoint(x: area.midX - bw / 2 - 6 * u, y: area.minY + 4 * u + bh / 2); back.zPosition = 6
+        back.action = { [weak self] in self?.weeklyCard = false; self?.layout() }
+        stage.addChild(back); buttons.append(back)
+        let go = ButtonNode(art: "btn_primary", size: CGSize(width: bw, height: bh))
+        Theme.set(go.caption, Loc.t("btn.continue"), size: 18 * u, font: Theme.title)
+        go.caption.verticalAlignmentMode = .center
+        go.position = CGPoint(x: area.midX + bw / 2 + 6 * u, y: back.position.y); go.zPosition = 6
+        go.action = { [weak self] in
+            // A saved run is asked about first, as before.
+            if hasSave { self?.confirmNew = true; self?.confirmWeekly = true; self?.confirmDaily = false; self?.layout() }
+            else { Director.shared.startWeekly() }
+        }
+        stage.addChild(go); buttons.append(go)
+    }
+}
+
 /// End of a run: banner, numbers, stardust and anything newly unlocked.
 final class RunEndScene: MenuScene {
     override var showsRunBar: Bool { false }
@@ -424,6 +489,8 @@ final class RunEndScene: MenuScene {
     var keepsake = false
     /// Medals earned by this run that this screen does not already show (arcana and the Star of Fate have their own moment).
     var medals: [Achievement] = []
+    /// A free player's run that cleared act 1 and was closed at the offer (R15): shown as a result, not a defeat.
+    var trialCleared = false
     private var toasted = false
     init(summary: RunSummary, earned: (stardust: Int, milestones: [Milestone], heroes: [HeroID])) {
         self.summary = summary; self.earned = earned; super.init(size: .zero)
@@ -434,15 +501,18 @@ final class RunEndScene: MenuScene {
 
     override func build() {
         if !medals.isEmpty, !toasted { toasted = true; MedalToast.show(medals, in: stage, area: area, u: u, after: 1.6) }
-        let banner = Art.sprite(summary.won ? "banner_victory" : "banner_defeat", width: min(area.width * 0.42, 330 * u))
+        // R15: a free player's cleared act 1 is a result, not a defeat: «Act I Cleared» on the victory banner.
+        let good = summary.won || trialCleared
+        let banner = Art.sprite(good ? "banner_victory" : "banner_defeat", width: min(area.width * 0.42, 330 * u))
         banner.position = CGPoint(x: area.midX, y: area.maxY - banner.size.height / 2)
         banner.zPosition = 5
         stage.addChild(banner)
-        let bt = Theme.label(Loc.t(summary.won ? "victory" : "defeat"), size: 30 * u, font: Theme.title, color: summary.won ? Theme.gold : Theme.damage)
+        let bt = Theme.label(trialCleared ? Loc.t("finale.title", "I") : Loc.t(summary.won ? "victory" : "defeat"), size: 30 * u, font: Theme.title, color: good ? Theme.gold : Theme.damage)
+        Theme.fit(bt, width: banner.size.width * 0.62)
         bt.position = CGPoint(x: 0, y: banner.size.height * 0.02); bt.zPosition = 1
         Theme.fit(bt, width: banner.size.width * 0.55)
         banner.addChild(bt)
-        if summary.won { FX.bloom(keepsake ? "vfx_star_of_fate" : "vfx_rays", in: stage, at: banner.position, side: area.width * 0.7, z: 4, duration: keepsake ? 3.2 : 2.5, spin: keepsake ? 0.25 : 0.6, peak: 0.6) }
+        if good { FX.bloom(keepsake ? "vfx_star_of_fate" : "vfx_rays", in: stage, at: banner.position, side: area.width * 0.7, z: 4, duration: keepsake ? 3.2 : 2.5, spin: keepsake ? 0.25 : 0.6, peak: 0.6) }
         let s = summary.stats
         let rows: [(String, String)] = [
             (Loc.t("end.reached"), Loc.t("end.act", summary.act)),

@@ -54,6 +54,7 @@ final class Director {
         case "reward": run.debugReward(.fight)
         case "reward_elite": run.debugReward(.elite)
         case "home": present(HomeScene()); return
+        case "home_weekly": let h = HomeScene(); h.weeklyCard = true; present(h); return
         case "select": present(HeroSelectScene()); return
         case "select_locked": Store.profile.unlockedHeroes = Set(HeroID.allCases); present(HeroSelectScene()); return
         case "stars": Store.profile.stardust = 120; present(ConstellationScene(hero: .knight)); return
@@ -138,6 +139,28 @@ final class Director {
         if trialCleared || summary.daily.map({ !$0.contains("-W") }) == true { submitRanked(summary, run: old) }
         _ = Store.profile.record(summary, arcanaSeen: old.arcana, abandoned: !trialCleared)
         Store.saveProfile()
+    }
+
+    /// A free player closes the run that cleared act 1 (R15, players panel: it paid nothing visible, the stardust and
+    /// the new hero arrived silently inside the next run). Recorded once as a played run, the save is cleared, and the
+    /// run-end screen shows what it earned. Buying from the offer instead still continues the run.
+    func closeTrial(_ old: RunState) {
+        let summary = RunSummary(run: old, daily: dailyKey(for: old))
+        let before = Store.profile
+        submitRanked(summary, run: old)
+        let earned = Store.profile.record(summary, arcanaSeen: old.arcana, abandoned: false)
+        Store.saveProfile()
+        runStarted = false
+        Store.saveRun(nil)
+        let end = RunEndScene(summary: summary, earned: earned)
+        end.trialCleared = true
+        let had = Set(Achievement.earned(in: before).map(\.id))
+        end.medals = Achievement.earned(in: Store.profile).filter { a in
+            if case .arcana = a { return false }
+            if case .starOfFate = a { return false }
+            return !had.contains(a.id)
+        }
+        present(end)
     }
 
     /// Sends a ranked run's score to its table, if the run is a fair entry (R14): its own day or week is still
