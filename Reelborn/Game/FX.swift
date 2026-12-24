@@ -136,7 +136,7 @@ enum FX {
             // «1800»), alternating sides, and only a little lower. Every candidate is checked before it is taken.
             var found = false
             search: for n in 1...4 {
-                for side in [CGFloat(1), CGFloat(-1)] {
+                for side in [CGFloat(-1), CGFloat(1)] {   // the hero's side first (R15: «250» stepped right and stood by the next foe)
                     let c = capped(CGPoint(x: first.p.x + side * ((first.w + w) / 2 + 6) * CGFloat(n), y: p.y - hgt * 0.25 * CGFloat(n)))
                     if blocker(key, c, w, hgt, rise, start, end) == nil { q = c; found = true; break search }
                 }
