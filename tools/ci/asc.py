@@ -990,6 +990,41 @@ def cmd_store_basics(switch_date=None):
         say("- price: " + ("Free" if regular is None else (f"$2.99 until {switch_date}, then $4.99" if switch_date else "$4.99")))
     except Exception as e: say(f"- price ERROR {e}")
 
+def _gc_versions():
+    """Game Center boards with their newest version: [(vendorId, boardId, versionId, state)]. Read only."""
+    aid = app_id(); out = []
+    gcd = call("GET", f"/apps/{aid}/gameCenterDetail").get("data")
+    if not gcd: return None, out
+    for path in (f"/v1/gameCenterDetails/{gcd['id']}/gameCenterLeaderboardsV2", f"/v1/gameCenterDetails/{gcd['id']}/gameCenterLeaderboards"):
+        try: boards = paged(path)
+        except RuntimeError as e: say(f"- {path.rsplit('/', 1)[1]}: {str(e)[:200]}"); continue
+        for b in boards:
+            a = b["attributes"]; vid = state = None
+            try:
+                vs = paged(f"/v2/gameCenterLeaderboards/{b['id']}/versions")
+                if vs:
+                    v = max(vs, key=lambda x: x["attributes"].get("version", 0))
+                    vid, state = v["id"], v["attributes"].get("state")
+            except RuntimeError as e: state = "versions: " + str(e)[:160]
+            out.append((a.get("vendorIdentifier"), b["id"], vid, state, a))
+        if out: break
+    return gcd, out
+
+def cmd_gc_show():
+    """What App Store Connect holds for Game Center: the boards, their version states, the store version's switch."""
+    gcd, rows = _gc_versions()
+    if not gcd: say("- Game Center is not enabled for the app (run `gamecenter`)"); return
+    say(f"- gameCenterDetail {gcd['id']}: {json.dumps(gcd['attributes'])}")
+    for vend, bid, vid, state, a in rows:
+        say(f"- board {vend}: version {vid} state {state}; recurs {a.get('recurrenceRule')} from {a.get('recurrenceStartDate')}, archived {a.get('archived')}")
+    if not rows: say("- no boards")
+    v, _ = editable_version()
+    if v:
+        try:
+            cur = call("GET", f"/appStoreVersions/{v['id']}/gameCenterAppVersion").get("data")
+            say(f"- store version {v['attributes'].get('versionString')}: gameCenterAppVersion {cur['id'] + ' ' + json.dumps(cur['attributes']) if cur else 'NONE (run gc_version)'}")
+        except Exception as e: say(f"- store version {v['attributes'].get('versionString')}: {str(e)[:200]}")
+
 def cmd_gc_version():
     """Enable Game Center for the editable store version (gameCenterAppVersions -> appStoreVersion)."""
     v, _ = editable_version()
@@ -1124,7 +1159,7 @@ if __name__ == "__main__":
         else:
             {"review_prep": cmd_review_prep, "iap_status": cmd_iap_status, "iap_shots": cmd_iap_shots, "status": cmd_status, "bundle": cmd_bundle, "testflight": cmd_testflight,
              "iaps": cmd_iaps, "iap_notes": cmd_iap_notes, "builds": cmd_builds, "compliance": cmd_compliance, "subs": cmd_subs, "gamecenter": cmd_gamecenter, "crashes": cmd_crashes, "certs": cmd_certs, "diag": cmd_diag, "certs_snapshot": cmd_certs_snapshot, "certs_revoke_new": cmd_certs_revoke_new, "certs_revoke_api": cmd_certs_revoke_api, "age_show": cmd_age_show, "review_show": cmd_review_show, "age_set": cmd_age_set,
-             "meta_show": cmd_meta_show, "subtitle_push": cmd_subtitle_push, "set_version": cmd_set_version, "gc_version": cmd_gc_version, "cancel_review": cmd_cancel_review, "versions": cmd_versions, "sub_items": cmd_sub_items, "resubmit": cmd_resubmit, "content_rights": cmd_content_rights}[c]()
+             "meta_show": cmd_meta_show, "subtitle_push": cmd_subtitle_push, "set_version": cmd_set_version, "gc_version": cmd_gc_version, "gc_show": cmd_gc_show, "cancel_review": cmd_cancel_review, "versions": cmd_versions, "sub_items": cmd_sub_items, "resubmit": cmd_resubmit, "content_rights": cmd_content_rights}[c]()
         code = 0
     except Exception as e:
         say(f"- ERROR: {e}"); code = 1
