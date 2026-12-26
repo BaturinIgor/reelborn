@@ -43,7 +43,7 @@ final class EventScene: SKScene {
         u = min(area.height / 390, area.width / 760)
         let ev = Events.event(eventID)
 
-        let bg = SKSpriteNode(texture: Art.first(["bg_map", "bg_menu"]))
+        let bg = SKSpriteNode(texture: Art.first(["bg_event", "bg_map", "bg_menu"]))   // art 430: the fortune-teller's corner
         if let t = bg.texture {
             let k = max(size.width / t.size().width, size.height / t.size().height)
             bg.size = CGSize(width: t.size().width * k, height: t.size().height * k)

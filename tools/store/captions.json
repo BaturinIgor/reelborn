@@ -1,26 +1,286 @@
 {
- "order": ["store_battle", "store_boss", "store_select", "reward", "map", "finale"],
- "en-US": ["Chain living symbols into giant combos", "Break the bosses of three dark worlds", "Five heroes, five ultimates", "Build a bag that breaks the rules", "Choose your path through the dark", "Cut the thread of the Fate Weaver"],
- "en-GB": ["Chain living symbols into giant combos", "Break the bosses of three dark worlds", "Five heroes, five ultimates", "Build a bag that breaks the rules", "Choose your path through the dark", "Cut the thread of the Fate Weaver"],
- "ru": ["Собирай живые символы в огромные комбо", "Сокруши боссов трёх тёмных миров", "Пять героев, пять ульт", "Собери мешок, ломающий правила", "Выбирай путь сквозь тьму", "Оборви нить Ткачихи Судеб"],
- "de-DE": ["Verkette lebende Symbole zu Riesen-Combos", "Bezwinge die Bosse dreier dunkler Welten", "Fünf Helden, fünf Ultimates", "Bau einen Beutel, der Regeln bricht", "Wähle deinen Weg durch die Dunkelheit", "Durchtrenne den Faden der Schicksalsweberin"],
- "fr-FR": ["Enchaîne des symboles vivants en combos géants", "Terrasse les boss de trois mondes obscurs", "Cinq héros, cinq ultimes", "Crée un sac qui brise les règles", "Choisis ta route dans les ténèbres", "Tranche le fil de la Tisseuse du Destin"],
- "es-ES": ["Encadena símbolos vivos en combos gigantes", "Derrota a los jefes de tres mundos oscuros", "Cinco héroes, cinco definitivas", "Crea una bolsa que rompe las reglas", "Elige tu camino en la oscuridad", "Corta el hilo de la Tejedora del Destino"],
- "it": ["Concatena simboli viventi in combo giganti", "Abbatti i boss di tre mondi oscuri", "Cinque eroi, cinque ultimate", "Crea una borsa che infrange le regole", "Scegli la tua via nell'oscurità", "Taglia il filo della Tessitrice del Fato"],
- "pt-BR": ["Encadeie símbolos vivos em combos gigantes", "Derrote os chefes de três mundos sombrios", "Cinco heróis, cinco supremos", "Monte uma bolsa que quebra as regras", "Escolha seu caminho na escuridão", "Corte o fio da Tecelã do Destino"],
- "nl-NL": ["Koppel levende symbolen tot gigantische combo's", "Versla de bazen van drie duistere werelden", "Vijf helden, vijf ultimates", "Bouw een zak die de regels breekt", "Kies je pad door het duister", "Knip de draad van de Lotsweefster door"],
- "pl": ["Łącz żywe symbole w gigantyczne kombo", "Pokonaj bossów trzech mrocznych światów", "Pięciu bohaterów, pięć superciosów", "Zbuduj sakwę łamiącą zasady", "Wybierz ścieżkę przez mrok", "Przetnij nić Tkaczki Losu"],
- "tr": ["Yaşayan sembolleri dev kombolara bağla", "Üç karanlık dünyanın patronlarını yık", "Beş kahraman, beş ulti", "Kuralları yıkan bir çanta kur", "Karanlıkta yolunu seç", "Kader Dokumacısı'nın ipini kes"],
- "sv": ["Kedja levande symboler till jättecombos", "Krossa bossarna i tre mörka världar", "Fem hjältar, fem ultimates", "Bygg en påse som bryter reglerna", "Välj din väg genom mörkret", "Klipp Ödesväverskans tråd"],
- "da": ["Kæd levende symboler sammen til kæmpe-combos", "Knus bosserne i tre mørke verdener", "Fem helte, fem ultimates", "Byg en pose, der bryder reglerne", "Vælg din vej gennem mørket", "Klip Skæbnevæverskens tråd"],
- "no": ["Lenk levende symboler til gigantiske comboer", "Knus bossene i tre mørke verdener", "Fem helter, fem ultimates", "Bygg en pose som bryter reglene", "Velg din vei gjennom mørket", "Klipp Skjebnevevers tråd"],
- "fi": ["Ketjuta elävät symbolit jättikomboiksi", "Murskaa kolmen synkän maailman pomot", "Viisi sankaria, viisi ultia", "Rakenna pussi, joka rikkoo säännöt", "Valitse polkusi pimeyden halki", "Katkaise Kohtalonkutojan lanka"],
- "uk": ["Збирай живі символи у величезні комбо", "Здолай босів трьох темних світів", "П'ять героїв, п'ять ульт", "Збери торбу, що ламає правила", "Обирай шлях крізь темряву", "Обірви нитку Ткалі Доль"],
- "ja": ["生きたシンボルで巨大コンボを繋げ", "三つの闇の世界のボスを打ち破れ", "5人の英雄、5つの必殺技", "ルールを壊す袋を作れ", "闇を抜ける道を選べ", "運命の織り手の糸を断て"],
- "ko": ["살아 있는 심볼로 거대한 콤보를 이어라", "세 어둠의 세계의 보스를 쓰러뜨려라", "다섯 영웅, 다섯 궁극기", "규칙을 깨는 가방을 만들어라", "어둠 속에서 길을 선택하라", "운명의 직조자의 실을 끊어라"],
- "zh-Hans": ["串联活的符号，打出巨额连击", "击败三个黑暗世界的首领", "五位英雄，五种终极技", "打造打破规则的背包", "在黑暗中选择你的道路", "斩断命运织女的丝线"],
- "zh-Hant": ["串聯活的符號，打出巨額連擊", "擊敗三個黑暗世界的首領", "五位英雄，五種終極技", "打造打破規則的背包", "在黑暗中選擇你的道路", "斬斷命運織女的絲線"],
- "th": ["เชื่อมสัญลักษณ์มีชีวิตเป็นคอมโบมหึมา", "โค่นบอสแห่งสามโลกมืด", "ห้าฮีโร่ ห้าท่าไม้ตาย", "สร้างถุงที่แหกทุกกฎ", "เลือกเส้นทางฝ่าความมืด", "ตัดด้ายของผู้ทอชะตา"],
- "id": ["Rangkai simbol hidup jadi kombo raksasa", "Tumbangkan bos tiga dunia kelam", "Lima pahlawan, lima jurus pamungkas", "Racik kantong yang melanggar aturan", "Pilih jalanmu menembus kegelapan", "Putuskan benang Sang Penenun Takdir"],
- "vi": ["Nối biểu tượng sống thành combo khổng lồ", "Hạ gục trùm của ba thế giới tăm tối", "Năm anh hùng, năm tuyệt chiêu", "Tạo túi đồ phá mọi luật lệ", "Chọn lối đi xuyên bóng tối", "Cắt đứt sợi chỉ của Thợ Dệt Định Mệnh"]
+ "order": [
+  {
+   "shot": "store_boss",
+   "tag": true
+  },
+  {
+   "shot": "boss2",
+   "sub": true
+  },
+  {
+   "shot": "store_select",
+   "tag": true
+  },
+  {
+   "shot": "reward"
+  },
+  {
+   "shot": "store_battle",
+   "tag": true
+  },
+  {
+   "shot": "map"
+  },
+  {
+   "shot": "finale"
+  }
+ ],
+ "tag": {
+  "en-US": "Full Game",
+  "en-GB": "Full Game",
+  "ru": "Полная игра",
+  "de-DE": "Vollversion",
+  "fr-FR": "Jeu complet",
+  "es-ES": "Juego completo",
+  "it": "Gioco completo",
+  "pt-BR": "Jogo completo",
+  "nl-NL": "Volledige game",
+  "pl": "Pełna gra",
+  "tr": "Tam oyun",
+  "sv": "Hela spelet",
+  "da": "Hele spillet",
+  "no": "Hele spillet",
+  "fi": "Koko peli",
+  "uk": "Повна гра",
+  "ja": "フルゲーム",
+  "ko": "정식 게임",
+  "zh-Hans": "完整游戏",
+  "zh-Hant": "完整遊戲",
+  "th": "เกมเต็ม",
+  "id": "Game penuh",
+  "vi": "Bản đầy đủ"
+ },
+ "sub": {
+  "en-US": "Acts 2 and 3 await in the Full Game",
+  "en-GB": "Acts 2 and 3 await in the Full Game",
+  "ru": "Акты 2 и 3 ждут в полной игре",
+  "de-DE": "Akt 2 und 3 warten in der Vollversion",
+  "fr-FR": "Les actes 2 et 3 t'attendent dans le jeu complet",
+  "es-ES": "Los actos 2 y 3 esperan en el juego completo",
+  "it": "Gli atti 2 e 3 ti aspettano nel gioco completo",
+  "pt-BR": "Os atos 2 e 3 esperam no jogo completo",
+  "nl-NL": "Akte 2 en 3 wachten in de volledige game",
+  "pl": "Akty 2 i 3 czekają w pełnej grze",
+  "tr": "2. ve 3. perde tam oyunda seni bekliyor",
+  "sv": "Akt 2 och 3 väntar i hela spelet",
+  "da": "Akt 2 og 3 venter i hele spillet",
+  "no": "Akt 2 og 3 venter i hele spillet",
+  "fi": "Näytökset 2 ja 3 odottavat koko pelissä",
+  "uk": "Акти 2 і 3 чекають у повній грі",
+  "ja": "第2幕と第3幕はフルゲームで",
+  "ko": "2막과 3막은 정식 게임에서",
+  "zh-Hans": "第二幕和第三幕在完整游戏中等你",
+  "zh-Hant": "第二幕和第三幕在完整游戏中等你",
+  "th": "องก์ 2 และ 3 รออยู่ในเกมเต็ม",
+  "id": "Babak 2 dan 3 menanti di game penuh",
+  "vi": "Hồi 2 và 3 chờ bạn trong bản đầy đủ"
+ },
+ "en-US": [
+  "Spin. Line up. Crush.",
+  "Act 1: face the Bellringer",
+  "Five heroes, five ultimates",
+  "Build a bag that breaks the rules",
+  "Chain living symbols into giant combos",
+  "Choose your path through the dark",
+  "Cut the thread of the Fate Weaver"
+ ],
+ "en-GB": [
+  "Spin. Line up. Crush.",
+  "Act 1: face the Bellringer",
+  "Five heroes, five ultimates",
+  "Build a bag that breaks the rules",
+  "Chain living symbols into giant combos",
+  "Choose your path through the dark",
+  "Cut the thread of the Fate Weaver"
+ ],
+ "ru": [
+  "Крути. Собирай линию. Круши.",
+  "Акт 1: одолей Звонаря",
+  "Пять героев, пять ульт",
+  "Собери мешок, ломающий правила",
+  "Собирай живые символы в огромные комбо",
+  "Выбирай путь сквозь тьму",
+  "Оборви нить Ткачихи Судеб"
+ ],
+ "de-DE": [
+  "Drehen. Reihen. Zerschmettern.",
+  "Akt 1: Stell dich dem Grabglöckner",
+  "Fünf Helden, fünf Ultimates",
+  "Bau einen Beutel, der Regeln bricht",
+  "Verkette lebende Symbole zu Riesen-Combos",
+  "Wähle deinen Weg durch die Dunkelheit",
+  "Durchtrenne den Faden der Schicksalsweberin"
+ ],
+ "fr-FR": [
+  "Tourne. Aligne. Écrase.",
+  "Acte 1 : affronte le Sonneur",
+  "Cinq héros, cinq ultimes",
+  "Crée un sac qui brise les règles",
+  "Enchaîne des symboles vivants en combos géants",
+  "Choisis ta route dans les ténèbres",
+  "Tranche le fil de la Tisseuse du Destin"
+ ],
+ "es-ES": [
+  "Gira. Alinea. Aplasta.",
+  "Acto 1: enfréntate al Campanero",
+  "Cinco héroes, cinco definitivas",
+  "Crea una bolsa que rompe las reglas",
+  "Encadena símbolos vivos en combos gigantes",
+  "Elige tu camino en la oscuridad",
+  "Corta el hilo de la Tejedora del Destino"
+ ],
+ "it": [
+  "Gira. Allinea. Distruggi.",
+  "Atto 1: affronta il Campanaro",
+  "Cinque eroi, cinque ultimate",
+  "Crea una borsa che infrange le regole",
+  "Concatena simboli viventi in combo giganti",
+  "Scegli la tua via nell'oscurità",
+  "Taglia il filo della Tessitrice del Fato"
+ ],
+ "pt-BR": [
+  "Gire. Alinhe. Esmague.",
+  "Ato 1: enfrente o Sineiro",
+  "Cinco heróis, cinco supremos",
+  "Monte uma bolsa que quebra as regras",
+  "Encadeie símbolos vivos em combos gigantes",
+  "Escolha seu caminho na escuridão",
+  "Corte o fio da Tecelã do Destino"
+ ],
+ "nl-NL": [
+  "Draai. Maak een lijn. Verpletter.",
+  "Akte 1: trotseer de Grafklokkenluider",
+  "Vijf helden, vijf ultimates",
+  "Bouw een zak die de regels breekt",
+  "Koppel levende symbolen tot gigantische combo's",
+  "Kies je pad door het duister",
+  "Knip de draad van de Lotsweefster door"
+ ],
+ "pl": [
+  "Kręć. Układaj linie. Miażdż.",
+  "Akt 1: zmierz się z Dzwonnikiem",
+  "Pięciu bohaterów, pięć superciosów",
+  "Zbuduj sakwę łamiącą zasady",
+  "Łącz żywe symbole w gigantyczne kombo",
+  "Wybierz ścieżkę przez mrok",
+  "Przetnij nić Tkaczki Losu"
+ ],
+ "tr": [
+  "Çevir. Diz. Ez.",
+  "1. Perde: Mezar Çancısı ile yüzleş",
+  "Beş kahraman, beş ulti",
+  "Kuralları yıkan bir çanta kur",
+  "Yaşayan sembolleri dev kombolara bağla",
+  "Karanlıkta yolunu seç",
+  "Kader Dokumacısı'nın ipini kes"
+ ],
+ "sv": [
+  "Snurra. Rada upp. Krossa.",
+  "Akt 1: möt Gravringaren",
+  "Fem hjältar, fem ultimates",
+  "Bygg en påse som bryter reglerna",
+  "Kedja levande symboler till jättecombos",
+  "Välj din väg genom mörkret",
+  "Klipp Ödesväverskans tråd"
+ ],
+ "da": [
+  "Drej. Stil på linje. Knus.",
+  "Akt 1: mød Gravklokkeren",
+  "Fem helte, fem ultimates",
+  "Byg en pose, der bryder reglerne",
+  "Kæd levende symboler sammen til kæmpe-combos",
+  "Vælg din vej gennem mørket",
+  "Klip Skæbnevæverskens tråd"
+ ],
+ "no": [
+  "Snurr. Still på linje. Knus.",
+  "Akt 1: møt Gravringeren",
+  "Fem helter, fem ultimates",
+  "Bygg en pose som bryter reglene",
+  "Lenk levende symboler til gigantiske comboer",
+  "Velg din vei gjennom mørket",
+  "Klipp Skjebnevevers tråd"
+ ],
+ "fi": [
+  "Pyöritä. Rivitä. Murskaa.",
+  "Näytös 1: kohtaa Hautakellonsoittaja",
+  "Viisi sankaria, viisi ultia",
+  "Rakenna pussi, joka rikkoo säännöt",
+  "Ketjuta elävät symbolit jättikomboiksi",
+  "Valitse polkusi pimeyden halki",
+  "Katkaise Kohtalonkutojan lanka"
+ ],
+ "uk": [
+  "Крути. Збирай лінію. Трощи.",
+  "Акт 1: здолай Дзвонаря",
+  "П'ять героїв, п'ять ульт",
+  "Збери торбу, що ламає правила",
+  "Збирай живі символи у величезні комбо",
+  "Обирай шлях крізь темряву",
+  "Обірви нитку Ткалі Доль"
+ ],
+ "ja": [
+  "回せ。揃えろ。打ち砕け。",
+  "第1幕：墓の鐘つきに挑め",
+  "5人の英雄、5つの必殺技",
+  "ルールを壊す袋を作れ",
+  "生きたシンボルで巨大コンボを繋げ",
+  "闇を抜ける道を選べ",
+  "運命の織り手の糸を断て"
+ ],
+ "ko": [
+  "돌려라. 맞춰라. 부숴라.",
+  "1막: 무덤의 종지기에 맞서라",
+  "다섯 영웅, 다섯 궁극기",
+  "규칙을 깨는 가방을 만들어라",
+  "살아 있는 심볼로 거대한 콤보를 이어라",
+  "어둠 속에서 길을 선택하라",
+  "운명의 직조자의 실을 끊어라"
+ ],
+ "zh-Hans": [
+  "旋转。连线。粉碎。",
+  "第一幕：迎战墓地敲钟人",
+  "五位英雄，五种终极技",
+  "打造打破规则的背包",
+  "串联活的符号，打出巨额连击",
+  "在黑暗中选择你的道路",
+  "斩断命运织女的丝线"
+ ],
+ "zh-Hant": [
+  "旋轉。連線。粉碎。",
+  "第一幕：迎戰墓地敲鐘人",
+  "五位英雄，五種終極技",
+  "打造打破規則的背包",
+  "串聯活的符號，打出巨額連擊",
+  "在黑暗中選擇你的道路",
+  "斬斷命運織女的絲線"
+ ],
+ "th": [
+  "หมุน เรียงแถว บดขยี้",
+  "องก์ 1: เผชิญหน้าคนตีระฆังสุสาน",
+  "ห้าฮีโร่ ห้าท่าไม้ตาย",
+  "สร้างถุงที่แหกทุกกฎ",
+  "เชื่อมสัญลักษณ์มีชีวิตเป็นคอมโบมหึมา",
+  "เลือกเส้นทางฝ่าความมืด",
+  "ตัดด้ายของผู้ทอชะตา"
+ ],
+ "id": [
+  "Putar. Sejajarkan. Hancurkan.",
+  "Babak 1: hadapi Penabuh Lonceng",
+  "Lima pahlawan, lima jurus pamungkas",
+  "Racik kantong yang melanggar aturan",
+  "Rangkai simbol hidup jadi kombo raksasa",
+  "Pilih jalanmu menembus kegelapan",
+  "Putuskan benang Sang Penenun Takdir"
+ ],
+ "vi": [
+  "Quay. Xếp hàng. Nghiền nát.",
+  "Hồi 1: đối đầu Kẻ Rung Chuông Mộ",
+  "Năm anh hùng, năm tuyệt chiêu",
+  "Tạo túi đồ phá mọi luật lệ",
+  "Nối biểu tượng sống thành combo khổng lồ",
+  "Chọn lối đi xuyên bóng tối",
+  "Cắt đứt sợi chỉ của Thợ Dệt Định Mệnh"
+ ]
 }

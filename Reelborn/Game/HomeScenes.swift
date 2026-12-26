@@ -766,20 +766,35 @@ final class RunEndScene: MenuScene {
         let now = p0.stardust, before = max(0, now - earned.stardust)
         let w = 220 * u, h = 12 * u
         let node = SKNode(); node.position = CGPoint(x: p.x, y: p.y - 30 * u); node.alpha = 0; node.zPosition = 5
-        let back = SKShapeNode(rectOf: CGSize(width: w, height: h), cornerRadius: h / 2)
-        back.fillColor = UIColor(white: 0, alpha: 0.55); back.strokeColor = Theme.fate.withAlphaComponent(0.6); back.lineWidth = 1.5 * u
-        node.addChild(back)
-        let fill = SKSpriteNode(color: Theme.fate, size: CGSize(width: w - 4 * u, height: h - 4 * u))
-        fill.anchorPoint = CGPoint(x: 0, y: 0.5); fill.position = CGPoint(x: -w / 2 + 2 * u, y: 0)
         let f0 = min(1, CGFloat(before) / CGFloat(next.cost)), f1 = min(1, CGFloat(now) / CGFloat(next.cost))
-        fill.xScale = max(0.001, f0); node.addChild(fill)
+        // The bar is painted (art 433): a bronze frame with a star at its end and a stardust strip in its groove.
+        // The strip is shown through a mask that grows from the left, so the stardust is revealed, not stretched.
+        let fill = SKSpriteNode(color: .white, size: .zero)
+        var labelY = -h - 6 * u
+        fill.anchorPoint = CGPoint(x: 0, y: 0.5)
+        if let ft = Art.tex("ui_star_bar_frame"), let st = Art.tex("ui_star_bar_fill") {
+            let fw = w * 1.18, fh = fw * ft.size().height / ft.size().width
+            let gx0 = fw * (34.0 / 640 - 0.5), gw = fw * (543.0 / 640), gh = fh * (22.0 / 78)
+            let strip = SKSpriteNode(texture: SKTexture(rect: CGRect(x: 0, y: 0.25, width: 1, height: 0.5), in: st), size: CGSize(width: gw, height: gh))
+            strip.anchorPoint = CGPoint(x: 0, y: 0.5)
+            let crop = SKCropNode(); crop.position = CGPoint(x: gx0, y: 0)
+            fill.size = CGSize(width: gw, height: gh * 1.2)
+            crop.maskNode = fill; crop.addChild(strip); node.addChild(crop)
+            let frame = SKSpriteNode(texture: ft, size: CGSize(width: fw, height: fh)); frame.zPosition = 1
+            node.addChild(frame)
+            labelY = -fh / 2 - 10 * u
+        } else {
+            fill.color = Theme.fate; fill.size = CGSize(width: w - 4 * u, height: h - 4 * u)
+            fill.position = CGPoint(x: -w / 2 + 2 * u, y: 0); node.addChild(fill)
+        }
+        fill.xScale = max(0.001, f0)
         // A free player whose next star belongs to the full game is not told «a new star can be lit»: the bar and
         // the numbers stay, the celebration does not (the meeting called the old line bait).
         let index = Constellation.talents(for: summary.hero).firstIndex { $0.id == next.id } ?? 0
         let ready = now >= next.cost && Purchase.shared.starOpen(index)
         let text = ready ? Loc.t("end.starready") : Loc.t("end.nextstar", min(now, next.cost), next.cost)
         let l = Theme.label(text, size: 13 * u, color: ready ? Theme.gold : Theme.cream, stroke: 3)
-        l.position = CGPoint(x: 0, y: -h - 6 * u); Theme.fit(l, width: w + 60 * u); node.addChild(l)
+        l.position = CGPoint(x: 0, y: labelY); Theme.fit(l, width: w + 60 * u); node.addChild(l)
         stage.addChild(node)
         node.run(.sequence([.wait(forDuration: t), .fadeIn(withDuration: 0.2)]))
         fill.run(.sequence([.wait(forDuration: t + 0.25), .scaleX(to: max(0.001, f1), duration: 0.9)]))

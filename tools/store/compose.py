@@ -8,9 +8,10 @@ from PIL import Image, ImageDraw, ImageFilter, ImageFont
 RAW, OUT, FONTS = sys.argv[1], sys.argv[2], sys.argv[3]
 HERE = os.path.dirname(os.path.abspath(__file__))
 caps = json.load(open(os.path.join(HERE, "captions.json")))
-order = caps.pop("order")
+order = caps.pop("order"); TAG = caps.pop("tag"); SUB = caps.pop("sub")
 GAME = {"en-US": "en", "en-GB": "en", "de-DE": "de", "fr-FR": "fr", "es-ES": "es", "nl-NL": "nl", "no": "nb", "pt-BR": "pt"}
 DEV = {"phone": "APP_IPHONE_67", "pad": "APP_IPAD_PRO_3GEN_129"}
+ONLY = sys.argv[4].split(",") if len(sys.argv) > 4 else None   # locales, for a quick look
 GOLD, INK = (246, 205, 120), (14, 9, 22)
 
 def font_for(loc, size):
@@ -20,7 +21,7 @@ def font_for(loc, size):
     path = os.path.join(FONTS, f)
     return ImageFont.truetype(path, size, index=idx if f.endswith(".ttc") else 0)
 
-def compose(src, text, loc):
+def compose(src, text, loc, tag=None, sub=None):
     shot = Image.open(src).convert("RGB")
     W, H = shot.size
     bg = shot.resize((W // 8, H // 8)).filter(ImageFilter.GaussianBlur(6)).resize((W, H))
@@ -38,23 +39,40 @@ def compose(src, text, loc):
     bg.paste(small, (x, y), mask)
     d = ImageDraw.Draw(bg)
     d.rounded_rectangle((x - 3, y - 3, x + sw + 3, y + sh + 3), r + 3, outline=GOLD, width=max(3, H // 400))
-    size = int(band * 0.46)
+    # A second line (what the purchase adds) sits under the headline, both inside the band.
+    size = int(band * (0.36 if sub else 0.46))
     while size > 20:
         f = font_for(loc, size)
         if d.textlength(text, font=f) <= W * 0.9: break
         size -= 2
-    d.text((W / 2, band * 0.52), text, font=f, fill=GOLD, anchor="mm", stroke_width=max(2, size // 14), stroke_fill=INK)
+    d.text((W / 2, band * (0.34 if sub else 0.52)), text, font=f, fill=GOLD, anchor="mm", stroke_width=max(2, size // 14), stroke_fill=INK)
+    if sub:
+        s2 = int(band * 0.26)
+        while s2 > 16:
+            f2 = font_for(loc, s2)
+            if d.textlength(sub, font=f2) <= W * 0.9: break
+            s2 -= 2
+        d.text((W / 2, band * 0.76), sub, font=f2, fill=(232, 222, 200), anchor="mm", stroke_width=max(2, s2 // 14), stroke_fill=INK)
+    if tag:
+        # Guideline 2.3.2: content that needs the purchase is marked with the purchase's own name (no price words).
+        ts = int(band * 0.24); ft = font_for(loc, ts)
+        tw = d.textlength(tag, font=ft); ph, pw = int(ts * 1.7), int(tw + ts * 1.6)
+        px, py = x + sw - pw - int(H * 0.018), y + sh - ph - int(H * 0.018)
+        d.rounded_rectangle((px, py, px + pw, py + ph), ph // 2, fill=INK, outline=GOLD, width=max(3, H // 400))
+        d.text((px + pw / 2, py + ph / 2), tag, font=ft, fill=GOLD, anchor="mm")
     return bg.convert("RGB")
 
 n = 0
 for dev, kind in DEV.items():
     for loc, lines in caps.items():
+        if ONLY and loc not in ONLY: continue
         lang = GAME.get(loc, loc)
         src_dir = os.path.join(RAW, dev, lang)
         if not os.path.isdir(src_dir): continue
         out = os.path.join(OUT, loc, kind); os.makedirs(out, exist_ok=True)
         i = 0
-        for shot, text in zip(order, lines):
+        for o, text in zip(order, lines):
+            shot = o["shot"]
             src = os.path.join(src_dir, shot + ".png")
             if not os.path.exists(src) or os.path.getsize(src) == 0:
                 # A capture that came out empty (a simulator race): the English frame of the same scene stands in.
@@ -63,5 +81,5 @@ for dev, kind in DEV.items():
                 if not os.path.exists(alt): continue
                 src = alt
             i += 1; n += 1
-            compose(src, text, loc).save(os.path.join(out, f"{i:02d}.png"), optimize=True)
+            compose(src, text, loc, TAG[loc] if o.get("tag") else None, SUB[loc] if o.get("sub") else None).save(os.path.join(out, f"{i:02d}.png"))
 print("composed", n)

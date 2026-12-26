@@ -8,7 +8,8 @@ import ReelbornCore
 final class ActFinaleScene: MenuScene {
     override var showsRunBar: Bool { false }
     override var titleKey: String { "" }
-    override var backgroundArt: [String] { ["bg_act\(cleared)_battle", "bg_menu"] }
+    // Act 1 ends in its own hall after the victory, in dawn light (art 434; reviewers found the screen too dark).
+    override var backgroundArt: [String] { (cleared == 1 ? ["bg_finale"] : []) + ["bg_act\(cleared)_battle", "bg_menu"] }
     private let cleared: Int
     private let done: () -> Void
     private var canLeave = false
@@ -31,7 +32,7 @@ final class ActFinaleScene: MenuScene {
         let dim = SKSpriteNode(color: .black, size: CGSize(width: size.width * 1.2, height: size.height * 1.2))
         dim.position = CGPoint(x: size.width / 2, y: size.height / 2); dim.alpha = 0.35; dim.zPosition = 0
         stage.addChild(dim)
-        dim.run(.fadeAlpha(to: 0.62, duration: 1.2))
+        dim.run(.fadeAlpha(to: cleared == 1 && Art.has("bg_finale") ? 0.36 : 0.62, duration: 1.2))
 
         // 1. The boss, already beaten, flares white and breaks up into pale motes that drift away.
         var bossArt = ["boss_bone_oracle", "boss_tide_bishop", "boss_fate_weaver"][min(max(cleared, 1), 3) - 1]
