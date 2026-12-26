@@ -55,6 +55,7 @@ final class Director {
         case "reward_elite": run.debugReward(.elite)
         case "home": present(HomeScene()); return
         case "home_weekly": let h = HomeScene(); h.weeklyCard = true; present(h); return
+        case "home_practice": Store.profile.dailyBest[Self.today.key] = 780; present(HomeScene()); return
         case "select": present(HeroSelectScene()); return
         case "select_locked": Store.profile.unlockedHeroes = Set(HeroID.allCases); present(HeroSelectScene()); return
         case "stars": Store.profile.stardust = 120; present(ConstellationScene(hero: .knight)); return
@@ -98,7 +99,8 @@ final class Director {
             run.debugEnter(.boss)
         case "story": present(StoryScene(pages: StoryScene.intro + StoryScene.ending) { [weak self] in self?.present(HomeScene()) }); return
         case "settings", "settings_locked": present(SettingsScene()); return
-        case "end":
+        case "end", "end_practice":
+            if shot == "end_practice" { Store.profile.bestScore = 99_999 }
             // A believable finished run, so the screenshot shows the real count-up (not a fresh run's zeros).
             run.debugReward(.fight)
             run.act = 3
@@ -166,13 +168,17 @@ final class Director {
     /// Sends a ranked run's score to its table, if the run is a fair entry (R14): its own day or week is still
     /// running (checked again in GameCenter), it is the day's first attempt, and it was started on the equal
     /// start of this version (a 1.0.1 weekly resumed after the update carries the player's own stars).
-    func submitRanked(_ s: RunSummary, run r: RunState) {
-        guard shot == nil, let key = s.daily else { return }
+    @discardableResult
+    func submitRanked(_ s: RunSummary, run r: RunState) -> String? {
+        guard shot == nil, let key = s.daily else { return nil }
         let weekly = key.contains("-W")
         let d = weekly ? Self.thisWeek : Self.today
-        guard d.key == key, r.seed == d.seed, r.hero == d.hero, r.omenLevel == d.omen, r.bonus == d.bonus() else { return }
-        if !weekly && Store.profile.dailyBest[key] != nil { return }
+        // Returns a short note for the run-end screen when the score stays off the table (R15).
+        guard d.key == key else { return Loc.t(weekly ? "end.weekover" : "end.dayover") }
+        guard r.seed == d.seed, r.hero == d.hero, r.omenLevel == d.omen, r.bonus == d.bonus() else { return nil }
+        if !weekly && Store.profile.dailyBest[key] != nil { return Loc.t("end.practice") }
         GameCenter.submit(s.score, key: key)
+        return nil
     }
 
     func startRun(hero: HeroID, omen: Int) {
@@ -277,12 +283,14 @@ final class Director {
         }
         // A ranked run goes on its table: every finished weekly attempt (the table keeps the best) and a day's
         // first attempt, given up or not. Before `record`, which marks the day as played.
-        if !abandoned || dailyKey.map({ !$0.contains("-W") }) == true { submitRanked(summary, run: run) }
+        var rankNote: String?
+        if !abandoned || dailyKey.map({ !$0.contains("-W") }) == true { rankNote = submitRanked(summary, run: run) }
         let earned = Store.profile.record(summary, arcanaSeen: run.arcana, abandoned: abandoned)
         Store.saveProfile()
         runStarted = false
         Store.saveRun(nil)
         let end = RunEndScene(summary: summary, earned: earned)
+        end.rankNote = shot == "end_practice" ? Loc.t("end.practice") : rankNote
         // 1.0.2 (R8): the Star of Fate is a keepsake, never a roll: the first time each hero beats the Weaver.
         end.keepsake = won && run.act >= 3 && !before.winsByHero.contains(run.hero)
         let had = Set(Achievement.earned(in: before).map(\.id))

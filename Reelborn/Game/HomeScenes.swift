@@ -109,6 +109,12 @@ final class HomeScene: MenuScene {
                 l.position = CGPoint(x: b.position.x + bw / 2 + 10 * u, y: y)
                 l.zPosition = 6
                 stage.addChild(l)
+                // R15: the table keeps a day's first attempt; say so before the player starts another.
+                let ps = max(Theme.minText, 12 * u)
+                let pw = area.maxX - l.position.x - 4 * u
+                let pl = Theme.block(Array(Theme.wrap(Loc.t("daily.practice"), font: Theme.number, size: ps, width: pw).prefix(2)), size: ps, color: Theme.fate, width: pw)
+                pl.position = CGPoint(x: l.position.x + pw / 2, y: y - bh / 2 - ps * 0.75); pl.zPosition = 6
+                stage.addChild(pl)
             } else if i == dailyIndex {
                 // The rule of the day, so the daily reads as a fresh twist and not just another run.
                 // R11: the title and its rule sit together on ONE plate, wrapped inside it (they floated over the arches).
@@ -493,6 +499,8 @@ final class RunEndScene: MenuScene {
     var medals: [Achievement] = []
     /// A free player's run that cleared act 1 and was closed at the offer (R15): shown as a result, not a defeat.
     var trialCleared = false
+    /// R15: why a ranked run did not go on its table (a day's second attempt, or the day turned), as a short stamp.
+    var rankNote: String?
     private var toasted = false
     init(summary: RunSummary, earned: (stardust: Int, milestones: [Milestone], heroes: [HeroID])) {
         self.summary = summary; self.earned = earned; super.init(size: .zero)
@@ -556,6 +564,15 @@ final class RunEndScene: MenuScene {
                 nb.run(.sequence([.wait(forDuration: start + 0.45), .group([.fadeIn(withDuration: 0.1), .scale(to: 1, duration: 0.15)]),
                                   .run { Sound.shared.play(.heavy); Haptics.hit(0.6) }]))
                 stage.addChild(nb)
+            }
+            if i == rows.count - 1, let note = rankNote, !weekBest {
+                let nl = Theme.label(note, size: max(Theme.minText, 13 * u), font: Theme.title, color: Theme.fate, stroke: 3)
+                nl.horizontalAlignmentMode = .left
+                nl.position = CGPoint(x: b.position.x + 70 * u, y: y)
+                Theme.fit(nl, width: 110 * u)
+                nl.alpha = 0
+                nl.run(.sequence([.wait(forDuration: start + 0.45), .fadeIn(withDuration: 0.2)]))
+                stage.addChild(nl)
             }
             y -= 19 * u
         }
@@ -677,7 +694,7 @@ final class RunEndScene: MenuScene {
             let ns = max(Theme.minText, 13 * u)
             let cw = cardH * cardAspect
             let fanW = cw * (1 + fanStep * CGFloat(fanCards.count - 1))
-            let names = fanCards.reversed().map { Loc.t("arc.\($0.rawValue)") }.joined(separator: "  ·  ")
+            let names = fanCards.reversed().map { Loc.t("arc.\($0.rawValue)").replacingOccurrences(of: " ", with: "\u{00A0}") }.joined(separator: "  ·  ")
             let lines = Array(Theme.wrap(names, font: Theme.title, size: ns, width: rightRoom - 4 * u).prefix(3))
             let fanBottom = area.midY + 10 * u - CGFloat(fanCards.count - 1) * 6 * u - cardH / 2
             for (k, line) in lines.enumerated() {

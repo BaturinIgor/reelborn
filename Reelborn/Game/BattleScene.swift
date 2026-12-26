@@ -1314,6 +1314,8 @@ final class BattleScene: SKScene {
             }
         }
         battle.commit()
+        // R15: the turn is saved the moment it is settled, so closing the game during the strike cannot replay it.
+        Store.saveRun(Director.shared.run)
         let after = battle
         play(result: result, before: before, after: after)
     }
