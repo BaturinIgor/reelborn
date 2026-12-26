@@ -589,7 +589,10 @@ final class RunEndScene: MenuScene {
             }
         }
         stage.addChild(dust)
-        addNextStarBar(below: dust.position, appearAt: dustAt + 0.3)
+        // R15 (sound): the star-ready chime waits for the keepsake's and the new hero's own sounds instead of landing
+        // inside the fanfare.
+        let cardsSound = (keepsake && Art.has("card_star_of_fate") ? 2.9 : 0) + (earned.heroes.isEmpty ? 0 : 1.3)
+        addNextStarBar(below: dust.position, appearAt: dustAt + 0.3, readyAfter: cardsSound > 0 ? dustAt + 0.6 + cardsSound : 0)
         // R11: everything beside the stats keeps clear of the astrolabe painted in the middle of bg_menu
         // (ring and side gems span ~35% of the picture's width): new heroes in a column on its left,
         // the arcana fan on its right.
@@ -640,7 +643,7 @@ final class RunEndScene: MenuScene {
                 card.setScale(0.3)
                 card.run(.sequence([.wait(forDuration: at),
                                     .group([.fadeIn(withDuration: 0.2), .scale(to: 1.08, duration: 0.2)]), .scale(to: 1, duration: 0.1),
-                                    .run { if i == 0 { Sound.shared.play(.fanfare, volume: 0.8) } else { Sound.shared.play(.sparkle) } }]))
+                                    .run { if i == 0 && !showKeepsake { Sound.shared.play(.fanfare, volume: 0.8) } else { Sound.shared.play(i == 0 ? .evolve : .sparkle) } }]))   // one fanfare a screen: after the keepsake's, the hero gets a shorter sound
             }
             stage.addChild(card)
         }
@@ -741,7 +744,7 @@ final class RunEndScene: MenuScene {
     }
 
     /// Progress to this hero's next constellation star: the bar fills from before this run to now, so every run visibly moves it.
-    private func addNextStarBar(below p: CGPoint, appearAt t: TimeInterval) {
+    private func addNextStarBar(below p: CGPoint, appearAt t: TimeInterval, readyAfter: TimeInterval = 0) {
         let p0 = Store.profile
         // A free player's goal is never a star of the full game (R14: after the third star the bar counted toward a
         // star they cannot buy): the nearest medal takes its place.
@@ -799,8 +802,9 @@ final class RunEndScene: MenuScene {
         node.run(.sequence([.wait(forDuration: t), .fadeIn(withDuration: 0.2)]))
         fill.run(.sequence([.wait(forDuration: t + 0.25), .scaleX(to: max(0.001, f1), duration: 0.9)]))
         if ready {
-            l.run(.sequence([.wait(forDuration: t + 1.2), .repeatForever(.sequence([.scale(to: 1.08, duration: 0.5), .scale(to: 1, duration: 0.5)]))]))
-            run(.wait(forDuration: t + 1.15)) { [weak self] in
+            let at = max(t + 1.15, readyAfter)
+            l.run(.sequence([.wait(forDuration: at + 0.05), .repeatForever(.sequence([.scale(to: 1.08, duration: 0.5), .scale(to: 1, duration: 0.5)]))]))
+            run(.wait(forDuration: at)) { [weak self] in
                 guard let self else { return }
                 Sound.shared.play(.fateFull); Haptics.hit(0.5)
                 FX.burst(in: self.stage, at: node.position, count: 18, radius: 80 * self.u, size: 9 * self.u, color: Theme.gold)
