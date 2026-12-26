@@ -914,8 +914,19 @@ def cmd_submit(confirm=None):
                 "attributes": {"contentRightsDeclaration": "USES_THIRD_PARTY_CONTENT"}}})["data"]["attributes"]
             say(f"- content rights: {a.get('contentRightsDeclaration')} (licensed CC0/CC BY audio and fonts, credited)")
         except RuntimeError as e: say(f"- content rights ERROR {e}")
+    gc_new = []
+    try:
+        gcd, rows = _gc_versions()
+        gc_new = [(vend, vid) for vend, _, vid, state, _ in rows if vid and state in ("PREPARE_FOR_SUBMISSION", "READY_FOR_REVIEW", "DEVELOPER_REJECTED", "REJECTED")]
+        for vend, _, vid, state, _ in rows: say(f"- board {vend}: {state}" + (" -> goes with this submission" if (vend, vid) in gc_new else ""))
+        if gc_new:
+            gcv = call("GET", f"/appStoreVersions/{v['id']}/gameCenterAppVersion").get("data")
+            if not gcv: raise RuntimeError("Game Center is not switched on for this store version (run gc_version)")
+    except RuntimeError as e:
+        if "gc_version" in str(e): raise
+        say(f"- Game Center check: {str(e)[:200]}")
     if not real:
-        say("- would create reviewSubmission (IOS), add item appStoreVersion, PATCH submitted=true"); return
+        say(f"- would create reviewSubmission (IOS), add item appStoreVersion and {len(gc_new)} board(s), PATCH submitted=true"); return
     rs = next((x for x in ex if x["attributes"].get("state") == "READY_FOR_REVIEW"), None)
     if not rs:
         rs = call("POST", "/reviewSubmissions", {"data": {"type": "reviewSubmissions", "attributes": {"platform": "IOS"},
@@ -929,6 +940,17 @@ def cmd_submit(confirm=None):
         say(f"- item added {it['id']} (appStoreVersion {va.get('versionString')})")
     else:
         say("- version already an item of this submission")
+    # Game Center boards that were never reviewed must ride in the same submission as the version (Apple: "Include
+    # components in the same submission as your app version if this is the first time you're adding them").
+    for vend, vid in gc_new:
+        try:
+            it = call("POST", "/reviewSubmissionItems", {"data": {"type": "reviewSubmissionItems", "relationships": {
+                "reviewSubmission": {"data": {"type": "reviewSubmissions", "id": rs["id"]}},
+                "gameCenterLeaderboardVersion": {"data": {"type": "gameCenterLeaderboardVersions", "id": vid}}}}})["data"]
+            say(f"- item added {it['id']} (board {vend})")
+        except RuntimeError as e:
+            if "already" in str(e).lower(): say(f"- board {vend}: already an item"); continue
+            raise RuntimeError(f"board {vend} not added to the submission, nothing submitted: {e}")
     s = call("PATCH", f"/reviewSubmissions/{rs['id']}", {"data": {"type": "reviewSubmissions", "id": rs["id"],
         "attributes": {"submitted": True}}})["data"]
     say(f"- reviewSubmission {rs['id']}: {s['attributes'].get('state')}")
