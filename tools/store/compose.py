@@ -40,12 +40,12 @@ def compose(src, text, loc, tag=None, sub=None):
     d = ImageDraw.Draw(bg)
     d.rounded_rectangle((x - 3, y - 3, x + sw + 3, y + sh + 3), r + 3, outline=GOLD, width=max(3, H // 400))
     # A second line (what the purchase adds) sits under the headline, both inside the band.
-    size = int(band * (0.36 if sub else 0.46))
+    size = int(band * (0.36 if sub or tag else 0.46))
     while size > 20:
         f = font_for(loc, size)
         if d.textlength(text, font=f) <= W * 0.9: break
         size -= 2
-    d.text((W / 2, band * (0.34 if sub else 0.52)), text, font=f, fill=GOLD, anchor="mm", stroke_width=max(2, size // 14), stroke_fill=INK)
+    d.text((W / 2, band * (0.34 if sub or tag else 0.52)), text, font=f, fill=GOLD, anchor="mm", stroke_width=max(2, size // 14), stroke_fill=INK)
     if sub:
         s2 = int(band * 0.26)
         while s2 > 16:
@@ -55,9 +55,10 @@ def compose(src, text, loc, tag=None, sub=None):
         d.text((W / 2, band * 0.76), sub, font=f2, fill=(232, 222, 200), anchor="mm", stroke_width=max(2, s2 // 14), stroke_fill=INK)
     if tag:
         # Guideline 2.3.2: content that needs the purchase is marked with the purchase's own name (no price words).
-        ts = int(band * 0.24); ft = font_for(loc, ts)
-        tw = d.textlength(tag, font=ft); ph, pw = int(ts * 1.7), int(tw + ts * 1.6)
-        px, py = x + sw - pw - int(H * 0.018), y + sh - ph - int(H * 0.018)
+        # In the caption band under the headline (R16: at the shot's corner it covered the Strike label in five languages).
+        ts = int(band * 0.2); ft = font_for(loc, ts)
+        tw = d.textlength(tag, font=ft); ph, pw = int(ts * 1.6), int(tw + ts * 1.8)
+        px, py = (W - pw) // 2, int(band * 0.76 - ph / 2)
         d.rounded_rectangle((px, py, px + pw, py + ph), ph // 2, fill=INK, outline=GOLD, width=max(3, H // 400))
         d.text((px + pw / 2, py + ph / 2), tag, font=ft, fill=GOLD, anchor="mm")
     return bg.convert("RGB")

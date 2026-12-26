@@ -23,7 +23,8 @@
    "shot": "map"
   },
   {
-   "shot": "finale"
+   "shot": "finale",
+   "tag": true
   }
  ],
  "tag": {
@@ -71,7 +72,7 @@
   "ja": "第2幕と第3幕はフルゲームで",
   "ko": "2막과 3막은 정식 게임에서",
   "zh-Hans": "第二幕和第三幕在完整游戏中等你",
-  "zh-Hant": "第二幕和第三幕在完整游戏中等你",
+  "zh-Hant": "第二幕和第三幕在完整遊戲中等你",
   "th": "องก์ 2 และ 3 รออยู่ในเกมเต็ม",
   "id": "Babak 2 dan 3 menanti di game penuh",
   "vi": "Hồi 2 và 3 chờ bạn trong bản đầy đủ"
@@ -137,7 +138,7 @@
   "Crea una borsa che infrange le regole",
   "Concatena simboli viventi in combo giganti",
   "Scegli la tua via nell'oscurità",
-  "Taglia il filo della Tessitrice del Fato"
+  "Taglia il filo della Tessitrice del destino"
  ],
  "pt-BR": [
   "Gire. Alinhe. Esmague.",
@@ -155,7 +156,7 @@
   "Bouw een zak die de regels breekt",
   "Koppel levende symbolen tot gigantische combo's",
   "Kies je pad door het duister",
-  "Knip de draad van de Lotsweefster door"
+  "Knip de draad van de Lotweefster door"
  ],
  "pl": [
   "Kręć. Układaj linie. Miażdż.",
@@ -173,7 +174,7 @@
   "Kuralları yıkan bir çanta kur",
   "Yaşayan sembolleri dev kombolara bağla",
   "Karanlıkta yolunu seç",
-  "Kader Dokumacısı'nın ipini kes"
+  "Kader Dokuyucu'nun ipini kes"
  ],
  "sv": [
   "Snurra. Rada upp. Krossa.",
@@ -200,7 +201,7 @@
   "Bygg en pose som bryter reglene",
   "Lenk levende symboler til gigantiske comboer",
   "Velg din vei gjennom mørket",
-  "Klipp Skjebnevevers tråd"
+  "Klipp Skjebneveverskens tråd"
  ],
  "fi": [
   "Pyöritä. Rivitä. Murskaa.",
@@ -218,7 +219,7 @@
   "Збери торбу, що ламає правила",
   "Збирай живі символи у величезні комбо",
   "Обирай шлях крізь темряву",
-  "Обірви нитку Ткалі Доль"
+  "Обірви нитку Ткалі Долі"
  ],
  "ja": [
   "回せ。揃えろ。打ち砕け。",
@@ -227,7 +228,7 @@
   "ルールを壊す袋を作れ",
   "生きたシンボルで巨大コンボを繋げ",
   "闇を抜ける道を選べ",
-  "運命の織り手の糸を断て"
+  "運命を織る者の糸を断て"
  ],
  "ko": [
   "돌려라. 맞춰라. 부숴라.",
@@ -236,7 +237,7 @@
   "규칙을 깨는 가방을 만들어라",
   "살아 있는 심볼로 거대한 콤보를 이어라",
   "어둠 속에서 길을 선택하라",
-  "운명의 직조자의 실을 끊어라"
+  "운명을 짜는 자의 실을 끊어라"
  ],
  "zh-Hans": [
   "旋转。连线。粉碎。",
@@ -245,7 +246,7 @@
   "打造打破规则的背包",
   "串联活的符号，打出巨额连击",
   "在黑暗中选择你的道路",
-  "斩断命运织女的丝线"
+  "斩断命运编织者的丝线"
  ],
  "zh-Hant": [
   "旋轉。連線。粉碎。",
@@ -254,7 +255,7 @@
   "打造打破規則的背包",
   "串聯活的符號，打出巨額連擊",
   "在黑暗中選擇你的道路",
-  "斬斷命運織女的絲線"
+  "斬斷命運編織者的絲線"
  ],
  "th": [
   "หมุน เรียงแถว บดขยี้",
@@ -263,7 +264,7 @@
   "สร้างถุงที่แหกทุกกฎ",
   "เชื่อมสัญลักษณ์มีชีวิตเป็นคอมโบมหึมา",
   "เลือกเส้นทางฝ่าความมืด",
-  "ตัดด้ายของผู้ทอชะตา"
+  "ตัดด้ายของผู้ถักทอชะตา"
  ],
  "id": [
   "Putar. Sejajarkan. Hancurkan.",
@@ -281,6 +282,6 @@
   "Tạo túi đồ phá mọi luật lệ",
   "Nối biểu tượng sống thành combo khổng lồ",
   "Chọn lối đi xuyên bóng tối",
-  "Cắt đứt sợi chỉ của Thợ Dệt Định Mệnh"
+  "Cắt đứt sợi chỉ của Kẻ Dệt Định Mệnh"
  ]
 }

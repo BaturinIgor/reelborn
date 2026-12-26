@@ -26,7 +26,10 @@ final class HomeScene: MenuScene {
         var entries: [(String, String, () -> Void)] = []
         if confirmNew {
             // Starting over throws the saved run away: ask first.
-            let q = Theme.paragraph(Loc.t("newrun.q"), size: 16 * u, font: Theme.title, color: Theme.cream, width: min(360 * u, area.width * 0.5), maxLines: 3)
+            // R16: a free player's cleared act 1 is not «lost» by starting over: it pays out first, whichever button
+            // asked (a daily or the weekly started over it used to pay silently).
+            let trial = saved.map { $0.act >= 2 && !Purchase.shared.unlocked } ?? false
+            let q = Theme.paragraph(Loc.t(trial ? "newrun.trial" : "newrun.q"), size: 16 * u, font: Theme.title, color: Theme.cream, width: min(360 * u, area.width * 0.5), maxLines: 3)
             q.position = CGPoint(x: area.midX, y: logo.position.y - logo.size.height / 2 - 18 * u)
             q.zPosition = 6
             stage.addChild(q)
@@ -34,9 +37,9 @@ final class HomeScene: MenuScene {
             // so Back from hero select keeps it.
             let daily = confirmDaily, weekly = confirmWeekly
             entries.append(("btn_secondary", Loc.t("confirm.yes"), {
-                if weekly { Director.shared.startWeekly() } else if daily { Director.shared.startDaily() }
                 // R15: a cleared free act 1 pays out on screen first (stardust, medals, a new hero), then «Again».
-                else if let r = saved, r.act >= 2, !Purchase.shared.unlocked { Director.shared.closeTrial(r) }
+                if trial, let r = saved { Director.shared.closeTrial(r) }
+                else if weekly { Director.shared.startWeekly() } else if daily { Director.shared.startDaily() }
                 else { Director.shared.present(HeroSelectScene()) }
             }))
             entries.append(("btn_primary", Loc.t("confirm.no"), { [weak self] in self?.confirmNew = false; self?.confirmDaily = false; self?.confirmWeekly = false; self?.weeklyCard = false; self?.layout() }))
@@ -112,8 +115,10 @@ final class HomeScene: MenuScene {
                 // R15: the table keeps a day's first attempt; say so before the player starts another.
                 let ps = max(Theme.minText, 12 * u)
                 let pw = area.maxX - l.position.x - 4 * u
-                let pl = Theme.block(Array(Theme.wrap(Loc.t("daily.practice"), font: Theme.number, size: ps, width: pw).prefix(2)), size: ps, color: Theme.fate, width: pw)
-                pl.position = CGPoint(x: l.position.x + pw / 2, y: y - bh / 2 - ps * 0.75); pl.zPosition = 6
+                let pl = Theme.block(Array(Theme.wrap(Loc.t("daily.practice"), font: Theme.number, size: ps, width: pw).prefix(3)), size: ps, color: Theme.fate, width: pw)
+                // R16: two lines dropped the word «practice» itself in ten languages; three fit, the block hangs from the same top.
+                let plLines = min(3, Theme.wrap(Loc.t("daily.practice"), font: Theme.number, size: ps, width: pw).count)
+                pl.position = CGPoint(x: l.position.x + pw / 2, y: y - bh / 2 - ps * 0.75 - CGFloat(max(0, plLines - 2)) * ps * 0.6); pl.zPosition = 6
                 stage.addChild(pl)
             } else if i == dailyIndex {
                 // The rule of the day, so the daily reads as a fresh twist and not just another run.
@@ -448,16 +453,17 @@ extension HomeScene {
         // The plate's gold frame takes about 26 u above and below the text (first frames: the title sat on the frame).
         let pad = 28 * u
         var y = logo.position.y - logo.size.height / 2 - pad
-        if y - total - pad < buttonsTop + 4 * u {
+        let foot = 12 * u   // R16: the last rule line sat on the plate's lower rail (SE, Thai descenders)
+        if y - total - pad - foot < buttonsTop + 4 * u {
             // No room under the logo (small phones): the card takes the logo's place.
             logo.removeFromParent()
-            y = min(area.maxY - pad, (area.maxY + buttonsTop) / 2 + total / 2)
+            y = min(area.maxY - pad, (area.maxY + buttonsTop) / 2 + (total + foot) / 2)
         }
         if let pt = Art.tex("panel_large") {
             let plate = SKSpriteNode(texture: pt)
             plate.centerRect = CGRect(x: 0.3, y: 0.3, width: 0.4, height: 0.4)
-            plate.size = CGSize(width: w + 80 * u, height: total + 2 * pad)
-            plate.position = CGPoint(x: area.midX, y: y - total / 2)
+            plate.size = CGSize(width: w + 80 * u, height: total + 2 * pad + foot)
+            plate.position = CGPoint(x: area.midX, y: y - total / 2 - foot / 2)
             plate.zPosition = 5; plate.alpha = 0.94
             stage.addChild(plate)
         }
@@ -476,7 +482,7 @@ extension HomeScene {
         back.action = { [weak self] in self?.weeklyCard = false; self?.layout() }
         stage.addChild(back); buttons.append(back)
         let go = ButtonNode(art: "btn_primary", size: CGSize(width: bw, height: bh))
-        Theme.set(go.caption, Loc.t("btn.continue"), size: 18 * u, font: Theme.title)
+        Theme.set(go.caption, Loc.t("select.start"), size: 18 * u, font: Theme.title)   // «Begin»: Home's «Continue» means a saved run
         go.caption.verticalAlignmentMode = .center
         go.position = CGPoint(x: area.midX + bw / 2 + 6 * u, y: back.position.y); go.zPosition = 6
         go.action = { [weak self] in
@@ -554,7 +560,7 @@ final class RunEndScene: MenuScene {
                                  .scale(to: 1.25, duration: 0.06), .scale(to: 1, duration: 0.08)]))
             }
             // A weekly attempt that sets the week's best is celebrated the same way (R14).
-            let weekBest = summary.daily.map { $0.contains("-W") && summary.score == (Store.profile.dailyBest[$0] ?? Int.max) } ?? false   // == : an abandoned attempt is not recorded and must not be praised (R15)
+            let weekBest = rankNote == nil && (summary.daily.map { $0.contains("-W") && summary.score == (Store.profile.dailyBest[$0] ?? Int.max) } ?? false)   // == : an abandoned attempt is not recorded and must not be praised (R15)
             if i == rows.count - 1, summary.score > 0,
                weekBest || (summary.daily == nil && Store.profile.runs > 1 && summary.score >= Store.profile.bestScore) {
                 let nb = Theme.label(Loc.t("end.newbest"), size: 15 * u, font: Theme.title, color: Theme.damage, stroke: 3)
@@ -591,7 +597,7 @@ final class RunEndScene: MenuScene {
         stage.addChild(dust)
         // R15 (sound): the star-ready chime waits for the keepsake's and the new hero's own sounds instead of landing
         // inside the fanfare.
-        let cardsSound = (keepsake && Art.has("card_star_of_fate") ? 2.9 : 0) + (earned.heroes.isEmpty ? 0 : 1.3)
+        let cardsSound = (keepsake && Art.has("card_star_of_fate") ? 2.9 : 0) + (earned.heroes.contains { Purchase.shared.heroOpen($0) } ? (keepsake && Art.has("card_star_of_fate") ? 1.3 : 3.0) : 0)   // a hero alone plays the long fanfare; a locked hero is silent
         addNextStarBar(below: dust.position, appearAt: dustAt + 0.3, readyAfter: cardsSound > 0 ? dustAt + 0.6 + cardsSound : 0)
         // R11: everything beside the stats keeps clear of the astrolabe painted in the middle of bg_menu
         // (ring and side gems span ~35% of the picture's width): new heroes in a column on its left,

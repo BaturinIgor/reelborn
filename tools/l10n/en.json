@@ -454,6 +454,7 @@
  "ms.wheel": "Wheel of Fortune",
  "ms.world": "The World",
  "newrun.q": "Start a new run? Your current run will be lost.",
+ "newrun.trial": "Act I is cleared. Close this run and collect its rewards? Act II will need a new run.",
  "node.boss": "Boss",
  "node.boss.d": "The guardian of this world. Defeat it to descend deeper.",
  "node.elite": "Elite",

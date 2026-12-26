@@ -35,7 +35,10 @@ enum Store {
 
     static func loadRun() -> RunState? {
         guard Director.shared.shot == nil, let data = d.data(forKey: runKey) else { return nil }
-        if let r = try? JSONDecoder().decode(RunState.self, from: data) {
+        if var r = try? JSONDecoder().decode(RunState.self, from: data) {
+            // R16: a fight settled at the strike (saved there since 1.0.2) but never reopened is closed here, so its
+            // kills, its boss and a lethal blow are counted whichever button the player presses next.
+            if let b = r.battle, b.phase != .player { r.finishBattle() }
             // A run that ended (e.g. death in an event) but was never recorded because the app was closed
             // before Continue: record it now so its stardust, run count and daily attempt are not lost.
             if r.screen == .victory || r.screen == .defeat {

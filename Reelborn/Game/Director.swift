@@ -149,13 +149,15 @@ final class Director {
     func closeTrial(_ old: RunState) {
         let summary = RunSummary(run: old, daily: dailyKey(for: old))
         let before = Store.profile
-        submitRanked(summary, run: old)
+        let note = submitRanked(summary, run: old)
         let earned = Store.profile.record(summary, arcanaSeen: old.arcana, abandoned: false)
         Store.saveProfile()
         runStarted = false
         Store.saveRun(nil)
         let end = RunEndScene(summary: summary, earned: earned)
         end.trialCleared = true
+        // Only «Practice» is certain here: the day's score may already have been sent when the offer opened.
+        if note == Loc.t("end.practice") { end.rankNote = note }
         let had = Set(Achievement.earned(in: before).map(\.id))
         end.medals = Achievement.earned(in: Store.profile).filter { a in
             if case .arcana = a { return false }

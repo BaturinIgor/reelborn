@@ -349,6 +349,15 @@ final class CoreTests: XCTestCase {
         }
     }
 
+    func testRankedHeroesTakeTurns() {
+        // R16: neighbouring days and weeks never share a hero, across month and year ends too.
+        XCTAssertNotEqual(DailyRun(year: 2027, month: 1, day: 31).hero, DailyRun(year: 2027, month: 2, day: 1).hero)
+        XCTAssertNotEqual(DailyRun(year: 2026, month: 12, day: 31).hero, DailyRun(year: 2027, month: 1, day: 1).hero)
+        XCTAssertNotEqual(DailyRun(year: 2028, month: 2, day: 29).hero, DailyRun(year: 2028, month: 3, day: 1).hero)
+        for day in 1...27 { XCTAssertNotEqual(DailyRun(year: 2027, month: 2, day: day).hero, DailyRun(year: 2027, month: 2, day: day + 1).hero) }
+        for week in 1...51 { XCTAssertNotEqual(DailyRun(weekYear: 2027, week: week).hero, DailyRun(weekYear: 2027, week: week + 1).hero) }
+    }
+
     func testOldRunWithUnknownIdsDecodes() throws {
         var run = RunState(hero: .knight, seed: 11)
         run.enter(run.availableNodes[0].id)

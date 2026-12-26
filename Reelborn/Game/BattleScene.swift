@@ -644,7 +644,8 @@ final class BattleScene: SKScene {
         } else { ultButton.setScale(1); ultReadyText.alpha = 1 }
         ultGlow.removeAllActions()
         if b.ultReady && !ended && !ultWasReady { Sound.shared.play(.fateFull, volume: 0.8); Haptics.hit(0.5) }
-        ultWasReady = b.ultReady && !ended
+        // In a rushed turn the cue is dropped with the other chimes: it is owed until the rush ends (R16).
+        ultWasReady = b.ultReady && !ended && !rushing
         if b.ultReady && !ended {
             ultGlow.run(.repeatForever(.group([.rotate(byAngle: .pi, duration: 6),
                                                .sequence([.fadeAlpha(to: 0.9, duration: 0.7), .fadeAlpha(to: 0.5, duration: 0.7)])])))
@@ -1102,6 +1103,7 @@ final class BattleScene: SKScene {
         guard canAct else { return }
         let cols = (0..<battle.reel.cols).filter { !battle.held.contains($0) }
         guard battle.respin() else { return }
+        Store.saveRun(Director.shared.run)   // R16: a Reweave cannot be undone by closing the game
         lessonDone(.hold)
         busy = true
         refreshControls()
@@ -1119,6 +1121,7 @@ final class BattleScene: SKScene {
         guard canAct, battle.ultReady else { return }
         let before = battle.reel
         guard battle.armUltimate() else { return }
+        Store.saveRun(Director.shared.run)
         lessonDone(.fate)
         busy = true
         shownFate = 0

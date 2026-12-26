@@ -914,17 +914,21 @@ def cmd_submit(confirm=None):
                 "attributes": {"contentRightsDeclaration": "USES_THIRD_PARTY_CONTENT"}}})["data"]["attributes"]
             say(f"- content rights: {a.get('contentRightsDeclaration')} (licensed CC0/CC BY audio and fonts, credited)")
         except RuntimeError as e: say(f"- content rights ERROR {e}")
+    # Fail closed (R16 QA): a version that uses Game Center is never sent without its boards. Any API error, a board
+    # of store_catalog.json missing in App Store Connect or one without a version stops the submit.
     gc_new = []
-    try:
+    want = {lb["vendorId"] for lb in cat.get("leaderboards", [])}
+    if want:
         gcd, rows = _gc_versions()
-        gc_new = [(vend, vid) for vend, _, vid, state, _ in rows if vid and state in ("PREPARE_FOR_SUBMISSION", "READY_FOR_REVIEW", "DEVELOPER_REJECTED", "REJECTED")]
-        for vend, _, vid, state, _ in rows: say(f"- board {vend}: {state}" + (" -> goes with this submission" if (vend, vid) in gc_new else ""))
-        if gc_new:
-            gcv = call("GET", f"/appStoreVersions/{v['id']}/gameCenterAppVersion").get("data")
-            if not gcv: raise RuntimeError("Game Center is not switched on for this store version (run gc_version)")
-    except RuntimeError as e:
-        if "gc_version" in str(e): raise
-        say(f"- Game Center check: {str(e)[:200]}")
+        have = {vend: (vid, state) for vend, _, vid, state, _ in rows}
+        for vend in sorted(want):
+            vid, state = have.get(vend, (None, None))
+            if not vid: raise RuntimeError(f"board {vend}: not found or has no version in App Store Connect ({state}); run gamecenter / gc_show")
+            new = state in ("PREPARE_FOR_SUBMISSION", "READY_FOR_REVIEW", "DEVELOPER_REJECTED", "REJECTED")
+            say(f"- board {vend}: {state}" + (" -> goes with this submission" if new else ""))
+            if new: gc_new.append((vend, vid))
+        if gc_new and not call("GET", f"/appStoreVersions/{v['id']}/gameCenterAppVersion").get("data"):
+            raise RuntimeError("Game Center is not switched on for this store version (run gc_version)")
     if not real:
         say(f"- would create reviewSubmission (IOS), add item appStoreVersion and {len(gc_new)} board(s), PATCH submitted=true"); return
     rs = next((x for x in ex if x["attributes"].get("state") == "READY_FOR_REVIEW"), None)

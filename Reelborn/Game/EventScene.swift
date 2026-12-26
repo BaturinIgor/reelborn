@@ -275,6 +275,7 @@ final class EventScene: SKScene {
         Director.shared.run.choose(event: eventID, choice: k)
         guard run.screen != .event(eventID) else { return }   // could not afford
         done = true
+        Store.saveRun(Director.shared.run)   // R16: a roll (the Sphinx, the well) cannot be retried by closing the game
         Haptics.tap()
         let after = snap()
         // Each change on its own line: losses in red, gains in gold.
