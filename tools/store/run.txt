@@ -1,6 +1,5 @@
-LANGS=en
-JOBS=store_boss:12:26:0 store_battle:3:26:0
-PAD_JOBS=store_boss:12:26:0 store_battle:3:26:0
+LANGS=en ru de fr es pt it nl pl tr sv da nb fi uk ja ko zh-Hans zh-Hant th id vi
+JOBS=store_boss:12:26:t_hit boss2:12:8:1 store_select:1:4:2 reward:5:4:1 store_battle:3:26:t_hit map:1:4:1 finale:1:12:last
+PAD_JOBS=store_boss:12:26:t_hit boss2:12:8:1 store_select:1:4:1 reward:5:4:1 store_battle:3:26:t_hit map:1:4:1 finale:1:20:last
 DEVICES=phone pad
-REVIEW_JOBS=
-PICK=2
+REVIEW_JOBS=paywall:1:6:last

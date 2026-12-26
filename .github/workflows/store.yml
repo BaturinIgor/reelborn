@@ -14,7 +14,7 @@ permissions:
 jobs:
   shots:
     runs-on: ${{ inputs.runner || 'macos-15-intel' }}
-    timeout-minutes: 150
+    timeout-minutes: 330
     steps:
       - uses: actions/checkout@v4
       - name: Xcode
@@ -58,11 +58,14 @@ jobs:
                 D=$(xcrun simctl get_app_container "$SIM" "$BID" data)
                 rm -rf "$D"/Documents/shots
                 xcrun simctl launch "$SIM" "$BID" -seed $SEED -shot $SHOT -lang $L
-                wait_shots "$D" $WAIT
+                if [ "${FRAME#t_}" != "$FRAME" ]; then
+                  # A named moment (t_hit): wait until it is on disk, up to 4x the nominal wait (the Intel simulator's pace varies a lot).
+                  i=0; while [ $i -lt $((WAIT*4)) ] && ! ls "$D"/Documents/shots/${FRAME}*.png >/dev/null 2>&1; do sleep 2; i=$((i+2)); done; sleep 2
+                else wait_shots "$D" $WAIT; fi
                 O=/tmp/out/$DEV/$L; mkdir -p $O
                 if [ "$FRAME" = 0 ]; then for f in "$D"/Documents/shots/*.png; do cp "$f" "$O/${SHOT}_$(basename $f)"; done
                 elif [ "$FRAME" = last ]; then cp "$(ls "$D"/Documents/shots/*.png | sort | tail -1)" "$O/${SHOT}.png"
-                elif [ "${FRAME#t_}" != "$FRAME" ]; then cp "$(ls "$D"/Documents/shots/${FRAME}*.png | sort | head -1)" "$O/${SHOT}.png" 2>/dev/null || cp "$(ls "$D"/Documents/shots/*.png | sort | tail -1)" "$O/${SHOT}.png"   # a named moment, e.g. t_hit
+                elif [ "${FRAME#t_}" != "$FRAME" ]; then cp "$(ls "$D"/Documents/shots/${FRAME}*.png | sort | head -1)" "$O/${SHOT}.png" 2>/dev/null || echo "no $FRAME for $DEV/$L/$SHOT (the English frame stands in)"
                 else F=$(printf %02d $FRAME); cp "$D/Documents/shots/$F.png" "$O/${SHOT}.png" 2>/dev/null || cp "$(ls "$D"/Documents/shots/*.png | sort | tail -1)" "$O/${SHOT}.png"; fi
               done
             done
