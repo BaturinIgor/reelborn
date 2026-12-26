@@ -1,5 +1,6 @@
 LANGS=en
-JOBS=store_boss:12:26:0 store_battle:3:26:0 boss2:12:8:0
-PAD_JOBS=store_boss:12:26:0 store_battle:3:26:0 boss2:12:8:0
+JOBS=store_boss:12:26:0 store_battle:3:26:0
+PAD_JOBS=store_boss:12:26:0 store_battle:3:26:0
 DEVICES=phone pad
 REVIEW_JOBS=
+# pick 2

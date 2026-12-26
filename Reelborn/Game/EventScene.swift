@@ -50,7 +50,7 @@ final class EventScene: SKScene {
         }
         bg.position = CGPoint(x: size.width / 2, y: size.height / 2); bg.zPosition = -100
         stage.addChild(bg)
-        let shade = SKSpriteNode(color: UIColor(white: 0, alpha: 0.42), size: size)
+        let shade = SKSpriteNode(color: UIColor(white: 0, alpha: Art.has("bg_event") ? 0.3 : 0.42), size: size)   // the painted room is calm in the middle and needs less shade than the map
         shade.position = bg.position; shade.zPosition = -99
         stage.addChild(shade)
 

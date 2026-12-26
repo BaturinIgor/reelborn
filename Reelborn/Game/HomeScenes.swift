@@ -776,16 +776,17 @@ final class RunEndScene: MenuScene {
         var labelY = -h - 6 * u
         fill.anchorPoint = CGPoint(x: 0, y: 0.5)
         if let ft = Art.tex("ui_star_bar_frame"), let st = Art.tex("ui_star_bar_fill") {
-            let fw = w * 1.18, fh = fw * ft.size().height / ft.size().width
+            let fw = w * 1.06, fh = fw * ft.size().height / ft.size().width
             let gx0 = fw * (34.0 / 640 - 0.5), gw = fw * (543.0 / 640), gh = fh * (22.0 / 78)
             let strip = SKSpriteNode(texture: SKTexture(rect: CGRect(x: 0, y: 0.25, width: 1, height: 0.5), in: st), size: CGSize(width: gw, height: gh))
             strip.anchorPoint = CGPoint(x: 0, y: 0.5)
-            let crop = SKCropNode(); crop.position = CGPoint(x: gx0, y: 0)
+            // Over the frame: its groove is painted opaque, so the stardust lies in it, not under it.
+            let crop = SKCropNode(); crop.position = CGPoint(x: gx0, y: 0); crop.zPosition = 2
             fill.size = CGSize(width: gw, height: gh * 1.2)
             crop.maskNode = fill; crop.addChild(strip); node.addChild(crop)
             let frame = SKSpriteNode(texture: ft, size: CGSize(width: fw, height: fh)); frame.zPosition = 1
             node.addChild(frame)
-            labelY = -fh / 2 - 10 * u
+            labelY = -fh / 2 - 7 * u
         } else {
             fill.color = Theme.fate; fill.size = CGSize(width: w - 4 * u, height: h - 4 * u)
             fill.position = CGPoint(x: -w / 2 + 2 * u, y: 0); node.addChild(fill)
