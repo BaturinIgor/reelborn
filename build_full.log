@@ -1,0 +1,836 @@
+Command line invocation:
+    /Applications/Xcode_26.3.app/Contents/Developer/usr/bin/xcodebuild build -project Reelborn.xcodeproj -scheme Reelborn -configuration Debug -destination id=4F60AE27-106E-4044-91EA-CF82B8ACCBAB -derivedDataPath /tmp/dd CODE_SIGNING_ALLOWED=NO
+
+Build settings from command line:
+    CODE_SIGNING_ALLOWED = NO
+
+Resolve Package Graph
+
+Resolve Package Graph
+
+
+Resolved source packages:
+  Reelborn: /Users/runner/work/reelborn/reelborn
+
+2026-12-26 19:40:10.374 xcodebuild[13959:36460] [MT] IDERunDestination: Supported platforms for the buildables in the current scheme is empty.
+ComputePackagePrebuildTargetDependencyGraph
+
+Prepare packages
+
+CreateBuildRequest
+
+SendProjectDescription
+
+CreateBuildOperation
+
+ComputeTargetDependencyGraph
+note: Building targets in dependency order
+note: Target dependency graph (3 targets)
+    Target 'Reelborn' in project 'Reelborn'
+        ➜ Explicit dependency on target 'ReelbornCore' in project 'Reelborn'
+    Target 'ReelbornCore' in project 'Reelborn'
+        ➜ Explicit dependency on target 'ReelbornCore' in project 'Reelborn'
+    Target 'ReelbornCore' in project 'Reelborn' (no dependencies)
+
+GatherProvisioningInputs
+
+CreateBuildDescription
+
+ExecuteExternalTool /Applications/Xcode_26.3.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/clang -v -E -dM -isysroot /Applications/Xcode_26.3.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/SDKs/iPhoneSimulator26.2.sdk -x c -c /dev/null
+
+ExecuteExternalTool /Applications/Xcode_26.3.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/swiftc --version
+
+ExecuteExternalTool /Applications/Xcode_26.3.app/Contents/Developer/usr/bin/actool --print-asset-tag-combinations --output-format xml1 /Users/runner/work/reelborn/reelborn/Reelborn/App/Assets.xcassets
+
+ExecuteExternalTool /Applications/Xcode_26.3.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/ld -version_details
+
+ExecuteExternalTool /Applications/Xcode_26.3.app/Contents/Developer/usr/bin/actool --version --output-format xml1
+
+Build description signature: cb155623a90e0ab6745c8fc2d2143738
+Build description path: /tmp/dd/Build/Intermediates.noindex/XCBuildData/cb155623a90e0ab6745c8fc2d2143738.xcbuilddata
+ClangStatCache /Applications/Xcode_26.3.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/clang-stat-cache /Applications/Xcode_26.3.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/SDKs/iPhoneSimulator26.2.sdk /tmp/dd/SDKStatCaches.noindex/iphonesimulator26.2-23C57-dc75598d0054f22ec865fa860f139d72e244bd9a5feaf902f95f61bf06266e52.sdkstatcache
+    cd /Users/runner/work/reelborn/reelborn/Reelborn/Reelborn.xcodeproj
+    /Applications/Xcode_26.3.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/clang-stat-cache /Applications/Xcode_26.3.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/SDKs/iPhoneSimulator26.2.sdk -o /tmp/dd/SDKStatCaches.noindex/iphonesimulator26.2-23C57-dc75598d0054f22ec865fa860f139d72e244bd9a5feaf902f95f61bf06266e52.sdkstatcache
+
+CreateBuildDirectory /tmp/dd/Build/Products
+    cd /Users/runner/work/reelborn/reelborn/Reelborn/Reelborn.xcodeproj
+    builtin-create-build-directory /tmp/dd/Build/Products
+
+CreateBuildDirectory /tmp/dd/Build/Intermediates.noindex
+    cd /Users/runner/work/reelborn/reelborn/Reelborn/Reelborn.xcodeproj
+    builtin-create-build-directory /tmp/dd/Build/Intermediates.noindex
+
+WriteAuxiliaryFile /tmp/dd/Build/Intermediates.noindex/Reelborn.build/Debug-iphonesimulator/Reelborn-bc0cd0e0a759492935247f219fd1d790-VFS-iphonesimulator/all-product-headers.yaml
+    cd /Users/runner/work/reelborn/reelborn/Reelborn/Reelborn.xcodeproj
+    write-file /tmp/dd/Build/Intermediates.noindex/Reelborn.build/Debug-iphonesimulator/Reelborn-bc0cd0e0a759492935247f219fd1d790-VFS-iphonesimulator/all-product-headers.yaml
+
+CreateBuildDirectory /tmp/dd/Build/Intermediates.noindex/SwiftExplicitPrecompiledModules
+    cd /Users/runner/work/reelborn/reelborn/Reelborn/Reelborn.xcodeproj
+    builtin-create-build-directory /tmp/dd/Build/Intermediates.noindex/SwiftExplicitPrecompiledModules
+
+CreateBuildDirectory /tmp/dd/Build/Intermediates.noindex/ExplicitPrecompiledModules
+    cd /Users/runner/work/reelborn/reelborn/Reelborn/Reelborn.xcodeproj
+    builtin-create-build-directory /tmp/dd/Build/Intermediates.noindex/ExplicitPrecompiledModules
+
+CreateBuildDirectory /tmp/dd/Build/Products/Debug-iphonesimulator
+    cd /Users/runner/work/reelborn/reelborn/Reelborn/Reelborn.xcodeproj
+    builtin-create-build-directory /tmp/dd/Build/Products/Debug-iphonesimulator
+
+CreateBuildDirectory /tmp/dd/Build/Intermediates.noindex/EagerLinkingTBDs/Debug-iphonesimulator
+    cd /Users/runner/work/reelborn/reelborn/Reelborn/Reelborn.xcodeproj
+    builtin-create-build-directory /tmp/dd/Build/Intermediates.noindex/EagerLinkingTBDs/Debug-iphonesimulator
+
+WriteAuxiliaryFile /tmp/dd/Build/Intermediates.noindex/Reelborn.build/Debug-iphonesimulator/ReelbornCore.build/ReelbornCore.modulemap (in target 'ReelbornCore' from project 'Reelborn' at path '/Users/runner/work/reelborn/reelborn/Package.swift')
+    cd /Users/runner/work/reelborn/reelborn
+    write-file /tmp/dd/Build/Intermediates.noindex/Reelborn.build/Debug-iphonesimulator/ReelbornCore.build/ReelbornCore.modulemap
+
+WriteAuxiliaryFile /tmp/dd/Build/Intermediates.noindex/Reelborn.build/Debug-iphonesimulator/ReelbornCore.build/ReelbornCore.DependencyStaticMetadataFileList (in target 'ReelbornCore' from project 'Reelborn' at path '/Users/runner/work/reelborn/reelborn/Package.swift')
+    cd /Users/runner/work/reelborn/reelborn
+    write-file /tmp/dd/Build/Intermediates.noindex/Reelborn.build/Debug-iphonesimulator/ReelbornCore.build/ReelbornCore.DependencyStaticMetadataFileList
+
+WriteAuxiliaryFile /tmp/dd/Build/Intermediates.noindex/Reelborn.build/Debug-iphonesimulator/ReelbornCore.build/ReelbornCore.DependencyMetadataFileList (in target 'ReelbornCore' from project 'Reelborn' at path '/Users/runner/work/reelborn/reelborn/Package.swift')
+    cd /Users/runner/work/reelborn/reelborn
+    write-file /tmp/dd/Build/Intermediates.noindex/Reelborn.build/Debug-iphonesimulator/ReelbornCore.build/ReelbornCore.DependencyMetadataFileList
+
+WriteAuxiliaryFile /tmp/dd/Build/Intermediates.noindex/Reelborn.build/Debug-iphonesimulator/ReelbornCore.build/Objects-normal/x86_64/ReelbornCore.SwiftFileList (in target 'ReelbornCore' from project 'Reelborn' at path '/Users/runner/work/reelborn/reelborn/Package.swift')
+    cd /Users/runner/work/reelborn/reelborn
+    write-file /tmp/dd/Build/Intermediates.noindex/Reelborn.build/Debug-iphonesimulator/ReelbornCore.build/Objects-normal/x86_64/ReelbornCore.SwiftFileList
+
+WriteAuxiliaryFile /tmp/dd/Build/Intermediates.noindex/Reelborn.build/Debug-iphonesimulator/ReelbornCore.build/Objects-normal/x86_64/ReelbornCore_const_extract_protocols.json (in target 'ReelbornCore' from project 'Reelborn' at path '/Users/runner/work/reelborn/reelborn/Package.swift')
+    cd /Users/runner/work/reelborn/reelborn
+    write-file /tmp/dd/Build/Intermediates.noindex/Reelborn.build/Debug-iphonesimulator/ReelbornCore.build/Objects-normal/x86_64/ReelbornCore_const_extract_protocols.json
+
+WriteAuxiliaryFile /tmp/dd/Build/Intermediates.noindex/Reelborn.build/Debug-iphonesimulator/ReelbornCore.build/Objects-normal/x86_64/ReelbornCore.SwiftConstValuesFileList (in target 'ReelbornCore' from project 'Reelborn' at path '/Users/runner/work/reelborn/reelborn/Package.swift')
+    cd /Users/runner/work/reelborn/reelborn
+    write-file /tmp/dd/Build/Intermediates.noindex/Reelborn.build/Debug-iphonesimulator/ReelbornCore.build/Objects-normal/x86_64/ReelbornCore.SwiftConstValuesFileList
+
+WriteAuxiliaryFile /tmp/dd/Build/Intermediates.noindex/Reelborn.build/Debug-iphonesimulator/ReelbornCore.build/Objects-normal/x86_64/ReelbornCore.LinkFileList (in target 'ReelbornCore' from project 'Reelborn' at path '/Users/runner/work/reelborn/reelborn/Package.swift')
+    cd /Users/runner/work/reelborn/reelborn
+    write-file /tmp/dd/Build/Intermediates.noindex/Reelborn.build/Debug-iphonesimulator/ReelbornCore.build/Objects-normal/x86_64/ReelbornCore.LinkFileList
+
+WriteAuxiliaryFile /tmp/dd/Build/Intermediates.noindex/Reelborn.build/Debug-iphonesimulator/ReelbornCore.build/Objects-normal/x86_64/ReelbornCore-OutputFileMap.json (in target 'ReelbornCore' from project 'Reelborn' at path '/Users/runner/work/reelborn/reelborn/Package.swift')
+    cd /Users/runner/work/reelborn/reelborn
+    write-file /tmp/dd/Build/Intermediates.noindex/Reelborn.build/Debug-iphonesimulator/ReelbornCore.build/Objects-normal/x86_64/ReelbornCore-OutputFileMap.json
+
+Copy /tmp/dd/Build/Intermediates.noindex/GeneratedModuleMaps-iphonesimulator/ReelbornCore.modulemap /tmp/dd/Build/Intermediates.noindex/Reelborn.build/Debug-iphonesimulator/ReelbornCore.build/ReelbornCore.modulemap (in target 'ReelbornCore' from project 'Reelborn' at path '/Users/runner/work/reelborn/reelborn/Package.swift')
+    cd /Users/runner/work/reelborn/reelborn
+    builtin-copy -exclude .DS_Store -exclude CVS -exclude .svn -exclude .git -exclude .hg -resolve-src-symlinks /tmp/dd/Build/Intermediates.noindex/Reelborn.build/Debug-iphonesimulator/ReelbornCore.build/ReelbornCore.modulemap /tmp/dd/Build/Intermediates.noindex/GeneratedModuleMaps-iphonesimulator
+
+WriteAuxiliaryFile /tmp/dd/Build/Intermediates.noindex/Reelborn.build/Debug-iphonesimulator/Reelborn.build/Reelborn.hmap (in target 'Reelborn' from project 'Reelborn' at path '/Users/runner/work/reelborn/reelborn/Reelborn/Reelborn.xcodeproj')
+    cd /Users/runner/work/reelborn/reelborn/Reelborn
+    write-file /tmp/dd/Build/Intermediates.noindex/Reelborn.build/Debug-iphonesimulator/Reelborn.build/Reelborn.hmap
+
+WriteAuxiliaryFile /tmp/dd/Build/Intermediates.noindex/Reelborn.build/Debug-iphonesimulator/Reelborn.build/Reelborn.DependencyStaticMetadataFileList (in target 'Reelborn' from project 'Reelborn' at path '/Users/runner/work/reelborn/reelborn/Reelborn/Reelborn.xcodeproj')
+    cd /Users/runner/work/reelborn/reelborn/Reelborn
+    write-file /tmp/dd/Build/Intermediates.noindex/Reelborn.build/Debug-iphonesimulator/Reelborn.build/Reelborn.DependencyStaticMetadataFileList
+
+WriteAuxiliaryFile /tmp/dd/Build/Intermediates.noindex/Reelborn.build/Debug-iphonesimulator/Reelborn.build/Reelborn.DependencyMetadataFileList (in target 'Reelborn' from project 'Reelborn' at path '/Users/runner/work/reelborn/reelborn/Reelborn/Reelborn.xcodeproj')
+    cd /Users/runner/work/reelborn/reelborn/Reelborn
+    write-file /tmp/dd/Build/Intermediates.noindex/Reelborn.build/Debug-iphonesimulator/Reelborn.build/Reelborn.DependencyMetadataFileList
+
+WriteAuxiliaryFile /tmp/dd/Build/Intermediates.noindex/Reelborn.build/Debug-iphonesimulator/Reelborn.build/Reelborn-project-headers.hmap (in target 'Reelborn' from project 'Reelborn' at path '/Users/runner/work/reelborn/reelborn/Reelborn/Reelborn.xcodeproj')
+    cd /Users/runner/work/reelborn/reelborn/Reelborn
+    write-file /tmp/dd/Build/Intermediates.noindex/Reelborn.build/Debug-iphonesimulator/Reelborn.build/Reelborn-project-headers.hmap
+
+WriteAuxiliaryFile /tmp/dd/Build/Intermediates.noindex/Reelborn.build/Debug-iphonesimulator/Reelborn.build/Reelborn-own-target-headers.hmap (in target 'Reelborn' from project 'Reelborn' at path '/Users/runner/work/reelborn/reelborn/Reelborn/Reelborn.xcodeproj')
+    cd /Users/runner/work/reelborn/reelborn/Reelborn
+    write-file /tmp/dd/Build/Intermediates.noindex/Reelborn.build/Debug-iphonesimulator/Reelborn.build/Reelborn-own-target-headers.hmap
+
+WriteAuxiliaryFile /tmp/dd/Build/Intermediates.noindex/Reelborn.build/Debug-iphonesimulator/Reelborn.build/Reelborn-generated-files.hmap (in target 'Reelborn' from project 'Reelborn' at path '/Users/runner/work/reelborn/reelborn/Reelborn/Reelborn.xcodeproj')
+    cd /Users/runner/work/reelborn/reelborn/Reelborn
+    write-file /tmp/dd/Build/Intermediates.noindex/Reelborn.build/Debug-iphonesimulator/Reelborn.build/Reelborn-generated-files.hmap
+
+WriteAuxiliaryFile /tmp/dd/Build/Intermediates.noindex/Reelborn.build/Debug-iphonesimulator/Reelborn.build/Reelborn-all-target-headers.hmap (in target 'Reelborn' from project 'Reelborn' at path '/Users/runner/work/reelborn/reelborn/Reelborn/Reelborn.xcodeproj')
+    cd /Users/runner/work/reelborn/reelborn/Reelborn
+    write-file /tmp/dd/Build/Intermediates.noindex/Reelborn.build/Debug-iphonesimulator/Reelborn.build/Reelborn-all-target-headers.hmap
+
+WriteAuxiliaryFile /tmp/dd/Build/Intermediates.noindex/Reelborn.build/Debug-iphonesimulator/Reelborn.build/Reelborn-all-non-framework-target-headers.hmap (in target 'Reelborn' from project 'Reelborn' at path '/Users/runner/work/reelborn/reelborn/Reelborn/Reelborn.xcodeproj')
+    cd /Users/runner/work/reelborn/reelborn/Reelborn
+    write-file /tmp/dd/Build/Intermediates.noindex/Reelborn.build/Debug-iphonesimulator/Reelborn.build/Reelborn-all-non-framework-target-headers.hmap
+
+WriteAuxiliaryFile /tmp/dd/Build/Intermediates.noindex/Reelborn.build/Debug-iphonesimulator/Reelborn.build/Reelborn-DebugDylibPath-normal-x86_64.txt (in target 'Reelborn' from project 'Reelborn' at path '/Users/runner/work/reelborn/reelborn/Reelborn/Reelborn.xcodeproj')
+    cd /Users/runner/work/reelborn/reelborn/Reelborn
+    write-file /tmp/dd/Build/Intermediates.noindex/Reelborn.build/Debug-iphonesimulator/Reelborn.build/Reelborn-DebugDylibPath-normal-x86_64.txt
+
+WriteAuxiliaryFile /tmp/dd/Build/Intermediates.noindex/Reelborn.build/Debug-iphonesimulator/Reelborn.build/Reelborn-DebugDylibInstallName-normal-x86_64.txt (in target 'Reelborn' from project 'Reelborn' at path '/Users/runner/work/reelborn/reelborn/Reelborn/Reelborn.xcodeproj')
+    cd /Users/runner/work/reelborn/reelborn/Reelborn
+    write-file /tmp/dd/Build/Intermediates.noindex/Reelborn.build/Debug-iphonesimulator/Reelborn.build/Reelborn-DebugDylibInstallName-normal-x86_64.txt
+
+WriteAuxiliaryFile /tmp/dd/Build/Intermediates.noindex/Reelborn.build/Debug-iphonesimulator/Reelborn.build/Objects-normal/x86_64/Reelborn_const_extract_protocols.json (in target 'Reelborn' from project 'Reelborn' at path '/Users/runner/work/reelborn/reelborn/Reelborn/Reelborn.xcodeproj')
+    cd /Users/runner/work/reelborn/reelborn/Reelborn
+    write-file /tmp/dd/Build/Intermediates.noindex/Reelborn.build/Debug-iphonesimulator/Reelborn.build/Objects-normal/x86_64/Reelborn_const_extract_protocols.json
+
+WriteAuxiliaryFile /tmp/dd/Build/Intermediates.noindex/Reelborn.build/Debug-iphonesimulator/Reelborn.build/Objects-normal/x86_64/Reelborn.SwiftFileList (in target 'Reelborn' from project 'Reelborn' at path '/Users/runner/work/reelborn/reelborn/Reelborn/Reelborn.xcodeproj')
+    cd /Users/runner/work/reelborn/reelborn/Reelborn
+    write-file /tmp/dd/Build/Intermediates.noindex/Reelborn.build/Debug-iphonesimulator/Reelborn.build/Objects-normal/x86_64/Reelborn.SwiftFileList
+
+WriteAuxiliaryFile /tmp/dd/Build/Intermediates.noindex/Reelborn.build/Debug-iphonesimulator/Reelborn.build/Objects-normal/x86_64/Reelborn.SwiftConstValuesFileList (in target 'Reelborn' from project 'Reelborn' at path '/Users/runner/work/reelborn/reelborn/Reelborn/Reelborn.xcodeproj')
+    cd /Users/runner/work/reelborn/reelborn/Reelborn
+    write-file /tmp/dd/Build/Intermediates.noindex/Reelborn.build/Debug-iphonesimulator/Reelborn.build/Objects-normal/x86_64/Reelborn.SwiftConstValuesFileList
+
+WriteAuxiliaryFile /tmp/dd/Build/Intermediates.noindex/Reelborn.build/Debug-iphonesimulator/Reelborn.build/Objects-normal/x86_64/Reelborn.LinkFileList (in target 'Reelborn' from project 'Reelborn' at path '/Users/runner/work/reelborn/reelborn/Reelborn/Reelborn.xcodeproj')
+    cd /Users/runner/work/reelborn/reelborn/Reelborn
+    write-file /tmp/dd/Build/Intermediates.noindex/Reelborn.build/Debug-iphonesimulator/Reelborn.build/Objects-normal/x86_64/Reelborn.LinkFileList
+
+WriteAuxiliaryFile /tmp/dd/Build/Intermediates.noindex/Reelborn.build/Debug-iphonesimulator/Reelborn.build/Objects-normal/x86_64/Reelborn-OutputFileMap.json (in target 'Reelborn' from project 'Reelborn' at path '/Users/runner/work/reelborn/reelborn/Reelborn/Reelborn.xcodeproj')
+    cd /Users/runner/work/reelborn/reelborn/Reelborn
+    write-file /tmp/dd/Build/Intermediates.noindex/Reelborn.build/Debug-iphonesimulator/Reelborn.build/Objects-normal/x86_64/Reelborn-OutputFileMap.json
+
+MkDir /tmp/dd/Build/Products/Debug-iphonesimulator/Reelborn.app (in target 'Reelborn' from project 'Reelborn' at path '/Users/runner/work/reelborn/reelborn/Reelborn/Reelborn.xcodeproj')
+    cd /Users/runner/work/reelborn/reelborn/Reelborn
+    /bin/mkdir -p /tmp/dd/Build/Products/Debug-iphonesimulator/Reelborn.app
+
+CreateBuildDirectory /tmp/dd/Build/Products/Debug-iphonesimulator/PackageFrameworks
+    cd /Users/runner/work/reelborn/reelborn/Reelborn/Reelborn.xcodeproj
+    builtin-create-build-directory /tmp/dd/Build/Products/Debug-iphonesimulator/PackageFrameworks
+
+SwiftDriver ReelbornCore normal x86_64 com.apple.xcode.tools.swift.compiler (in target 'ReelbornCore' from project 'Reelborn' at path '/Users/runner/work/reelborn/reelborn/Package.swift')
+    cd /Users/runner/work/reelborn/reelborn/Reelborn/Reelborn.xcodeproj
+    builtin-SwiftDriver -- /Applications/Xcode_26.3.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/swiftc -module-name ReelbornCore -Onone -enforce-exclusivity\=checked @/tmp/dd/Build/Intermediates.noindex/Reelborn.build/Debug-iphonesimulator/ReelbornCore.build/Objects-normal/x86_64/ReelbornCore.SwiftFileList -DSWIFT_PACKAGE -DDEBUG -DSWIFT_MODULE_RESOURCE_BUNDLE_UNAVAILABLE -DXcode -plugin-path /Applications/Xcode_26.3.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/lib/swift/host/plugins/testing -enable-experimental-feature DebugDescriptionMacro -sdk /Applications/Xcode_26.3.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/SDKs/iPhoneSimulator26.2.sdk -target x86_64-apple-ios16.0-simulator -g -module-cache-path /tmp/dd/ModuleCache.noindex -Xfrontend -serialize-debugging-options -enable-testing -index-store-path /tmp/dd/Index.noindex/DataStore -Xcc -D_LIBCPP_HARDENING_MODE\=_LIBCPP_HARDENING_MODE_DEBUG -swift-version 5 -I /tmp/dd/Build/Products/Debug-iphonesimulator -Isystem /Applications/Xcode_26.3.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/usr/lib -F /tmp/dd/Build/Products/Debug-iphonesimulator -F /Applications/Xcode_26.3.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/Library/Frameworks -F /Applications/Xcode_26.3.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/SDKs/iPhoneSimulator26.2.sdk/Developer/Library/Frameworks -c -j4 -enable-batch-mode -incremental -Xcc -ivfsstatcache -Xcc /tmp/dd/SDKStatCaches.noindex/iphonesimulator26.2-23C57-dc75598d0054f22ec865fa860f139d72e244bd9a5feaf902f95f61bf06266e52.sdkstatcache -output-file-map /tmp/dd/Build/Intermediates.noindex/Reelborn.build/Debug-iphonesimulator/ReelbornCore.build/Objects-normal/x86_64/ReelbornCore-OutputFileMap.json -use-frontend-parseable-output -save-temps -no-color-diagnostics -explicit-module-build -module-cache-path /tmp/dd/Build/Intermediates.noindex/SwiftExplicitPrecompiledModules -clang-scanner-module-cache-path /tmp/dd/ModuleCache.noindex -sdk-module-cache-path /tmp/dd/ModuleCache.noindex -serialize-diagnostics -emit-dependencies -emit-module -emit-module-path /tmp/dd/Build/Intermediates.noindex/Reelborn.build/Debug-iphonesimulator/ReelbornCore.build/Objects-normal/x86_64/ReelbornCore.swiftmodule -validate-clang-modules-once -clang-build-session-file /tmp/dd/ModuleCache.noindex/Session.modulevalidation -package-name reelborn -Xcc -I/tmp/dd/Build/Intermediates.noindex/Reelborn.build/Debug-iphonesimulator/ReelbornCore.build/swift-overrides.hmap -emit-const-values -Xfrontend -const-gather-protocols-file -Xfrontend /tmp/dd/Build/Intermediates.noindex/Reelborn.build/Debug-iphonesimulator/ReelbornCore.build/Objects-normal/x86_64/ReelbornCore_const_extract_protocols.json -Xcc -I/tmp/dd/Build/Products/Debug-iphonesimulator/include -Xcc -I/tmp/dd/Build/Intermediates.noindex/Reelborn.build/Debug-iphonesimulator/ReelbornCore.build/DerivedSources-normal/x86_64 -Xcc -I/tmp/dd/Build/Intermediates.noindex/Reelborn.build/Debug-iphonesimulator/ReelbornCore.build/DerivedSources/x86_64 -Xcc -I/tmp/dd/Build/Intermediates.noindex/Reelborn.build/Debug-iphonesimulator/ReelbornCore.build/DerivedSources -Xcc -DSWIFT_PACKAGE -Xcc -DDEBUG\=1 -emit-objc-header -emit-objc-header-path /tmp/dd/Build/Intermediates.noindex/Reelborn.build/Debug-iphonesimulator/ReelbornCore.build/Objects-normal/x86_64/ReelbornCore-Swift.h -working-directory /Users/runner/work/reelborn/reelborn/Reelborn/Reelborn.xcodeproj -experimental-emit-module-separately -disable-cmo
+
+SwiftExplicitDependencyGeneratePcm x86_64 /tmp/dd/ModuleCache.noindex/ptrcheck-94D26JZ2W8I625POWDT2JJOT6.pcm
+
+SwiftExplicitDependencyGeneratePcm x86_64 /tmp/dd/ModuleCache.noindex/_SwiftConcurrencyShims-BBHI346SBSJ51A7XGD1EU8W9M.pcm
+
+SwiftExplicitDependencyGeneratePcm x86_64 /tmp/dd/ModuleCache.noindex/ptrauth-65CRBQ9DZAMW3R3P97ULN58TF.pcm
+
+SwiftExplicitDependencyGeneratePcm x86_64 /tmp/dd/ModuleCache.noindex/_Builtin_stdarg-3XWXGKLC7SU1PPR8UPIE59ACS.pcm
+
+SwiftExplicitDependencyGeneratePcm x86_64 /tmp/dd/ModuleCache.noindex/_Builtin_stddef-AAT3SZQPJ4Y269CPM49IF0NIS.pcm
+
+SwiftExplicitDependencyGeneratePcm x86_64 /tmp/dd/ModuleCache.noindex/_AvailabilityInternal-9AJ0SVAW2DL3STEQKRM2VEJ8M.pcm
+
+SwiftExplicitDependencyGeneratePcm x86_64 /tmp/dd/ModuleCache.noindex/SwiftShims-B3PVCME5SSOP5HZYMUNAFOOXF.pcm
+
+SwiftExplicitDependencyGeneratePcm x86_64 /tmp/dd/ModuleCache.noindex/_Builtin_float-5VF7BGAAZ9BYH47RD2RH8TNX0.pcm
+
+SwiftExplicitDependencyGeneratePcm x86_64 /tmp/dd/ModuleCache.noindex/_Builtin_stdbool-9IEWUWVI1UP8JIQCP2FAZB72G.pcm
+
+SwiftExplicitDependencyGeneratePcm x86_64 /tmp/dd/ModuleCache.noindex/_DarwinFoundation1-4OTLVAZT376NIKYV3NEIPUH7T.pcm
+
+SwiftExplicitDependencyGeneratePcm x86_64 /tmp/dd/ModuleCache.noindex/_Builtin_limits-51DLNHEXGWC2N19PP5ERW6613.pcm
+
+SwiftExplicitDependencyGeneratePcm x86_64 /tmp/dd/ModuleCache.noindex/_DarwinFoundation2-CIAOIEJH7YXV3GIM9W9F69ESV.pcm
+
+SwiftExplicitDependencyGeneratePcm x86_64 /tmp/dd/ModuleCache.noindex/_Builtin_stdint-6QRBBXUOGKLHHAN2WL4AL4B4V.pcm
+
+SwiftExplicitDependencyGeneratePcm x86_64 /tmp/dd/ModuleCache.noindex/sys_types-7G50KFYYUK3ERSCDPCLMWEVWO.pcm
+
+SwiftExplicitDependencyGeneratePcm x86_64 /tmp/dd/ModuleCache.noindex/_DarwinFoundation3-APFSZZBK1QIU27DE5R2UBQ5PG.pcm
+
+SwiftExplicitDependencyGeneratePcm x86_64 /tmp/dd/ModuleCache.noindex/_Builtin_inttypes-4VW5F8ACBLRQHDICRDRD097EK.pcm
+
+SwiftExplicitDependencyGeneratePcm x86_64 /tmp/dd/ModuleCache.noindex/Darwin-43WBZJC5YVNVHMZLTA74QSVZ.pcm
+
+SwiftExplicitDependencyGeneratePcm x86_64 /tmp/dd/ModuleCache.noindex/ObjectiveC-DAOOB4PU04I2K6MVMKCEFEFZU.pcm
+
+SwiftExplicitDependencyGeneratePcm x86_64 /tmp/dd/ModuleCache.noindex/os_object-8CTJUKH0127TYR5UY43N7CK16.pcm
+
+SwiftExplicitDependencyGeneratePcm x86_64 /tmp/dd/ModuleCache.noindex/os_workgroup-C4YSR9B2V0L6EV09ZVJVDMSXD.pcm
+
+SwiftExplicitDependencyGeneratePcm x86_64 /tmp/dd/ModuleCache.noindex/Dispatch-4Y93S8HDQW7HQ3CHX4RKLF2Z9.pcm
+
+SwiftExplicitDependencyGeneratePcm x86_64 /tmp/dd/ModuleCache.noindex/XPC-CX5P0WQCJVE0A2BJARJTQ71QL.pcm
+
+SwiftExplicitDependencyGeneratePcm x86_64 /tmp/dd/ModuleCache.noindex/CoreFoundation-67I5IVI5Q99R681AV958X6QOI.pcm
+
+SwiftExplicitDependencyGeneratePcm x86_64 /tmp/dd/ModuleCache.noindex/CFNetwork-7XQ35E5HMKTKJOPEJQ6DR1BT8.pcm
+
+SwiftExplicitDependencyGeneratePcm x86_64 /tmp/dd/ModuleCache.noindex/Security-4F5H7ENKTLZPZNLC5W4YEAJ2F.pcm
+
+SwiftExplicitDependencyGeneratePcm x86_64 /tmp/dd/ModuleCache.noindex/Foundation-BZ0844IMXYU2HYL3L6962SA74.pcm
+
+SwiftEmitModule normal x86_64 Emitting\ module\ for\ ReelbornCore (in target 'ReelbornCore' from project 'Reelborn' at path '/Users/runner/work/reelborn/reelborn/Package.swift')
+
+EmitSwiftModule normal x86_64 (in target 'ReelbornCore' from project 'Reelborn' at path '/Users/runner/work/reelborn/reelborn/Package.swift')
+    cd /Users/runner/work/reelborn/reelborn/Reelborn/Reelborn.xcodeproj
+    
+
+SwiftCompile normal x86_64 Compiling\ Achievements.swift,\ Battle.swift,\ Bot.swift,\ BotTiers.swift,\ Catalog.swift /Users/runner/work/reelborn/reelborn/Sources/ReelbornCore/Achievements.swift /Users/runner/work/reelborn/reelborn/Sources/ReelbornCore/Battle.swift /Users/runner/work/reelborn/reelborn/Sources/ReelbornCore/Bot.swift /Users/runner/work/reelborn/reelborn/Sources/ReelbornCore/BotTiers.swift /Users/runner/work/reelborn/reelborn/Sources/ReelbornCore/Catalog.swift (in target 'ReelbornCore' from project 'Reelborn' at path '/Users/runner/work/reelborn/reelborn/Package.swift')
+SwiftCompile normal x86_64 /Users/runner/work/reelborn/reelborn/Sources/ReelbornCore/Achievements.swift (in target 'ReelbornCore' from project 'Reelborn' at path '/Users/runner/work/reelborn/reelborn/Package.swift')
+    cd /Users/runner/work/reelborn/reelborn/Reelborn/Reelborn.xcodeproj
+    
+
+SwiftCompile normal x86_64 /Users/runner/work/reelborn/reelborn/Sources/ReelbornCore/Battle.swift (in target 'ReelbornCore' from project 'Reelborn' at path '/Users/runner/work/reelborn/reelborn/Package.swift')
+    cd /Users/runner/work/reelborn/reelborn/Reelborn/Reelborn.xcodeproj
+    
+
+SwiftCompile normal x86_64 /Users/runner/work/reelborn/reelborn/Sources/ReelbornCore/Bot.swift (in target 'ReelbornCore' from project 'Reelborn' at path '/Users/runner/work/reelborn/reelborn/Package.swift')
+    cd /Users/runner/work/reelborn/reelborn/Reelborn/Reelborn.xcodeproj
+    
+
+SwiftCompile normal x86_64 /Users/runner/work/reelborn/reelborn/Sources/ReelbornCore/BotTiers.swift (in target 'ReelbornCore' from project 'Reelborn' at path '/Users/runner/work/reelborn/reelborn/Package.swift')
+    cd /Users/runner/work/reelborn/reelborn/Reelborn/Reelborn.xcodeproj
+    
+
+SwiftCompile normal x86_64 /Users/runner/work/reelborn/reelborn/Sources/ReelbornCore/Catalog.swift (in target 'ReelbornCore' from project 'Reelborn' at path '/Users/runner/work/reelborn/reelborn/Package.swift')
+    cd /Users/runner/work/reelborn/reelborn/Reelborn/Reelborn.xcodeproj
+    
+
+SwiftCompile normal x86_64 Compiling\ Effect.swift,\ Enemies.swift,\ Events.swift,\ Heroes.swift /Users/runner/work/reelborn/reelborn/Sources/ReelbornCore/Effect.swift /Users/runner/work/reelborn/reelborn/Sources/ReelbornCore/Enemies.swift /Users/runner/work/reelborn/reelborn/Sources/ReelbornCore/Events.swift /Users/runner/work/reelborn/reelborn/Sources/ReelbornCore/Heroes.swift (in target 'ReelbornCore' from project 'Reelborn' at path '/Users/runner/work/reelborn/reelborn/Package.swift')
+
+SwiftCompile normal x86_64 /Users/runner/work/reelborn/reelborn/Sources/ReelbornCore/Effect.swift (in target 'ReelbornCore' from project 'Reelborn' at path '/Users/runner/work/reelborn/reelborn/Package.swift')
+    cd /Users/runner/work/reelborn/reelborn/Reelborn/Reelborn.xcodeproj
+    
+
+SwiftCompile normal x86_64 /Users/runner/work/reelborn/reelborn/Sources/ReelbornCore/Enemies.swift (in target 'ReelbornCore' from project 'Reelborn' at path '/Users/runner/work/reelborn/reelborn/Package.swift')
+    cd /Users/runner/work/reelborn/reelborn/Reelborn/Reelborn.xcodeproj
+    
+
+SwiftCompile normal x86_64 /Users/runner/work/reelborn/reelborn/Sources/ReelbornCore/Events.swift (in target 'ReelbornCore' from project 'Reelborn' at path '/Users/runner/work/reelborn/reelborn/Package.swift')
+    cd /Users/runner/work/reelborn/reelborn/Reelborn/Reelborn.xcodeproj
+    
+
+SwiftCompile normal x86_64 /Users/runner/work/reelborn/reelborn/Sources/ReelbornCore/Heroes.swift (in target 'ReelbornCore' from project 'Reelborn' at path '/Users/runner/work/reelborn/reelborn/Package.swift')
+    cd /Users/runner/work/reelborn/reelborn/Reelborn/Reelborn.xcodeproj
+    
+
+SwiftCompile normal x86_64 Compiling\ Map.swift,\ Meta.swift,\ RNG.swift,\ Reel.swift /Users/runner/work/reelborn/reelborn/Sources/ReelbornCore/Map.swift /Users/runner/work/reelborn/reelborn/Sources/ReelbornCore/Meta.swift /Users/runner/work/reelborn/reelborn/Sources/ReelbornCore/RNG.swift /Users/runner/work/reelborn/reelborn/Sources/ReelbornCore/Reel.swift (in target 'ReelbornCore' from project 'Reelborn' at path '/Users/runner/work/reelborn/reelborn/Package.swift')
+
+SwiftCompile normal x86_64 /Users/runner/work/reelborn/reelborn/Sources/ReelbornCore/Map.swift (in target 'ReelbornCore' from project 'Reelborn' at path '/Users/runner/work/reelborn/reelborn/Package.swift')
+    cd /Users/runner/work/reelborn/reelborn/Reelborn/Reelborn.xcodeproj
+    
+
+SwiftCompile normal x86_64 /Users/runner/work/reelborn/reelborn/Sources/ReelbornCore/Meta.swift (in target 'ReelbornCore' from project 'Reelborn' at path '/Users/runner/work/reelborn/reelborn/Package.swift')
+    cd /Users/runner/work/reelborn/reelborn/Reelborn/Reelborn.xcodeproj
+    
+/Users/runner/work/reelborn/reelborn/Sources/ReelbornCore/Meta.swift:245:50: warning: trailing closure in this context is confusable with the body of the statement; pass as a parenthesized argument to silence this warning
+              stardust >= t.cost, t.requires.map { talents.contains($0) } ?? true else { return false }
+                                                ~^
+                                                (                        )
+
+SwiftCompile normal x86_64 /Users/runner/work/reelborn/reelborn/Sources/ReelbornCore/RNG.swift (in target 'ReelbornCore' from project 'Reelborn' at path '/Users/runner/work/reelborn/reelborn/Package.swift')
+    cd /Users/runner/work/reelborn/reelborn/Reelborn/Reelborn.xcodeproj
+    
+
+SwiftCompile normal x86_64 /Users/runner/work/reelborn/reelborn/Sources/ReelbornCore/Reel.swift (in target 'ReelbornCore' from project 'Reelborn' at path '/Users/runner/work/reelborn/reelborn/Package.swift')
+    cd /Users/runner/work/reelborn/reelborn/Reelborn/Reelborn.xcodeproj
+    
+
+SwiftCompile normal x86_64 Compiling\ Resolver.swift,\ Run.swift,\ SaveCompat.swift,\ Symbols.swift /Users/runner/work/reelborn/reelborn/Sources/ReelbornCore/Resolver.swift /Users/runner/work/reelborn/reelborn/Sources/ReelbornCore/Run.swift /Users/runner/work/reelborn/reelborn/Sources/ReelbornCore/SaveCompat.swift /Users/runner/work/reelborn/reelborn/Sources/ReelbornCore/Symbols.swift (in target 'ReelbornCore' from project 'Reelborn' at path '/Users/runner/work/reelborn/reelborn/Package.swift')
+SwiftCompile normal x86_64 /Users/runner/work/reelborn/reelborn/Sources/ReelbornCore/Resolver.swift (in target 'ReelbornCore' from project 'Reelborn' at path '/Users/runner/work/reelborn/reelborn/Package.swift')
+    cd /Users/runner/work/reelborn/reelborn/Reelborn/Reelborn.xcodeproj
+    
+
+SwiftCompile normal x86_64 /Users/runner/work/reelborn/reelborn/Sources/ReelbornCore/Run.swift (in target 'ReelbornCore' from project 'Reelborn' at path '/Users/runner/work/reelborn/reelborn/Package.swift')
+    cd /Users/runner/work/reelborn/reelborn/Reelborn/Reelborn.xcodeproj
+    
+
+SwiftCompile normal x86_64 /Users/runner/work/reelborn/reelborn/Sources/ReelbornCore/SaveCompat.swift (in target 'ReelbornCore' from project 'Reelborn' at path '/Users/runner/work/reelborn/reelborn/Package.swift')
+    cd /Users/runner/work/reelborn/reelborn/Reelborn/Reelborn.xcodeproj
+    
+
+SwiftCompile normal x86_64 /Users/runner/work/reelborn/reelborn/Sources/ReelbornCore/Symbols.swift (in target 'ReelbornCore' from project 'Reelborn' at path '/Users/runner/work/reelborn/reelborn/Package.swift')
+    cd /Users/runner/work/reelborn/reelborn/Reelborn/Reelborn.xcodeproj
+    
+
+SwiftDriverJobDiscovery normal x86_64 Emitting module for ReelbornCore (in target 'ReelbornCore' from project 'Reelborn' at path '/Users/runner/work/reelborn/reelborn/Package.swift')
+
+SwiftDriver\ Compilation\ Requirements ReelbornCore normal x86_64 com.apple.xcode.tools.swift.compiler (in target 'ReelbornCore' from project 'Reelborn' at path '/Users/runner/work/reelborn/reelborn/Package.swift')
+    cd /Users/runner/work/reelborn/reelborn/Reelborn/Reelborn.xcodeproj
+    builtin-Swift-Compilation-Requirements -- /Applications/Xcode_26.3.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/swiftc -module-name ReelbornCore -Onone -enforce-exclusivity\=checked @/tmp/dd/Build/Intermediates.noindex/Reelborn.build/Debug-iphonesimulator/ReelbornCore.build/Objects-normal/x86_64/ReelbornCore.SwiftFileList -DSWIFT_PACKAGE -DDEBUG -DSWIFT_MODULE_RESOURCE_BUNDLE_UNAVAILABLE -DXcode -plugin-path /Applications/Xcode_26.3.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/lib/swift/host/plugins/testing -enable-experimental-feature DebugDescriptionMacro -sdk /Applications/Xcode_26.3.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/SDKs/iPhoneSimulator26.2.sdk -target x86_64-apple-ios16.0-simulator -g -module-cache-path /tmp/dd/ModuleCache.noindex -Xfrontend -serialize-debugging-options -enable-testing -index-store-path /tmp/dd/Index.noindex/DataStore -Xcc -D_LIBCPP_HARDENING_MODE\=_LIBCPP_HARDENING_MODE_DEBUG -swift-version 5 -I /tmp/dd/Build/Products/Debug-iphonesimulator -Isystem /Applications/Xcode_26.3.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/usr/lib -F /tmp/dd/Build/Products/Debug-iphonesimulator -F /Applications/Xcode_26.3.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/Library/Frameworks -F /Applications/Xcode_26.3.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/SDKs/iPhoneSimulator26.2.sdk/Developer/Library/Frameworks -c -j4 -enable-batch-mode -incremental -Xcc -ivfsstatcache -Xcc /tmp/dd/SDKStatCaches.noindex/iphonesimulator26.2-23C57-dc75598d0054f22ec865fa860f139d72e244bd9a5feaf902f95f61bf06266e52.sdkstatcache -output-file-map /tmp/dd/Build/Intermediates.noindex/Reelborn.build/Debug-iphonesimulator/ReelbornCore.build/Objects-normal/x86_64/ReelbornCore-OutputFileMap.json -use-frontend-parseable-output -save-temps -no-color-diagnostics -explicit-module-build -module-cache-path /tmp/dd/Build/Intermediates.noindex/SwiftExplicitPrecompiledModules -clang-scanner-module-cache-path /tmp/dd/ModuleCache.noindex -sdk-module-cache-path /tmp/dd/ModuleCache.noindex -serialize-diagnostics -emit-dependencies -emit-module -emit-module-path /tmp/dd/Build/Intermediates.noindex/Reelborn.build/Debug-iphonesimulator/ReelbornCore.build/Objects-normal/x86_64/ReelbornCore.swiftmodule -validate-clang-modules-once -clang-build-session-file /tmp/dd/ModuleCache.noindex/Session.modulevalidation -package-name reelborn -Xcc -I/tmp/dd/Build/Intermediates.noindex/Reelborn.build/Debug-iphonesimulator/ReelbornCore.build/swift-overrides.hmap -emit-const-values -Xfrontend -const-gather-protocols-file -Xfrontend /tmp/dd/Build/Intermediates.noindex/Reelborn.build/Debug-iphonesimulator/ReelbornCore.build/Objects-normal/x86_64/ReelbornCore_const_extract_protocols.json -Xcc -I/tmp/dd/Build/Products/Debug-iphonesimulator/include -Xcc -I/tmp/dd/Build/Intermediates.noindex/Reelborn.build/Debug-iphonesimulator/ReelbornCore.build/DerivedSources-normal/x86_64 -Xcc -I/tmp/dd/Build/Intermediates.noindex/Reelborn.build/Debug-iphonesimulator/ReelbornCore.build/DerivedSources/x86_64 -Xcc -I/tmp/dd/Build/Intermediates.noindex/Reelborn.build/Debug-iphonesimulator/ReelbornCore.build/DerivedSources -Xcc -DSWIFT_PACKAGE -Xcc -DDEBUG\=1 -emit-objc-header -emit-objc-header-path /tmp/dd/Build/Intermediates.noindex/Reelborn.build/Debug-iphonesimulator/ReelbornCore.build/Objects-normal/x86_64/ReelbornCore-Swift.h -working-directory /Users/runner/work/reelborn/reelborn/Reelborn/Reelborn.xcodeproj -experimental-emit-module-separately -disable-cmo
+
+SwiftDriverJobDiscovery normal x86_64 Compiling Map.swift, Meta.swift, RNG.swift, Reel.swift (in target 'ReelbornCore' from project 'Reelborn' at path '/Users/runner/work/reelborn/reelborn/Package.swift')
+
+SwiftMergeGeneratedHeaders /tmp/dd/Build/Intermediates.noindex/GeneratedModuleMaps-iphonesimulator/ReelbornCore-Swift.h /tmp/dd/Build/Intermediates.noindex/Reelborn.build/Debug-iphonesimulator/ReelbornCore.build/Objects-normal/x86_64/ReelbornCore-Swift.h (in target 'ReelbornCore' from project 'Reelborn' at path '/Users/runner/work/reelborn/reelborn/Package.swift')
+    cd /Users/runner/work/reelborn/reelborn
+    builtin-swiftHeaderTool -arch x86_64 /tmp/dd/Build/Intermediates.noindex/Reelborn.build/Debug-iphonesimulator/ReelbornCore.build/Objects-normal/x86_64/ReelbornCore-Swift.h -o /tmp/dd/Build/Intermediates.noindex/GeneratedModuleMaps-iphonesimulator/ReelbornCore-Swift.h
+
+Copy /tmp/dd/Build/Products/Debug-iphonesimulator/ReelbornCore.swiftmodule/x86_64-apple-ios-simulator.swiftmodule /tmp/dd/Build/Intermediates.noindex/Reelborn.build/Debug-iphonesimulator/ReelbornCore.build/Objects-normal/x86_64/ReelbornCore.swiftmodule (in target 'ReelbornCore' from project 'Reelborn' at path '/Users/runner/work/reelborn/reelborn/Package.swift')
+    cd /Users/runner/work/reelborn/reelborn
+    builtin-copy -exclude .DS_Store -exclude CVS -exclude .svn -exclude .git -exclude .hg -resolve-src-symlinks -rename /tmp/dd/Build/Intermediates.noindex/Reelborn.build/Debug-iphonesimulator/ReelbornCore.build/Objects-normal/x86_64/ReelbornCore.swiftmodule /tmp/dd/Build/Products/Debug-iphonesimulator/ReelbornCore.swiftmodule/x86_64-apple-ios-simulator.swiftmodule
+
+Copy /tmp/dd/Build/Products/Debug-iphonesimulator/ReelbornCore.swiftmodule/x86_64-apple-ios-simulator.swiftdoc /tmp/dd/Build/Intermediates.noindex/Reelborn.build/Debug-iphonesimulator/ReelbornCore.build/Objects-normal/x86_64/ReelbornCore.swiftdoc (in target 'ReelbornCore' from project 'Reelborn' at path '/Users/runner/work/reelborn/reelborn/Package.swift')
+    cd /Users/runner/work/reelborn/reelborn
+    builtin-copy -exclude .DS_Store -exclude CVS -exclude .svn -exclude .git -exclude .hg -resolve-src-symlinks -rename /tmp/dd/Build/Intermediates.noindex/Reelborn.build/Debug-iphonesimulator/ReelbornCore.build/Objects-normal/x86_64/ReelbornCore.swiftdoc /tmp/dd/Build/Products/Debug-iphonesimulator/ReelbornCore.swiftmodule/x86_64-apple-ios-simulator.swiftdoc
+
+Copy /tmp/dd/Build/Products/Debug-iphonesimulator/ReelbornCore.swiftmodule/x86_64-apple-ios-simulator.abi.json /tmp/dd/Build/Intermediates.noindex/Reelborn.build/Debug-iphonesimulator/ReelbornCore.build/Objects-normal/x86_64/ReelbornCore.abi.json (in target 'ReelbornCore' from project 'Reelborn' at path '/Users/runner/work/reelborn/reelborn/Package.swift')
+    cd /Users/runner/work/reelborn/reelborn
+    builtin-copy -exclude .DS_Store -exclude CVS -exclude .svn -exclude .git -exclude .hg -resolve-src-symlinks -rename /tmp/dd/Build/Intermediates.noindex/Reelborn.build/Debug-iphonesimulator/ReelbornCore.build/Objects-normal/x86_64/ReelbornCore.abi.json /tmp/dd/Build/Products/Debug-iphonesimulator/ReelbornCore.swiftmodule/x86_64-apple-ios-simulator.abi.json
+
+Copy /tmp/dd/Build/Products/Debug-iphonesimulator/ReelbornCore.swiftmodule/Project/x86_64-apple-ios-simulator.swiftsourceinfo /tmp/dd/Build/Intermediates.noindex/Reelborn.build/Debug-iphonesimulator/ReelbornCore.build/Objects-normal/x86_64/ReelbornCore.swiftsourceinfo (in target 'ReelbornCore' from project 'Reelborn' at path '/Users/runner/work/reelborn/reelborn/Package.swift')
+    cd /Users/runner/work/reelborn/reelborn
+    builtin-copy -exclude .DS_Store -exclude CVS -exclude .svn -exclude .git -exclude .hg -resolve-src-symlinks -rename /tmp/dd/Build/Intermediates.noindex/Reelborn.build/Debug-iphonesimulator/ReelbornCore.build/Objects-normal/x86_64/ReelbornCore.swiftsourceinfo /tmp/dd/Build/Products/Debug-iphonesimulator/ReelbornCore.swiftmodule/Project/x86_64-apple-ios-simulator.swiftsourceinfo
+
+MkDir /tmp/dd/Build/Intermediates.noindex/Reelborn.build/Debug-iphonesimulator/Reelborn.build/assetcatalog_output/unthinned (in target 'Reelborn' from project 'Reelborn' at path '/Users/runner/work/reelborn/reelborn/Reelborn/Reelborn.xcodeproj')
+    cd /Users/runner/work/reelborn/reelborn/Reelborn
+    /bin/mkdir -p /tmp/dd/Build/Intermediates.noindex/Reelborn.build/Debug-iphonesimulator/Reelborn.build/assetcatalog_output/unthinned
+
+MkDir /tmp/dd/Build/Intermediates.noindex/Reelborn.build/Debug-iphonesimulator/Reelborn.build/assetcatalog_output/thinned (in target 'Reelborn' from project 'Reelborn' at path '/Users/runner/work/reelborn/reelborn/Reelborn/Reelborn.xcodeproj')
+    cd /Users/runner/work/reelborn/reelborn/Reelborn
+    /bin/mkdir -p /tmp/dd/Build/Intermediates.noindex/Reelborn.build/Debug-iphonesimulator/Reelborn.build/assetcatalog_output/thinned
+
+GenerateAssetSymbols /Users/runner/work/reelborn/reelborn/Reelborn/App/Assets.xcassets (in target 'Reelborn' from project 'Reelborn' at path '/Users/runner/work/reelborn/reelborn/Reelborn/Reelborn.xcodeproj')
+    cd /Users/runner/work/reelborn/reelborn/Reelborn
+    /Applications/Xcode_26.3.app/Contents/Developer/usr/bin/actool /Users/runner/work/reelborn/reelborn/Reelborn/App/Assets.xcassets --compile /tmp/dd/Build/Products/Debug-iphonesimulator/Reelborn.app --output-format human-readable-text --notices --warnings --export-dependency-info /tmp/dd/Build/Intermediates.noindex/Reelborn.build/Debug-iphonesimulator/Reelborn.build/assetcatalog_dependencies --output-partial-info-plist /tmp/dd/Build/Intermediates.noindex/Reelborn.build/Debug-iphonesimulator/Reelborn.build/assetcatalog_generated_info.plist --app-icon AppIcon --compress-pngs --enable-on-demand-resources YES --development-region en --target-device iphone --target-device ipad --minimum-deployment-target 16.0 --platform iphonesimulator --bundle-identifier com.dawnwell.reelborn --generate-swift-asset-symbol-extensions NO --generate-swift-asset-symbols /tmp/dd/Build/Intermediates.noindex/Reelborn.build/Debug-iphonesimulator/Reelborn.build/DerivedSources/GeneratedAssetSymbols.swift --generate-objc-asset-symbols /tmp/dd/Build/Intermediates.noindex/Reelborn.build/Debug-iphonesimulator/Reelborn.build/DerivedSources/GeneratedAssetSymbols.h --generate-asset-symbol-index /tmp/dd/Build/Intermediates.noindex/Reelborn.build/Debug-iphonesimulator/Reelborn.build/DerivedSources/GeneratedAssetSymbols-Index.plist
+/* com.apple.actool.compilation-results */
+/tmp/dd/Build/Intermediates.noindex/Reelborn.build/Debug-iphonesimulator/Reelborn.build/DerivedSources/GeneratedAssetSymbols-Index.plist
+/tmp/dd/Build/Intermediates.noindex/Reelborn.build/Debug-iphonesimulator/Reelborn.build/DerivedSources/GeneratedAssetSymbols.h
+/tmp/dd/Build/Intermediates.noindex/Reelborn.build/Debug-iphonesimulator/Reelborn.build/DerivedSources/GeneratedAssetSymbols.swift
+
+
+CompileAssetCatalogVariant thinned /tmp/dd/Build/Products/Debug-iphonesimulator/Reelborn.app /Users/runner/work/reelborn/reelborn/Reelborn/App/Assets.xcassets (in target 'Reelborn' from project 'Reelborn' at path '/Users/runner/work/reelborn/reelborn/Reelborn/Reelborn.xcodeproj')
+    cd /Users/runner/work/reelborn/reelborn/Reelborn
+    /Applications/Xcode_26.3.app/Contents/Developer/usr/bin/actool /Users/runner/work/reelborn/reelborn/Reelborn/App/Assets.xcassets --compile /tmp/dd/Build/Intermediates.noindex/Reelborn.build/Debug-iphonesimulator/Reelborn.build/assetcatalog_output/thinned --output-format human-readable-text --notices --warnings --export-dependency-info /tmp/dd/Build/Intermediates.noindex/Reelborn.build/Debug-iphonesimulator/Reelborn.build/assetcatalog_dependencies_thinned --output-partial-info-plist /tmp/dd/Build/Intermediates.noindex/Reelborn.build/Debug-iphonesimulator/Reelborn.build/assetcatalog_generated_info.plist_thinned --app-icon AppIcon --compress-pngs --enable-on-demand-resources YES --filter-for-thinning-device-configuration iPhone18,2 --filter-for-device-os-version 26.2 --development-region en --target-device iphone --target-device ipad --minimum-deployment-target 16.0 --platform iphonesimulator
+/* com.apple.actool.compilation-results */
+/tmp/dd/Build/Intermediates.noindex/Reelborn.build/Debug-iphonesimulator/Reelborn.build/assetcatalog_generated_info.plist_thinned
+/tmp/dd/Build/Intermediates.noindex/Reelborn.build/Debug-iphonesimulator/Reelborn.build/assetcatalog_output/thinned/AppIcon60x60@2x.png
+/tmp/dd/Build/Intermediates.noindex/Reelborn.build/Debug-iphonesimulator/Reelborn.build/assetcatalog_output/thinned/AppIcon76x76@2x~ipad.png
+/tmp/dd/Build/Intermediates.noindex/Reelborn.build/Debug-iphonesimulator/Reelborn.build/assetcatalog_output/thinned/Assets.car
+
+
+SwiftDriverJobDiscovery normal x86_64 Compiling Effect.swift, Enemies.swift, Events.swift, Heroes.swift (in target 'ReelbornCore' from project 'Reelborn' at path '/Users/runner/work/reelborn/reelborn/Package.swift')
+
+SwiftDriver Reelborn normal x86_64 com.apple.xcode.tools.swift.compiler (in target 'Reelborn' from project 'Reelborn' at path '/Users/runner/work/reelborn/reelborn/Reelborn/Reelborn.xcodeproj')
+    cd /Users/runner/work/reelborn/reelborn/Reelborn
+    builtin-SwiftDriver -- /Applications/Xcode_26.3.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/swiftc -module-name Reelborn -Onone -enforce-exclusivity\=checked @/tmp/dd/Build/Intermediates.noindex/Reelborn.build/Debug-iphonesimulator/Reelborn.build/Objects-normal/x86_64/Reelborn.SwiftFileList -DDEBUG -enable-bare-slash-regex -enable-experimental-feature DebugDescriptionMacro -sdk /Applications/Xcode_26.3.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/SDKs/iPhoneSimulator26.2.sdk -target x86_64-apple-ios16.0-simulator -g -module-cache-path /tmp/dd/ModuleCache.noindex -Xfrontend -serialize-debugging-options -enable-testing -index-store-path /tmp/dd/Index.noindex/DataStore -Xcc -D_LIBCPP_HARDENING_MODE\=_LIBCPP_HARDENING_MODE_DEBUG -swift-version 5 -I /tmp/dd/Build/Products/Debug-iphonesimulator -F /tmp/dd/Build/Products/Debug-iphonesimulator/PackageFrameworks -F /tmp/dd/Build/Products/Debug-iphonesimulator -c -j4 -enable-batch-mode -incremental -Xcc -ivfsstatcache -Xcc /tmp/dd/SDKStatCaches.noindex/iphonesimulator26.2-23C57-dc75598d0054f22ec865fa860f139d72e244bd9a5feaf902f95f61bf06266e52.sdkstatcache -output-file-map /tmp/dd/Build/Intermediates.noindex/Reelborn.build/Debug-iphonesimulator/Reelborn.build/Objects-normal/x86_64/Reelborn-OutputFileMap.json -use-frontend-parseable-output -save-temps -no-color-diagnostics -explicit-module-build -module-cache-path /tmp/dd/Build/Intermediates.noindex/SwiftExplicitPrecompiledModules -clang-scanner-module-cache-path /tmp/dd/ModuleCache.noindex -sdk-module-cache-path /tmp/dd/ModuleCache.noindex -serialize-diagnostics -emit-dependencies -emit-module -emit-module-path /tmp/dd/Build/Intermediates.noindex/Reelborn.build/Debug-iphonesimulator/Reelborn.build/Objects-normal/x86_64/Reelborn.swiftmodule -validate-clang-modules-once -clang-build-session-file /tmp/dd/ModuleCache.noindex/Session.modulevalidation -Xcc -I/tmp/dd/Build/Intermediates.noindex/Reelborn.build/Debug-iphonesimulator/Reelborn.build/swift-overrides.hmap -emit-const-values -Xfrontend -const-gather-protocols-file -Xfrontend /tmp/dd/Build/Intermediates.noindex/Reelborn.build/Debug-iphonesimulator/Reelborn.build/Objects-normal/x86_64/Reelborn_const_extract_protocols.json -Xcc -iquote -Xcc /tmp/dd/Build/Intermediates.noindex/Reelborn.build/Debug-iphonesimulator/Reelborn.build/Reelborn-generated-files.hmap -Xcc -I/tmp/dd/Build/Intermediates.noindex/Reelborn.build/Debug-iphonesimulator/Reelborn.build/Reelborn-own-target-headers.hmap -Xcc -I/tmp/dd/Build/Intermediates.noindex/Reelborn.build/Debug-iphonesimulator/Reelborn.build/Reelborn-all-non-framework-target-headers.hmap -Xcc -ivfsoverlay -Xcc /tmp/dd/Build/Intermediates.noindex/Reelborn.build/Debug-iphonesimulator/Reelborn-bc0cd0e0a759492935247f219fd1d790-VFS-iphonesimulator/all-product-headers.yaml -Xcc -iquote -Xcc /tmp/dd/Build/Intermediates.noindex/Reelborn.build/Debug-iphonesimulator/Reelborn.build/Reelborn-project-headers.hmap -Xcc -I/tmp/dd/Build/Products/Debug-iphonesimulator/include -Xcc -I/tmp/dd/Build/Intermediates.noindex/Reelborn.build/Debug-iphonesimulator/Reelborn.build/DerivedSources-normal/x86_64 -Xcc -I/tmp/dd/Build/Intermediates.noindex/Reelborn.build/Debug-iphonesimulator/Reelborn.build/DerivedSources/x86_64 -Xcc -I/tmp/dd/Build/Intermediates.noindex/Reelborn.build/Debug-iphonesimulator/Reelborn.build/DerivedSources -Xcc -DDEBUG\=1 -emit-objc-header -emit-objc-header-path /tmp/dd/Build/Intermediates.noindex/Reelborn.build/Debug-iphonesimulator/Reelborn.build/Objects-normal/x86_64/Reelborn-Swift.h -working-directory /Users/runner/work/reelborn/reelborn/Reelborn -experimental-emit-module-separately -disable-cmo
+
+SwiftExplicitDependencyGeneratePcm x86_64 /tmp/dd/ModuleCache.noindex/_AvailabilityInternal-349QKSI8Z38UG27QFO0B8LRT3.pcm
+
+SwiftExplicitDependencyGeneratePcm x86_64 /tmp/dd/ModuleCache.noindex/_Builtin_stdarg-1RGZNS72NWS9IKYQ2H47VD0E0.pcm
+
+SwiftExplicitDependencyGeneratePcm x86_64 /tmp/dd/ModuleCache.noindex/SwiftShims-9MTVDZHOAJA02NUQVVOCE8VHB.pcm
+
+SwiftExplicitDependencyGeneratePcm x86_64 /tmp/dd/ModuleCache.noindex/ptrcheck-AYKLW3AD2H4IB5PNFUYT4BU39.pcm
+
+SwiftExplicitDependencyGeneratePcm x86_64 /tmp/dd/ModuleCache.noindex/ptrauth-587AD3562EUN3RCI9QTSDD2KM.pcm
+
+SwiftExplicitDependencyGeneratePcm x86_64 /tmp/dd/ModuleCache.noindex/DeveloperToolsSupport-1YDUQT17A220V1FM4XGUOHD6G.pcm
+
+SwiftExplicitDependencyGeneratePcm x86_64 /tmp/dd/ModuleCache.noindex/_SwiftConcurrencyShims-C86CMAOX6KGC7HTWKPR4MBQT0.pcm
+
+SwiftExplicitDependencyGeneratePcm x86_64 /tmp/dd/ModuleCache.noindex/_Builtin_stddef-1AP0S58V308RT8AE6A4G96L7U.pcm
+
+SwiftExplicitDependencyGeneratePcm x86_64 /tmp/dd/ModuleCache.noindex/_DarwinFoundation1-33TXAQY062HBKCI74T4PZRQ6F.pcm
+
+SwiftExplicitDependencyGeneratePcm x86_64 /tmp/dd/ModuleCache.noindex/_Builtin_float-3DHL7K2JJX7OTNY56YTQS35Q2.pcm
+
+SwiftExplicitDependencyGeneratePcm x86_64 /tmp/dd/ModuleCache.noindex/ExtensionFoundation-C5NQSKPCOUCYVRTA7FRV6M0SH.pcm
+
+SwiftExplicitDependencyGeneratePcm x86_64 /tmp/dd/ModuleCache.noindex/_DarwinFoundation2-2GMGGTHFIBKNT4QLG838OOVAX.pcm
+
+SwiftExplicitDependencyGeneratePcm x86_64 /tmp/dd/ModuleCache.noindex/_Builtin_limits-9JF02UUCCD9SUEOKFGRBKG6NI.pcm
+
+SwiftExplicitDependencyGeneratePcm x86_64 /tmp/dd/ModuleCache.noindex/_Builtin_stdint-E4XPEQ0GYB9MR9OUFNJN35WRS.pcm
+
+SwiftExplicitDependencyGeneratePcm x86_64 /tmp/dd/ModuleCache.noindex/_Builtin_tgmath-7P0X18SVHISWAIY3PHLZJTB5B.pcm
+
+SwiftExplicitDependencyGeneratePcm x86_64 /tmp/dd/ModuleCache.noindex/_Builtin_stdatomic-3TCQF04JNQRBWZ9RUT7098FXL.pcm
+
+SwiftExplicitDependencyGeneratePcm x86_64 /tmp/dd/ModuleCache.noindex/sys_types-DNS0LLN9C1KCZJ4QFV43BY3I3.pcm
+
+SwiftExplicitDependencyGeneratePcm x86_64 /tmp/dd/ModuleCache.noindex/_DarwinFoundation3-A9CCZBWCFD5RS3YZGZC7CHZJ0.pcm
+
+SwiftExplicitDependencyGeneratePcm x86_64 /tmp/dd/ModuleCache.noindex/_Builtin_stdbool-35JN0MRPWO739GMQYMZP1QN4N.pcm
+
+SwiftExplicitDependencyGeneratePcm x86_64 /tmp/dd/ModuleCache.noindex/_Builtin_inttypes-1YELDR00N2ZMHDEO86QXBSTPS.pcm
+
+SwiftExplicitDependencyGeneratePcm x86_64 /tmp/dd/ModuleCache.noindex/_Builtin_intrinsics-W3AB7KZNKTJME8URTFW2T4XC.pcm
+
+SwiftExplicitDependencyGeneratePcm x86_64 /tmp/dd/ModuleCache.noindex/Darwin-CLSKT3I1VPKUP5NWW165OMRYN.pcm
+
+SwiftExplicitDependencyGeneratePcm x86_64 /tmp/dd/ModuleCache.noindex/simd-ENRU4T3OKRIOZ4P13T0NTH5ZM.pcm
+
+SwiftDriverJobDiscovery normal x86_64 Compiling Achievements.swift, Battle.swift, Bot.swift, BotTiers.swift, Catalog.swift (in target 'ReelbornCore' from project 'Reelborn' at path '/Users/runner/work/reelborn/reelborn/Package.swift')
+
+SwiftExplicitDependencyGeneratePcm x86_64 /tmp/dd/ModuleCache.noindex/ObjectiveC-7FTWWUCYALDAA6AOY4SOXDBV6.pcm
+
+SwiftExplicitDependencyGeneratePcm x86_64 /tmp/dd/ModuleCache.noindex/MachO-55EI9I5NJ9Y64E4C57Z5WMZ63.pcm
+
+SwiftExplicitDependencyGeneratePcm x86_64 /tmp/dd/ModuleCache.noindex/os_object-CH8MFSFYG9WR3OG2QSG5VYE41.pcm
+
+SwiftExplicitDependencyGeneratePcm x86_64 /tmp/dd/ModuleCache.noindex/os_workgroup-81BGG6ZRTIW021DHAJC1E8LTH.pcm
+
+SwiftExplicitDependencyGeneratePcm x86_64 /tmp/dd/ModuleCache.noindex/Dispatch-337DUSZCJ6BMY2VF1DF9BH3ED.pcm
+
+SwiftExplicitDependencyGeneratePcm x86_64 /tmp/dd/ModuleCache.noindex/CoreFoundation-C11HI6TRKFPGFK7M2ZOTZNQPN.pcm
+
+SwiftExplicitDependencyGeneratePcm x86_64 /tmp/dd/ModuleCache.noindex/XPC-42AIZL0BX5IEXARWAVRAIJL8X.pcm
+
+SwiftExplicitDependencyGeneratePcm x86_64 /tmp/dd/ModuleCache.noindex/CFNetwork-CUXQOV1K2AV25E5TGWISVT7DX.pcm
+
+SwiftExplicitDependencyGeneratePcm x86_64 /tmp/dd/ModuleCache.noindex/CoreServices-ALY6RSTC6GZ1SEVX1UCYBRBW1.pcm
+
+SwiftExplicitDependencyGeneratePcm x86_64 /tmp/dd/ModuleCache.noindex/CoreGraphics-E5ZM3084GGPCKL0GV7TPQL4O0.pcm
+
+SwiftExplicitDependencyGeneratePcm x86_64 /tmp/dd/ModuleCache.noindex/os-AF1TH2TCAT1TKEDFMDODM4TPK.pcm
+
+SwiftDriverJobDiscovery normal x86_64 Compiling Resolver.swift, Run.swift, SaveCompat.swift, Symbols.swift (in target 'ReelbornCore' from project 'Reelborn' at path '/Users/runner/work/reelborn/reelborn/Package.swift')
+
+SwiftExplicitDependencyGeneratePcm x86_64 /tmp/dd/ModuleCache.noindex/Security-22SJP9FVDPPWGZ5SOD4SROSBO.pcm
+
+SwiftExplicitDependencyGeneratePcm x86_64 /tmp/dd/ModuleCache.noindex/CoreAudioTypes-25UGMQZV68S5A58XGDA82IWXX.pcm
+
+SwiftExplicitDependencyGeneratePcm x86_64 /tmp/dd/ModuleCache.noindex/CoreText-NXM2UU17C61D1C04GHWJC216.pcm
+
+SwiftExplicitDependencyGeneratePcm x86_64 /tmp/dd/ModuleCache.noindex/Foundation-ET5UW540IZEYTTFQEDKA55BXH.pcm
+
+SwiftExplicitDependencyGeneratePcm x86_64 /tmp/dd/ModuleCache.noindex/ImageIO-C02GOTT72A6RD9MJ1657BV3PM.pcm
+
+SwiftExplicitDependencyGeneratePcm x86_64 /tmp/dd/ModuleCache.noindex/CoreAudio-EMA0QIBG6OJV2K02A2J2BO96V.pcm
+
+SwiftExplicitDependencyGeneratePcm x86_64 /tmp/dd/ModuleCache.noindex/Spatial-1J4GR312QTVQUB7TA3AY8YNGJ.pcm
+
+SwiftExplicitDependencyGeneratePcm x86_64 /tmp/dd/ModuleCache.noindex/dnssd-ENIFXTKV2CMEXGGAYFM5TBESC.pcm
+
+SwiftDriver\ Compilation ReelbornCore normal x86_64 com.apple.xcode.tools.swift.compiler (in target 'ReelbornCore' from project 'Reelborn' at path '/Users/runner/work/reelborn/reelborn/Package.swift')
+    cd /Users/runner/work/reelborn/reelborn/Reelborn/Reelborn.xcodeproj
+    builtin-Swift-Compilation -- /Applications/Xcode_26.3.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/swiftc -module-name ReelbornCore -Onone -enforce-exclusivity\=checked @/tmp/dd/Build/Intermediates.noindex/Reelborn.build/Debug-iphonesimulator/ReelbornCore.build/Objects-normal/x86_64/ReelbornCore.SwiftFileList -DSWIFT_PACKAGE -DDEBUG -DSWIFT_MODULE_RESOURCE_BUNDLE_UNAVAILABLE -DXcode -plugin-path /Applications/Xcode_26.3.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/lib/swift/host/plugins/testing -enable-experimental-feature DebugDescriptionMacro -sdk /Applications/Xcode_26.3.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/SDKs/iPhoneSimulator26.2.sdk -target x86_64-apple-ios16.0-simulator -g -module-cache-path /tmp/dd/ModuleCache.noindex -Xfrontend -serialize-debugging-options -enable-testing -index-store-path /tmp/dd/Index.noindex/DataStore -Xcc -D_LIBCPP_HARDENING_MODE\=_LIBCPP_HARDENING_MODE_DEBUG -swift-version 5 -I /tmp/dd/Build/Products/Debug-iphonesimulator -Isystem /Applications/Xcode_26.3.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/usr/lib -F /tmp/dd/Build/Products/Debug-iphonesimulator -F /Applications/Xcode_26.3.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/Library/Frameworks -F /Applications/Xcode_26.3.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/SDKs/iPhoneSimulator26.2.sdk/Developer/Library/Frameworks -c -j4 -enable-batch-mode -incremental -Xcc -ivfsstatcache -Xcc /tmp/dd/SDKStatCaches.noindex/iphonesimulator26.2-23C57-dc75598d0054f22ec865fa860f139d72e244bd9a5feaf902f95f61bf06266e52.sdkstatcache -output-file-map /tmp/dd/Build/Intermediates.noindex/Reelborn.build/Debug-iphonesimulator/ReelbornCore.build/Objects-normal/x86_64/ReelbornCore-OutputFileMap.json -use-frontend-parseable-output -save-temps -no-color-diagnostics -explicit-module-build -module-cache-path /tmp/dd/Build/Intermediates.noindex/SwiftExplicitPrecompiledModules -clang-scanner-module-cache-path /tmp/dd/ModuleCache.noindex -sdk-module-cache-path /tmp/dd/ModuleCache.noindex -serialize-diagnostics -emit-dependencies -emit-module -emit-module-path /tmp/dd/Build/Intermediates.noindex/Reelborn.build/Debug-iphonesimulator/ReelbornCore.build/Objects-normal/x86_64/ReelbornCore.swiftmodule -validate-clang-modules-once -clang-build-session-file /tmp/dd/ModuleCache.noindex/Session.modulevalidation -package-name reelborn -Xcc -I/tmp/dd/Build/Intermediates.noindex/Reelborn.build/Debug-iphonesimulator/ReelbornCore.build/swift-overrides.hmap -emit-const-values -Xfrontend -const-gather-protocols-file -Xfrontend /tmp/dd/Build/Intermediates.noindex/Reelborn.build/Debug-iphonesimulator/ReelbornCore.build/Objects-normal/x86_64/ReelbornCore_const_extract_protocols.json -Xcc -I/tmp/dd/Build/Products/Debug-iphonesimulator/include -Xcc -I/tmp/dd/Build/Intermediates.noindex/Reelborn.build/Debug-iphonesimulator/ReelbornCore.build/DerivedSources-normal/x86_64 -Xcc -I/tmp/dd/Build/Intermediates.noindex/Reelborn.build/Debug-iphonesimulator/ReelbornCore.build/DerivedSources/x86_64 -Xcc -I/tmp/dd/Build/Intermediates.noindex/Reelborn.build/Debug-iphonesimulator/ReelbornCore.build/DerivedSources -Xcc -DSWIFT_PACKAGE -Xcc -DDEBUG\=1 -emit-objc-header -emit-objc-header-path /tmp/dd/Build/Intermediates.noindex/Reelborn.build/Debug-iphonesimulator/ReelbornCore.build/Objects-normal/x86_64/ReelbornCore-Swift.h -working-directory /Users/runner/work/reelborn/reelborn/Reelborn/Reelborn.xcodeproj -experimental-emit-module-separately -disable-cmo
+
+Ld /tmp/dd/Build/Products/Debug-iphonesimulator/ReelbornCore.o normal (in target 'ReelbornCore' from project 'Reelborn' at path '/Users/runner/work/reelborn/reelborn/Package.swift')
+    cd /Users/runner/work/reelborn/reelborn
+    /Applications/Xcode_26.3.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/clang -Xlinker -reproducible -target x86_64-apple-ios16.0-simulator -r -isysroot /Applications/Xcode_26.3.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/SDKs/iPhoneSimulator26.2.sdk -O0 -L/tmp/dd/Build/Intermediates.noindex/EagerLinkingTBDs/Debug-iphonesimulator -L/tmp/dd/Build/Products/Debug-iphonesimulator -L/Applications/Xcode_26.3.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/usr/lib -F/tmp/dd/Build/Intermediates.noindex/EagerLinkingTBDs/Debug-iphonesimulator -F/tmp/dd/Build/Products/Debug-iphonesimulator -iframework /Applications/Xcode_26.3.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/Library/Frameworks -iframework /Applications/Xcode_26.3.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/SDKs/iPhoneSimulator26.2.sdk/Developer/Library/Frameworks -filelist /tmp/dd/Build/Intermediates.noindex/Reelborn.build/Debug-iphonesimulator/ReelbornCore.build/Objects-normal/x86_64/ReelbornCore.LinkFileList -nostdlib -Xlinker -object_path_lto -Xlinker /tmp/dd/Build/Intermediates.noindex/Reelborn.build/Debug-iphonesimulator/ReelbornCore.build/Objects-normal/x86_64/ReelbornCore_lto.o -rdynamic -Xlinker -no_deduplicate -Xlinker -objc_abi_version -Xlinker 2 -Xlinker -dependency_info -Xlinker /tmp/dd/Build/Intermediates.noindex/Reelborn.build/Debug-iphonesimulator/ReelbornCore.build/Objects-normal/x86_64/ReelbornCore_dependency_info.dat -fobjc-link-runtime -L/Applications/Xcode_26.3.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/lib/swift/iphonesimulator -L/usr/lib/swift -Xlinker -add_ast_path -Xlinker /tmp/dd/Build/Intermediates.noindex/Reelborn.build/Debug-iphonesimulator/ReelbornCore.build/Objects-normal/x86_64/ReelbornCore.swiftmodule @/tmp/dd/Build/Intermediates.noindex/Reelborn.build/Debug-iphonesimulator/ReelbornCore.build/Objects-normal/x86_64/ReelbornCore-linker-args.resp -o /tmp/dd/Build/Products/Debug-iphonesimulator/ReelbornCore.o
+
+ExtractAppIntentsMetadata (in target 'ReelbornCore' from project 'Reelborn' at path '/Users/runner/work/reelborn/reelborn/Package.swift')
+    cd /Users/runner/work/reelborn/reelborn
+    /Applications/Xcode_26.3.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/appintentsmetadataprocessor --toolchain-dir /Users/runner/Library/Developer/DVTDownloads/MetalToolchain/mounts/058e1b31129b642e40598a87b55aa54b2a29e538/Metal.xctoolchain --module-name ReelbornCore --sdk-root /Applications/Xcode_26.3.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/SDKs/iPhoneSimulator26.2.sdk --xcode-version 17C529 --platform-family iOS --deployment-target 16.0 --bundle-identifier reelborn.ReelbornCore --output /tmp/dd/Build/Products/Debug-iphonesimulator/ReelbornCore.appintents --target-triple x86_64-apple-ios16.0-simulator --binary-file /tmp/dd/Build/Products/Debug-iphonesimulator/ReelbornCore.o --dependency-file /tmp/dd/Build/Intermediates.noindex/Reelborn.build/Debug-iphonesimulator/ReelbornCore.build/Objects-normal/x86_64/ReelbornCore_dependency_info.dat --stringsdata-file /tmp/dd/Build/Intermediates.noindex/Reelborn.build/Debug-iphonesimulator/ReelbornCore.build/Objects-normal/x86_64/ExtractedAppShortcutsMetadata.stringsdata --source-file-list /tmp/dd/Build/Intermediates.noindex/Reelborn.build/Debug-iphonesimulator/ReelbornCore.build/Objects-normal/x86_64/ReelbornCore.SwiftFileList --metadata-file-list /tmp/dd/Build/Intermediates.noindex/Reelborn.build/Debug-iphonesimulator/ReelbornCore.build/ReelbornCore.DependencyMetadataFileList --static-metadata-file-list /tmp/dd/Build/Intermediates.noindex/Reelborn.build/Debug-iphonesimulator/ReelbornCore.build/ReelbornCore.DependencyStaticMetadataFileList --swift-const-vals-list /tmp/dd/Build/Intermediates.noindex/Reelborn.build/Debug-iphonesimulator/ReelbornCore.build/Objects-normal/x86_64/ReelbornCore.SwiftConstValuesFileList --force --compile-time-extraction --deployment-aware-processing --validate-assistant-intents --no-app-shortcuts-localization
+2026-12-26 19:40:53.650 appintentsmetadataprocessor[15783:40970] Starting appintentsmetadataprocessor export
+2026-12-26 19:40:55.182 appintentsmetadataprocessor[15783:40970] Extracted no relevant App Intents symbols, skipping writing output
+
+SwiftExplicitDependencyGeneratePcm x86_64 /tmp/dd/ModuleCache.noindex/UniformTypeIdentifiers-1OPQC2QTTPN9OED071PI6KXTP.pcm
+
+SwiftExplicitDependencyGeneratePcm x86_64 /tmp/dd/ModuleCache.noindex/ModelIO-3ZHHA7RNWU1OCU4T70N02A5R7.pcm
+
+SwiftExplicitDependencyGeneratePcm x86_64 /tmp/dd/ModuleCache.noindex/CoreMIDI-30K0K2RTA891M8EM8Q11RNN4H.pcm
+
+SwiftExplicitDependencyGeneratePcm x86_64 /tmp/dd/ModuleCache.noindex/OSLog-30ALEKMINZI3TJGRG3FQNAF2D.pcm
+
+SwiftExplicitDependencyGeneratePcm x86_64 /tmp/dd/ModuleCache.noindex/BackgroundAssets-45R0OOKMXGA1YROUITYW7TBJR.pcm
+
+SwiftExplicitDependencyGeneratePcm x86_64 /tmp/dd/ModuleCache.noindex/Symbols-5FIPRPXQ34P6I4MZDE9WWGI96.pcm
+
+SwiftExplicitDependencyGeneratePcm x86_64 /tmp/dd/ModuleCache.noindex/IOSurface-59HV00Z2L9M5PF8V5ZBT7INHV.pcm
+
+SwiftExplicitDependencyGeneratePcm x86_64 /tmp/dd/ModuleCache.noindex/Contacts-D7ZQRBTH3TCSPLCE36DRBNRD3.pcm
+
+SwiftExplicitDependencyGeneratePcm x86_64 /tmp/dd/ModuleCache.noindex/Network-3ZRYA6YZMWXA56D58R9UE5IPV.pcm
+
+SwiftExplicitDependencyGeneratePcm x86_64 /tmp/dd/ModuleCache.noindex/OpenGLES-3LM2027LDE804OM08U28W4E2O.pcm
+
+SwiftExplicitDependencyGeneratePcm x86_64 /tmp/dd/ModuleCache.noindex/Accessibility-8WCSNZ0UA9VCMSGJJR4K85D7E.pcm
+
+SwiftExplicitDependencyGeneratePcm x86_64 /tmp/dd/ModuleCache.noindex/DataDetection-ARYXKKDGAJLJP3IK5YY2E49H2.pcm
+
+SwiftExplicitDependencyGeneratePcm x86_64 /tmp/dd/ModuleCache.noindex/AVRouting-2JLNJ7FPGZUVJIVAN48XGHYI5.pcm
+
+SwiftExplicitDependencyGeneratePcm x86_64 /tmp/dd/ModuleCache.noindex/UIUtilities-ASFJ2810UNKV6C4YK12AN9M3L.pcm
+
+SwiftExplicitDependencyGeneratePcm x86_64 /tmp/dd/ModuleCache.noindex/CoreTransferable-CZL7BEHTEKZTYLPHPPSC87JDV.pcm
+
+SwiftExplicitDependencyGeneratePcm x86_64 /tmp/dd/ModuleCache.noindex/AudioToolbox-DN5DVKKM2HJOR3OALZ0KOZWZ5.pcm
+
+SwiftExplicitDependencyGeneratePcm x86_64 /tmp/dd/ModuleCache.noindex/Metal-4P9DGXOKRPU3B9DXN0ZF2YX0N.pcm
+
+SwiftExplicitDependencyGeneratePcm x86_64 /tmp/dd/ModuleCache.noindex/CoreData-8MBQY0H4OG8E166CV2AV4AVSS.pcm
+
+SwiftExplicitDependencyGeneratePcm x86_64 /tmp/dd/ModuleCache.noindex/UserNotifications-7K70C38NFERPMZGJRCV2V1YO6.pcm
+
+SwiftExplicitDependencyGeneratePcm x86_64 /tmp/dd/ModuleCache.noindex/FileProvider-60S5BPIE23TXRJWNK7GLR6JJT.pcm
+
+SwiftExplicitDependencyGeneratePcm x86_64 /tmp/dd/ModuleCache.noindex/LocalAuthentication-7XXFB3ZBCLWT2TDJO9STWE76C.pcm
+
+RegisterExecutionPolicyException /tmp/dd/Build/Products/Debug-iphonesimulator/ReelbornCore.o (in target 'ReelbornCore' from project 'Reelborn' at path '/Users/runner/work/reelborn/reelborn/Package.swift')
+    cd /Users/runner/work/reelborn/reelborn
+    builtin-RegisterExecutionPolicyException /tmp/dd/Build/Products/Debug-iphonesimulator/ReelbornCore.o
+
+SwiftExplicitDependencyGeneratePcm x86_64 /tmp/dd/ModuleCache.noindex/CoreVideo-AOXNE0445BWDWLUJ0DBA9TK1N.pcm
+
+SwiftExplicitDependencyGeneratePcm x86_64 /tmp/dd/ModuleCache.noindex/QuartzCore-2U9I29EVG2I0HQAT1JG3O6LPE.pcm
+
+SwiftExplicitDependencyGeneratePcm x86_64 /tmp/dd/ModuleCache.noindex/CoreImage-A5WSMN9VWTDUUD9TQTDB02PH3.pcm
+
+SwiftExplicitDependencyGeneratePcm x86_64 /tmp/dd/ModuleCache.noindex/CoreMedia-2NKXKT8N70N9CLUEDYRJUV5AO.pcm
+
+SwiftExplicitDependencyGeneratePcm x86_64 /tmp/dd/ModuleCache.noindex/SwiftUICore-9Y0OFI7INOHF3Z8WZ3XYLSPBB.pcm
+
+CpResource /tmp/dd/Build/Products/Debug-iphonesimulator/Reelborn.app/l10n /Users/runner/work/reelborn/reelborn/Reelborn/Resources/l10n (in target 'Reelborn' from project 'Reelborn' at path '/Users/runner/work/reelborn/reelborn/Reelborn/Reelborn.xcodeproj')
+    cd /Users/runner/work/reelborn/reelborn/Reelborn
+    builtin-copy -exclude .DS_Store -exclude CVS -exclude .svn -exclude .git -exclude .hg -resolve-src-symlinks /Users/runner/work/reelborn/reelborn/Reelborn/Resources/l10n /tmp/dd/Build/Products/Debug-iphonesimulator/Reelborn.app
+
+Ld /tmp/dd/Build/Products/Debug-iphonesimulator/Reelborn.app/__preview.dylib normal (in target 'Reelborn' from project 'Reelborn' at path '/Users/runner/work/reelborn/reelborn/Reelborn/Reelborn.xcodeproj')
+    cd /Users/runner/work/reelborn/reelborn/Reelborn
+    /Applications/Xcode_26.3.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/clang -Xlinker -reproducible -target x86_64-apple-ios16.0-simulator -dynamiclib -isysroot /Applications/Xcode_26.3.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/SDKs/iPhoneSimulator26.2.sdk -O0 -L/tmp/dd/Build/Products/Debug-iphonesimulator -F/tmp/dd/Build/Products/Debug-iphonesimulator/PackageFrameworks -F/tmp/dd/Build/Products/Debug-iphonesimulator -install_name @rpath/Reelborn.debug.dylib -dead_strip -rdynamic -Xlinker -no_deduplicate -Xlinker -objc_abi_version -Xlinker 2 -Xlinker -dependency_info -Xlinker /tmp/dd/Build/Intermediates.noindex/Reelborn.build/Debug-iphonesimulator/Reelborn.build/Objects-normal/x86_64/Reelborn_dependency_info.dat -o /tmp/dd/Build/Products/Debug-iphonesimulator/Reelborn.app/__preview.dylib
+
+CpResource /tmp/dd/Build/Products/Debug-iphonesimulator/Reelborn.app/PrivacyInfo.xcprivacy /Users/runner/work/reelborn/reelborn/Reelborn/App/PrivacyInfo.xcprivacy (in target 'Reelborn' from project 'Reelborn' at path '/Users/runner/work/reelborn/reelborn/Reelborn/Reelborn.xcodeproj')
+    cd /Users/runner/work/reelborn/reelborn/Reelborn
+    builtin-copy -exclude .DS_Store -exclude CVS -exclude .svn -exclude .git -exclude .hg -resolve-src-symlinks /Users/runner/work/reelborn/reelborn/Reelborn/App/PrivacyInfo.xcprivacy /tmp/dd/Build/Products/Debug-iphonesimulator/Reelborn.app
+
+SwiftExplicitDependencyGeneratePcm x86_64 /tmp/dd/ModuleCache.noindex/UIKit-9IM93WYDMHME73ZQAXD63AO5O.pcm
+
+CpResource /tmp/dd/Build/Products/Debug-iphonesimulator/Reelborn.app/Fonts /Users/runner/work/reelborn/reelborn/Reelborn/Resources/Fonts (in target 'Reelborn' from project 'Reelborn' at path '/Users/runner/work/reelborn/reelborn/Reelborn/Reelborn.xcodeproj')
+    cd /Users/runner/work/reelborn/reelborn/Reelborn
+    builtin-copy -exclude .DS_Store -exclude CVS -exclude .svn -exclude .git -exclude .hg -resolve-src-symlinks /Users/runner/work/reelborn/reelborn/Reelborn/Resources/Fonts /tmp/dd/Build/Products/Debug-iphonesimulator/Reelborn.app
+
+CpResource /tmp/dd/Build/Products/Debug-iphonesimulator/Reelborn.app/Audio /Users/runner/work/reelborn/reelborn/Reelborn/Resources/Audio (in target 'Reelborn' from project 'Reelborn' at path '/Users/runner/work/reelborn/reelborn/Reelborn/Reelborn.xcodeproj')
+    cd /Users/runner/work/reelborn/reelborn/Reelborn
+    builtin-copy -exclude .DS_Store -exclude CVS -exclude .svn -exclude .git -exclude .hg -resolve-src-symlinks /Users/runner/work/reelborn/reelborn/Reelborn/Resources/Audio /tmp/dd/Build/Products/Debug-iphonesimulator/Reelborn.app
+
+CpResource /tmp/dd/Build/Products/Debug-iphonesimulator/Reelborn.app/Art /Users/runner/work/reelborn/reelborn/Reelborn/Resources/Art (in target 'Reelborn' from project 'Reelborn' at path '/Users/runner/work/reelborn/reelborn/Reelborn/Reelborn.xcodeproj')
+    cd /Users/runner/work/reelborn/reelborn/Reelborn
+    builtin-copy -exclude .DS_Store -exclude CVS -exclude .svn -exclude .git -exclude .hg -resolve-src-symlinks /Users/runner/work/reelborn/reelborn/Reelborn/Resources/Art /tmp/dd/Build/Products/Debug-iphonesimulator/Reelborn.app
+
+SwiftExplicitDependencyGeneratePcm x86_64 /tmp/dd/ModuleCache.noindex/MediaToolbox-5AJKUKSNZ6LYNI0G9DLJ63MJM.pcm
+
+SwiftExplicitDependencyGeneratePcm x86_64 /tmp/dd/ModuleCache.noindex/AVFAudio-7O6169XK5FIL0PJSE35UKS6O9.pcm
+
+SwiftExplicitDependencyGeneratePcm x86_64 /tmp/dd/ModuleCache.noindex/AVFoundation-D9Y828TCVRDM49TPUKXN3MY2D.pcm
+
+SwiftExplicitDependencyGeneratePcm x86_64 /tmp/dd/ModuleCache.noindex/SwiftUI-5CA36O434W8I9AJWQHORXW801.pcm
+
+SwiftExplicitDependencyGeneratePcm x86_64 /tmp/dd/ModuleCache.noindex/StoreKit-A162H0WHBW81B4DA1ERDLKLM3.pcm
+
+SwiftExplicitDependencyGeneratePcm x86_64 /tmp/dd/ModuleCache.noindex/GLKit-3IZQ2JJ63HGZC6GUU0OIMJQU5.pcm
+
+SwiftExplicitDependencyGeneratePcm x86_64 /tmp/dd/ModuleCache.noindex/ReplayKit-E17HHENDFW2BTRVPU1582HHCG.pcm
+
+SwiftExplicitDependencyGeneratePcm x86_64 /tmp/dd/ModuleCache.noindex/GameController-94I1MS281RES9XA98Q83Y5SND.pcm
+
+SwiftExplicitDependencyGeneratePcm x86_64 /tmp/dd/ModuleCache.noindex/SceneKit-DHMT0RFSZUOZQTS3QYZMR5MK4.pcm
+
+SwiftExplicitDependencyGeneratePcm x86_64 /tmp/dd/ModuleCache.noindex/SpriteKit-5JABUISIL7WKR8UCV5MCK9C8P.pcm
+
+SwiftExplicitDependencyGeneratePcm x86_64 /tmp/dd/ModuleCache.noindex/GameplayKit-DOI5HKLICFH7KTXVBSKA5AFUM.pcm
+
+SwiftExplicitDependencyGeneratePcm x86_64 /tmp/dd/ModuleCache.noindex/GameKit-ELV7JFZ96V9LH0778ODXP7Y3F.pcm
+
+SwiftEmitModule normal x86_64 Emitting\ module\ for\ Reelborn (in target 'Reelborn' from project 'Reelborn' at path '/Users/runner/work/reelborn/reelborn/Reelborn/Reelborn.xcodeproj')
+
+EmitSwiftModule normal x86_64 (in target 'Reelborn' from project 'Reelborn' at path '/Users/runner/work/reelborn/reelborn/Reelborn/Reelborn.xcodeproj')
+    cd /Users/runner/work/reelborn/reelborn/Reelborn
+    
+
+SwiftCompile normal x86_64 Compiling\ ActFinaleScene.swift,\ Art.swift,\ BattleScene.swift,\ CloudSave.swift,\ Describe.swift,\ Director.swift,\ EventScene.swift,\ FX.swift /Users/runner/work/reelborn/reelborn/Reelborn/Game/ActFinaleScene.swift /Users/runner/work/reelborn/reelborn/Reelborn/Game/Art.swift /Users/runner/work/reelborn/reelborn/Reelborn/Game/BattleScene.swift /Users/runner/work/reelborn/reelborn/Reelborn/Game/CloudSave.swift /Users/runner/work/reelborn/reelborn/Reelborn/Game/Describe.swift /Users/runner/work/reelborn/reelborn/Reelborn/Game/Director.swift /Users/runner/work/reelborn/reelborn/Reelborn/Game/EventScene.swift /Users/runner/work/reelborn/reelborn/Reelborn/Game/FX.swift (in target 'Reelborn' from project 'Reelborn' at path '/Users/runner/work/reelborn/reelborn/Reelborn/Reelborn.xcodeproj')
+SwiftCompile normal x86_64 /Users/runner/work/reelborn/reelborn/Reelborn/Game/ActFinaleScene.swift (in target 'Reelborn' from project 'Reelborn' at path '/Users/runner/work/reelborn/reelborn/Reelborn/Reelborn.xcodeproj')
+    cd /Users/runner/work/reelborn/reelborn/Reelborn
+    
+
+SwiftCompile normal x86_64 /Users/runner/work/reelborn/reelborn/Reelborn/Game/Art.swift (in target 'Reelborn' from project 'Reelborn' at path '/Users/runner/work/reelborn/reelborn/Reelborn/Reelborn.xcodeproj')
+    cd /Users/runner/work/reelborn/reelborn/Reelborn
+    
+
+SwiftCompile normal x86_64 /Users/runner/work/reelborn/reelborn/Reelborn/Game/BattleScene.swift (in target 'Reelborn' from project 'Reelborn' at path '/Users/runner/work/reelborn/reelborn/Reelborn/Reelborn.xcodeproj')
+    cd /Users/runner/work/reelborn/reelborn/Reelborn
+    
+/Users/runner/work/reelborn/reelborn/Reelborn/Game/BattleScene.swift:1941:13: warning: initialization of immutable value 'total' was never used; consider replacing with assignment to '_' or removing it
+        let total = result.total
+        ~~~~^~~~~
+        _
+
+SwiftCompile normal x86_64 /Users/runner/work/reelborn/reelborn/Reelborn/Game/CloudSave.swift (in target 'Reelborn' from project 'Reelborn' at path '/Users/runner/work/reelborn/reelborn/Reelborn/Reelborn.xcodeproj')
+    cd /Users/runner/work/reelborn/reelborn/Reelborn
+    
+
+SwiftCompile normal x86_64 /Users/runner/work/reelborn/reelborn/Reelborn/Game/Describe.swift (in target 'Reelborn' from project 'Reelborn' at path '/Users/runner/work/reelborn/reelborn/Reelborn/Reelborn.xcodeproj')
+    cd /Users/runner/work/reelborn/reelborn/Reelborn
+    
+
+SwiftCompile normal x86_64 /Users/runner/work/reelborn/reelborn/Reelborn/Game/Director.swift (in target 'Reelborn' from project 'Reelborn' at path '/Users/runner/work/reelborn/reelborn/Reelborn/Reelborn.xcodeproj')
+    cd /Users/runner/work/reelborn/reelborn/Reelborn
+    
+
+SwiftCompile normal x86_64 /Users/runner/work/reelborn/reelborn/Reelborn/Game/EventScene.swift (in target 'Reelborn' from project 'Reelborn' at path '/Users/runner/work/reelborn/reelborn/Reelborn/Reelborn.xcodeproj')
+    cd /Users/runner/work/reelborn/reelborn/Reelborn
+    
+
+SwiftCompile normal x86_64 /Users/runner/work/reelborn/reelborn/Reelborn/Game/FX.swift (in target 'Reelborn' from project 'Reelborn' at path '/Users/runner/work/reelborn/reelborn/Reelborn/Reelborn.xcodeproj')
+    cd /Users/runner/work/reelborn/reelborn/Reelborn
+    
+
+SwiftCompile normal x86_64 Compiling\ Store.swift,\ StoryScene.swift,\ Theme.swift,\ Units.swift,\ UnlockScene.swift,\ Widgets.swift,\ GeneratedAssetSymbols.swift /Users/runner/work/reelborn/reelborn/Reelborn/Game/Store.swift /Users/runner/work/reelborn/reelborn/Reelborn/Game/StoryScene.swift /Users/runner/work/reelborn/reelborn/Reelborn/Game/Theme.swift /Users/runner/work/reelborn/reelborn/Reelborn/Game/Units.swift /Users/runner/work/reelborn/reelborn/Reelborn/Game/UnlockScene.swift /Users/runner/work/reelborn/reelborn/Reelborn/Game/Widgets.swift /tmp/dd/Build/Intermediates.noindex/Reelborn.build/Debug-iphonesimulator/Reelborn.build/DerivedSources/GeneratedAssetSymbols.swift (in target 'Reelborn' from project 'Reelborn' at path '/Users/runner/work/reelborn/reelborn/Reelborn/Reelborn.xcodeproj')
+
+SwiftCompile normal x86_64 /Users/runner/work/reelborn/reelborn/Reelborn/Game/Store.swift (in target 'Reelborn' from project 'Reelborn' at path '/Users/runner/work/reelborn/reelborn/Reelborn/Reelborn.xcodeproj')
+    cd /Users/runner/work/reelborn/reelborn/Reelborn
+    
+
+SwiftCompile normal x86_64 /Users/runner/work/reelborn/reelborn/Reelborn/Game/StoryScene.swift (in target 'Reelborn' from project 'Reelborn' at path '/Users/runner/work/reelborn/reelborn/Reelborn/Reelborn.xcodeproj')
+    cd /Users/runner/work/reelborn/reelborn/Reelborn
+    
+
+SwiftCompile normal x86_64 /Users/runner/work/reelborn/reelborn/Reelborn/Game/Theme.swift (in target 'Reelborn' from project 'Reelborn' at path '/Users/runner/work/reelborn/reelborn/Reelborn/Reelborn.xcodeproj')
+    cd /Users/runner/work/reelborn/reelborn/Reelborn
+    
+
+SwiftCompile normal x86_64 /Users/runner/work/reelborn/reelborn/Reelborn/Game/Units.swift (in target 'Reelborn' from project 'Reelborn' at path '/Users/runner/work/reelborn/reelborn/Reelborn/Reelborn.xcodeproj')
+    cd /Users/runner/work/reelborn/reelborn/Reelborn
+    
+
+SwiftCompile normal x86_64 /Users/runner/work/reelborn/reelborn/Reelborn/Game/UnlockScene.swift (in target 'Reelborn' from project 'Reelborn' at path '/Users/runner/work/reelborn/reelborn/Reelborn/Reelborn.xcodeproj')
+    cd /Users/runner/work/reelborn/reelborn/Reelborn
+    
+
+SwiftCompile normal x86_64 /Users/runner/work/reelborn/reelborn/Reelborn/Game/Widgets.swift (in target 'Reelborn' from project 'Reelborn' at path '/Users/runner/work/reelborn/reelborn/Reelborn/Reelborn.xcodeproj')
+    cd /Users/runner/work/reelborn/reelborn/Reelborn
+    
+
+SwiftCompile normal x86_64 /tmp/dd/Build/Intermediates.noindex/Reelborn.build/Debug-iphonesimulator/Reelborn.build/DerivedSources/GeneratedAssetSymbols.swift (in target 'Reelborn' from project 'Reelborn' at path '/Users/runner/work/reelborn/reelborn/Reelborn/Reelborn.xcodeproj')
+    cd /Users/runner/work/reelborn/reelborn/Reelborn
+    
+
+SwiftCompile normal x86_64 Compiling\ MetaScenes.swift,\ Names.swift,\ Purchase.swift,\ ReelView.swift,\ ReelbornApp.swift,\ RewardScene.swift,\ Sound.swift,\ StopScenes.swift /Users/runner/work/reelborn/reelborn/Reelborn/Game/MetaScenes.swift /Users/runner/work/reelborn/reelborn/Reelborn/Game/Names.swift /Users/runner/work/reelborn/reelborn/Reelborn/Game/Purchase.swift /Users/runner/work/reelborn/reelborn/Reelborn/Game/ReelView.swift /Users/runner/work/reelborn/reelborn/Reelborn/App/ReelbornApp.swift /Users/runner/work/reelborn/reelborn/Reelborn/Game/RewardScene.swift /Users/runner/work/reelborn/reelborn/Reelborn/Game/Sound.swift /Users/runner/work/reelborn/reelborn/Reelborn/Game/StopScenes.swift (in target 'Reelborn' from project 'Reelborn' at path '/Users/runner/work/reelborn/reelborn/Reelborn/Reelborn.xcodeproj')
+
+SwiftCompile normal x86_64 /Users/runner/work/reelborn/reelborn/Reelborn/Game/MetaScenes.swift (in target 'Reelborn' from project 'Reelborn' at path '/Users/runner/work/reelborn/reelborn/Reelborn/Reelborn.xcodeproj')
+    cd /Users/runner/work/reelborn/reelborn/Reelborn
+    
+
+SwiftCompile normal x86_64 /Users/runner/work/reelborn/reelborn/Reelborn/Game/Names.swift (in target 'Reelborn' from project 'Reelborn' at path '/Users/runner/work/reelborn/reelborn/Reelborn/Reelborn.xcodeproj')
+    cd /Users/runner/work/reelborn/reelborn/Reelborn
+    
+
+SwiftCompile normal x86_64 /Users/runner/work/reelborn/reelborn/Reelborn/Game/Purchase.swift (in target 'Reelborn' from project 'Reelborn' at path '/Users/runner/work/reelborn/reelborn/Reelborn/Reelborn.xcodeproj')
+    cd /Users/runner/work/reelborn/reelborn/Reelborn
+    
+
+SwiftCompile normal x86_64 /Users/runner/work/reelborn/reelborn/Reelborn/Game/ReelView.swift (in target 'Reelborn' from project 'Reelborn' at path '/Users/runner/work/reelborn/reelborn/Reelborn/Reelborn.xcodeproj')
+    cd /Users/runner/work/reelborn/reelborn/Reelborn
+    
+
+SwiftCompile normal x86_64 /Users/runner/work/reelborn/reelborn/Reelborn/App/ReelbornApp.swift (in target 'Reelborn' from project 'Reelborn' at path '/Users/runner/work/reelborn/reelborn/Reelborn/Reelborn.xcodeproj')
+    cd /Users/runner/work/reelborn/reelborn/Reelborn
+    
+
+SwiftCompile normal x86_64 /Users/runner/work/reelborn/reelborn/Reelborn/Game/RewardScene.swift (in target 'Reelborn' from project 'Reelborn' at path '/Users/runner/work/reelborn/reelborn/Reelborn/Reelborn.xcodeproj')
+    cd /Users/runner/work/reelborn/reelborn/Reelborn
+    
+/Users/runner/work/reelborn/reelborn/Reelborn/Game/RewardScene.swift:127:13: warning: initialization of immutable value 'lootY' was never used; consider replacing with assignment to '_' or removing it
+        let lootY = title.position.y - 50 * u
+        ~~~~^~~~~
+        _
+
+SwiftCompile normal x86_64 /Users/runner/work/reelborn/reelborn/Reelborn/Game/Sound.swift (in target 'Reelborn' from project 'Reelborn' at path '/Users/runner/work/reelborn/reelborn/Reelborn/Reelborn.xcodeproj')
+    cd /Users/runner/work/reelborn/reelborn/Reelborn
+    
+
+SwiftCompile normal x86_64 /Users/runner/work/reelborn/reelborn/Reelborn/Game/StopScenes.swift (in target 'Reelborn' from project 'Reelborn' at path '/Users/runner/work/reelborn/reelborn/Reelborn/Reelborn.xcodeproj')
+    cd /Users/runner/work/reelborn/reelborn/Reelborn
+    
+
+SwiftDriverJobDiscovery normal x86_64 Emitting module for Reelborn (in target 'Reelborn' from project 'Reelborn' at path '/Users/runner/work/reelborn/reelborn/Reelborn/Reelborn.xcodeproj')
+
+SwiftDriver\ Compilation\ Requirements Reelborn normal x86_64 com.apple.xcode.tools.swift.compiler (in target 'Reelborn' from project 'Reelborn' at path '/Users/runner/work/reelborn/reelborn/Reelborn/Reelborn.xcodeproj')
+    cd /Users/runner/work/reelborn/reelborn/Reelborn
+    builtin-Swift-Compilation-Requirements -- /Applications/Xcode_26.3.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/swiftc -module-name Reelborn -Onone -enforce-exclusivity\=checked @/tmp/dd/Build/Intermediates.noindex/Reelborn.build/Debug-iphonesimulator/Reelborn.build/Objects-normal/x86_64/Reelborn.SwiftFileList -DDEBUG -enable-bare-slash-regex -enable-experimental-feature DebugDescriptionMacro -sdk /Applications/Xcode_26.3.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/SDKs/iPhoneSimulator26.2.sdk -target x86_64-apple-ios16.0-simulator -g -module-cache-path /tmp/dd/ModuleCache.noindex -Xfrontend -serialize-debugging-options -enable-testing -index-store-path /tmp/dd/Index.noindex/DataStore -Xcc -D_LIBCPP_HARDENING_MODE\=_LIBCPP_HARDENING_MODE_DEBUG -swift-version 5 -I /tmp/dd/Build/Products/Debug-iphonesimulator -F /tmp/dd/Build/Products/Debug-iphonesimulator/PackageFrameworks -F /tmp/dd/Build/Products/Debug-iphonesimulator -c -j4 -enable-batch-mode -incremental -Xcc -ivfsstatcache -Xcc /tmp/dd/SDKStatCaches.noindex/iphonesimulator26.2-23C57-dc75598d0054f22ec865fa860f139d72e244bd9a5feaf902f95f61bf06266e52.sdkstatcache -output-file-map /tmp/dd/Build/Intermediates.noindex/Reelborn.build/Debug-iphonesimulator/Reelborn.build/Objects-normal/x86_64/Reelborn-OutputFileMap.json -use-frontend-parseable-output -save-temps -no-color-diagnostics -explicit-module-build -module-cache-path /tmp/dd/Build/Intermediates.noindex/SwiftExplicitPrecompiledModules -clang-scanner-module-cache-path /tmp/dd/ModuleCache.noindex -sdk-module-cache-path /tmp/dd/ModuleCache.noindex -serialize-diagnostics -emit-dependencies -emit-module -emit-module-path /tmp/dd/Build/Intermediates.noindex/Reelborn.build/Debug-iphonesimulator/Reelborn.build/Objects-normal/x86_64/Reelborn.swiftmodule -validate-clang-modules-once -clang-build-session-file /tmp/dd/ModuleCache.noindex/Session.modulevalidation -Xcc -I/tmp/dd/Build/Intermediates.noindex/Reelborn.build/Debug-iphonesimulator/Reelborn.build/swift-overrides.hmap -emit-const-values -Xfrontend -const-gather-protocols-file -Xfrontend /tmp/dd/Build/Intermediates.noindex/Reelborn.build/Debug-iphonesimulator/Reelborn.build/Objects-normal/x86_64/Reelborn_const_extract_protocols.json -Xcc -iquote -Xcc /tmp/dd/Build/Intermediates.noindex/Reelborn.build/Debug-iphonesimulator/Reelborn.build/Reelborn-generated-files.hmap -Xcc -I/tmp/dd/Build/Intermediates.noindex/Reelborn.build/Debug-iphonesimulator/Reelborn.build/Reelborn-own-target-headers.hmap -Xcc -I/tmp/dd/Build/Intermediates.noindex/Reelborn.build/Debug-iphonesimulator/Reelborn.build/Reelborn-all-non-framework-target-headers.hmap -Xcc -ivfsoverlay -Xcc /tmp/dd/Build/Intermediates.noindex/Reelborn.build/Debug-iphonesimulator/Reelborn-bc0cd0e0a759492935247f219fd1d790-VFS-iphonesimulator/all-product-headers.yaml -Xcc -iquote -Xcc /tmp/dd/Build/Intermediates.noindex/Reelborn.build/Debug-iphonesimulator/Reelborn.build/Reelborn-project-headers.hmap -Xcc -I/tmp/dd/Build/Products/Debug-iphonesimulator/include -Xcc -I/tmp/dd/Build/Intermediates.noindex/Reelborn.build/Debug-iphonesimulator/Reelborn.build/DerivedSources-normal/x86_64 -Xcc -I/tmp/dd/Build/Intermediates.noindex/Reelborn.build/Debug-iphonesimulator/Reelborn.build/DerivedSources/x86_64 -Xcc -I/tmp/dd/Build/Intermediates.noindex/Reelborn.build/Debug-iphonesimulator/Reelborn.build/DerivedSources -Xcc -DDEBUG\=1 -emit-objc-header -emit-objc-header-path /tmp/dd/Build/Intermediates.noindex/Reelborn.build/Debug-iphonesimulator/Reelborn.build/Objects-normal/x86_64/Reelborn-Swift.h -working-directory /Users/runner/work/reelborn/reelborn/Reelborn -experimental-emit-module-separately -disable-cmo
+
+LinkAssetCatalog /Users/runner/work/reelborn/reelborn/Reelborn/App/Assets.xcassets (in target 'Reelborn' from project 'Reelborn' at path '/Users/runner/work/reelborn/reelborn/Reelborn/Reelborn.xcodeproj')
+    cd /Users/runner/work/reelborn/reelborn/Reelborn
+    builtin-linkAssetCatalog --thinned /tmp/dd/Build/Intermediates.noindex/Reelborn.build/Debug-iphonesimulator/Reelborn.build/assetcatalog_output/thinned --thinned-dependencies /tmp/dd/Build/Intermediates.noindex/Reelborn.build/Debug-iphonesimulator/Reelborn.build/assetcatalog_dependencies_thinned --thinned-info-plist-content /tmp/dd/Build/Intermediates.noindex/Reelborn.build/Debug-iphonesimulator/Reelborn.build/assetcatalog_generated_info.plist_thinned --unthinned /tmp/dd/Build/Intermediates.noindex/Reelborn.build/Debug-iphonesimulator/Reelborn.build/assetcatalog_output/unthinned --unthinned-dependencies /tmp/dd/Build/Intermediates.noindex/Reelborn.build/Debug-iphonesimulator/Reelborn.build/assetcatalog_dependencies_unthinned --unthinned-info-plist-content /tmp/dd/Build/Intermediates.noindex/Reelborn.build/Debug-iphonesimulator/Reelborn.build/assetcatalog_generated_info.plist_unthinned --output /tmp/dd/Build/Products/Debug-iphonesimulator/Reelborn.app --plist-output /tmp/dd/Build/Intermediates.noindex/Reelborn.build/Debug-iphonesimulator/Reelborn.build/assetcatalog_generated_info.plist
+note: Emplaced /tmp/dd/Build/Products/Debug-iphonesimulator/Reelborn.app/AppIcon76x76@2x~ipad.png (in target 'Reelborn' from project 'Reelborn' at path '/Users/runner/work/reelborn/reelborn/Reelborn/Reelborn.xcodeproj')
+note: Emplaced /tmp/dd/Build/Products/Debug-iphonesimulator/Reelborn.app/AppIcon60x60@2x.png (in target 'Reelborn' from project 'Reelborn' at path '/Users/runner/work/reelborn/reelborn/Reelborn/Reelborn.xcodeproj')
+note: Emplaced /tmp/dd/Build/Products/Debug-iphonesimulator/Reelborn.app/Assets.car (in target 'Reelborn' from project 'Reelborn' at path '/Users/runner/work/reelborn/reelborn/Reelborn/Reelborn.xcodeproj')
+
+SwiftCompile normal x86_64 Compiling\ FrameGovernor.swift,\ GameCenter.swift,\ HallScene.swift,\ HomeScenes.swift,\ LayoutDump.swift,\ Loc.swift,\ MapScene.swift,\ MenuScene.swift /Users/runner/work/reelborn/reelborn/Reelborn/Game/FrameGovernor.swift /Users/runner/work/reelborn/reelborn/Reelborn/Game/GameCenter.swift /Users/runner/work/reelborn/reelborn/Reelborn/Game/HallScene.swift /Users/runner/work/reelborn/reelborn/Reelborn/Game/HomeScenes.swift /Users/runner/work/reelborn/reelborn/Reelborn/Game/LayoutDump.swift /Users/runner/work/reelborn/reelborn/Reelborn/Game/Loc.swift /Users/runner/work/reelborn/reelborn/Reelborn/Game/MapScene.swift /Users/runner/work/reelborn/reelborn/Reelborn/Game/MenuScene.swift (in target 'Reelborn' from project 'Reelborn' at path '/Users/runner/work/reelborn/reelborn/Reelborn/Reelborn.xcodeproj')
+SwiftCompile normal x86_64 /Users/runner/work/reelborn/reelborn/Reelborn/Game/FrameGovernor.swift (in target 'Reelborn' from project 'Reelborn' at path '/Users/runner/work/reelborn/reelborn/Reelborn/Reelborn.xcodeproj')
+    cd /Users/runner/work/reelborn/reelborn/Reelborn
+    
+
+SwiftCompile normal x86_64 /Users/runner/work/reelborn/reelborn/Reelborn/Game/GameCenter.swift (in target 'Reelborn' from project 'Reelborn' at path '/Users/runner/work/reelborn/reelborn/Reelborn/Reelborn.xcodeproj')
+    cd /Users/runner/work/reelborn/reelborn/Reelborn
+    
+
+SwiftCompile normal x86_64 /Users/runner/work/reelborn/reelborn/Reelborn/Game/HallScene.swift (in target 'Reelborn' from project 'Reelborn' at path '/Users/runner/work/reelborn/reelborn/Reelborn/Reelborn.xcodeproj')
+    cd /Users/runner/work/reelborn/reelborn/Reelborn
+    
+
+SwiftCompile normal x86_64 /Users/runner/work/reelborn/reelborn/Reelborn/Game/HomeScenes.swift (in target 'Reelborn' from project 'Reelborn' at path '/Users/runner/work/reelborn/reelborn/Reelborn/Reelborn.xcodeproj')
+    cd /Users/runner/work/reelborn/reelborn/Reelborn
+    
+
+SwiftCompile normal x86_64 /Users/runner/work/reelborn/reelborn/Reelborn/Game/LayoutDump.swift (in target 'Reelborn' from project 'Reelborn' at path '/Users/runner/work/reelborn/reelborn/Reelborn/Reelborn.xcodeproj')
+    cd /Users/runner/work/reelborn/reelborn/Reelborn
+    
+
+SwiftCompile normal x86_64 /Users/runner/work/reelborn/reelborn/Reelborn/Game/Loc.swift (in target 'Reelborn' from project 'Reelborn' at path '/Users/runner/work/reelborn/reelborn/Reelborn/Reelborn.xcodeproj')
+    cd /Users/runner/work/reelborn/reelborn/Reelborn
+    
+
+SwiftCompile normal x86_64 /Users/runner/work/reelborn/reelborn/Reelborn/Game/MapScene.swift (in target 'Reelborn' from project 'Reelborn' at path '/Users/runner/work/reelborn/reelborn/Reelborn/Reelborn.xcodeproj')
+    cd /Users/runner/work/reelborn/reelborn/Reelborn
+    
+/Users/runner/work/reelborn/reelborn/Reelborn/Game/MapScene.swift:138:13: warning: initialization of immutable value 'cur' was never used; consider replacing with assignment to '_' or removing it
+        let cur = run.currentFloor
+        ~~~~^~~
+        _
+
+SwiftCompile normal x86_64 /Users/runner/work/reelborn/reelborn/Reelborn/Game/MenuScene.swift (in target 'Reelborn' from project 'Reelborn' at path '/Users/runner/work/reelborn/reelborn/Reelborn/Reelborn.xcodeproj')
+    cd /Users/runner/work/reelborn/reelborn/Reelborn
+    
+
+SwiftMergeGeneratedHeaders /tmp/dd/Build/Intermediates.noindex/Reelborn.build/Debug-iphonesimulator/Reelborn.build/DerivedSources/Reelborn-Swift.h /tmp/dd/Build/Intermediates.noindex/Reelborn.build/Debug-iphonesimulator/Reelborn.build/Objects-normal/x86_64/Reelborn-Swift.h (in target 'Reelborn' from project 'Reelborn' at path '/Users/runner/work/reelborn/reelborn/Reelborn/Reelborn.xcodeproj')
+    cd /Users/runner/work/reelborn/reelborn/Reelborn
+    builtin-swiftHeaderTool -arch x86_64 /tmp/dd/Build/Intermediates.noindex/Reelborn.build/Debug-iphonesimulator/Reelborn.build/Objects-normal/x86_64/Reelborn-Swift.h -o /tmp/dd/Build/Intermediates.noindex/Reelborn.build/Debug-iphonesimulator/Reelborn.build/DerivedSources/Reelborn-Swift.h
+
+SwiftDriverJobDiscovery normal x86_64 Compiling Store.swift, StoryScene.swift, Theme.swift, Units.swift, UnlockScene.swift, Widgets.swift, GeneratedAssetSymbols.swift (in target 'Reelborn' from project 'Reelborn' at path '/Users/runner/work/reelborn/reelborn/Reelborn/Reelborn.xcodeproj')
+
+Copy /tmp/dd/Build/Products/Debug-iphonesimulator/Reelborn.swiftmodule/x86_64-apple-ios-simulator.swiftmodule /tmp/dd/Build/Intermediates.noindex/Reelborn.build/Debug-iphonesimulator/Reelborn.build/Objects-normal/x86_64/Reelborn.swiftmodule (in target 'Reelborn' from project 'Reelborn' at path '/Users/runner/work/reelborn/reelborn/Reelborn/Reelborn.xcodeproj')
+    cd /Users/runner/work/reelborn/reelborn/Reelborn
+    builtin-copy -exclude .DS_Store -exclude CVS -exclude .svn -exclude .git -exclude .hg -resolve-src-symlinks -rename /tmp/dd/Build/Intermediates.noindex/Reelborn.build/Debug-iphonesimulator/Reelborn.build/Objects-normal/x86_64/Reelborn.swiftmodule /tmp/dd/Build/Products/Debug-iphonesimulator/Reelborn.swiftmodule/x86_64-apple-ios-simulator.swiftmodule
+
+Copy /tmp/dd/Build/Products/Debug-iphonesimulator/Reelborn.swiftmodule/x86_64-apple-ios-simulator.swiftdoc /tmp/dd/Build/Intermediates.noindex/Reelborn.build/Debug-iphonesimulator/Reelborn.build/Objects-normal/x86_64/Reelborn.swiftdoc (in target 'Reelborn' from project 'Reelborn' at path '/Users/runner/work/reelborn/reelborn/Reelborn/Reelborn.xcodeproj')
+    cd /Users/runner/work/reelborn/reelborn/Reelborn
+    builtin-copy -exclude .DS_Store -exclude CVS -exclude .svn -exclude .git -exclude .hg -resolve-src-symlinks -rename /tmp/dd/Build/Intermediates.noindex/Reelborn.build/Debug-iphonesimulator/Reelborn.build/Objects-normal/x86_64/Reelborn.swiftdoc /tmp/dd/Build/Products/Debug-iphonesimulator/Reelborn.swiftmodule/x86_64-apple-ios-simulator.swiftdoc
+
+Copy /tmp/dd/Build/Products/Debug-iphonesimulator/Reelborn.swiftmodule/x86_64-apple-ios-simulator.abi.json /tmp/dd/Build/Intermediates.noindex/Reelborn.build/Debug-iphonesimulator/Reelborn.build/Objects-normal/x86_64/Reelborn.abi.json (in target 'Reelborn' from project 'Reelborn' at path '/Users/runner/work/reelborn/reelborn/Reelborn/Reelborn.xcodeproj')
+    cd /Users/runner/work/reelborn/reelborn/Reelborn
+    builtin-copy -exclude .DS_Store -exclude CVS -exclude .svn -exclude .git -exclude .hg -resolve-src-symlinks -rename /tmp/dd/Build/Intermediates.noindex/Reelborn.build/Debug-iphonesimulator/Reelborn.build/Objects-normal/x86_64/Reelborn.abi.json /tmp/dd/Build/Products/Debug-iphonesimulator/Reelborn.swiftmodule/x86_64-apple-ios-simulator.abi.json
+
+Copy /tmp/dd/Build/Products/Debug-iphonesimulator/Reelborn.swiftmodule/Project/x86_64-apple-ios-simulator.swiftsourceinfo /tmp/dd/Build/Intermediates.noindex/Reelborn.build/Debug-iphonesimulator/Reelborn.build/Objects-normal/x86_64/Reelborn.swiftsourceinfo (in target 'Reelborn' from project 'Reelborn' at path '/Users/runner/work/reelborn/reelborn/Reelborn/Reelborn.xcodeproj')
+    cd /Users/runner/work/reelborn/reelborn/Reelborn
+    builtin-copy -exclude .DS_Store -exclude CVS -exclude .svn -exclude .git -exclude .hg -resolve-src-symlinks -rename /tmp/dd/Build/Intermediates.noindex/Reelborn.build/Debug-iphonesimulator/Reelborn.build/Objects-normal/x86_64/Reelborn.swiftsourceinfo /tmp/dd/Build/Products/Debug-iphonesimulator/Reelborn.swiftmodule/Project/x86_64-apple-ios-simulator.swiftsourceinfo
+
+ProcessInfoPlistFile /tmp/dd/Build/Products/Debug-iphonesimulator/Reelborn.app/Info.plist /Users/runner/work/reelborn/reelborn/Reelborn/App/Info.plist (in target 'Reelborn' from project 'Reelborn' at path '/Users/runner/work/reelborn/reelborn/Reelborn/Reelborn.xcodeproj')
+    cd /Users/runner/work/reelborn/reelborn/Reelborn
+    builtin-infoPlistUtility /Users/runner/work/reelborn/reelborn/Reelborn/App/Info.plist -producttype com.apple.product-type.application -genpkginfo /tmp/dd/Build/Products/Debug-iphonesimulator/Reelborn.app/PkgInfo -expandbuildsettings -format binary -platform iphonesimulator -additionalcontentfile /tmp/dd/Build/Intermediates.noindex/Reelborn.build/Debug-iphonesimulator/Reelborn.build/assetcatalog_generated_info.plist -o /tmp/dd/Build/Products/Debug-iphonesimulator/Reelborn.app/Info.plist
+
+SwiftDriverJobDiscovery normal x86_64 Compiling MetaScenes.swift, Names.swift, Purchase.swift, ReelView.swift, ReelbornApp.swift, RewardScene.swift, Sound.swift, StopScenes.swift (in target 'Reelborn' from project 'Reelborn' at path '/Users/runner/work/reelborn/reelborn/Reelborn/Reelborn.xcodeproj')
+
+SwiftDriverJobDiscovery normal x86_64 Compiling ActFinaleScene.swift, Art.swift, BattleScene.swift, CloudSave.swift, Describe.swift, Director.swift, EventScene.swift, FX.swift (in target 'Reelborn' from project 'Reelborn' at path '/Users/runner/work/reelborn/reelborn/Reelborn/Reelborn.xcodeproj')
+
+SwiftDriverJobDiscovery normal x86_64 Compiling FrameGovernor.swift, GameCenter.swift, HallScene.swift, HomeScenes.swift, LayoutDump.swift, Loc.swift, MapScene.swift, MenuScene.swift (in target 'Reelborn' from project 'Reelborn' at path '/Users/runner/work/reelborn/reelborn/Reelborn/Reelborn.xcodeproj')
+
+SwiftDriver\ Compilation Reelborn normal x86_64 com.apple.xcode.tools.swift.compiler (in target 'Reelborn' from project 'Reelborn' at path '/Users/runner/work/reelborn/reelborn/Reelborn/Reelborn.xcodeproj')
+    cd /Users/runner/work/reelborn/reelborn/Reelborn
+    builtin-Swift-Compilation -- /Applications/Xcode_26.3.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/swiftc -module-name Reelborn -Onone -enforce-exclusivity\=checked @/tmp/dd/Build/Intermediates.noindex/Reelborn.build/Debug-iphonesimulator/Reelborn.build/Objects-normal/x86_64/Reelborn.SwiftFileList -DDEBUG -enable-bare-slash-regex -enable-experimental-feature DebugDescriptionMacro -sdk /Applications/Xcode_26.3.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/SDKs/iPhoneSimulator26.2.sdk -target x86_64-apple-ios16.0-simulator -g -module-cache-path /tmp/dd/ModuleCache.noindex -Xfrontend -serialize-debugging-options -enable-testing -index-store-path /tmp/dd/Index.noindex/DataStore -Xcc -D_LIBCPP_HARDENING_MODE\=_LIBCPP_HARDENING_MODE_DEBUG -swift-version 5 -I /tmp/dd/Build/Products/Debug-iphonesimulator -F /tmp/dd/Build/Products/Debug-iphonesimulator/PackageFrameworks -F /tmp/dd/Build/Products/Debug-iphonesimulator -c -j4 -enable-batch-mode -incremental -Xcc -ivfsstatcache -Xcc /tmp/dd/SDKStatCaches.noindex/iphonesimulator26.2-23C57-dc75598d0054f22ec865fa860f139d72e244bd9a5feaf902f95f61bf06266e52.sdkstatcache -output-file-map /tmp/dd/Build/Intermediates.noindex/Reelborn.build/Debug-iphonesimulator/Reelborn.build/Objects-normal/x86_64/Reelborn-OutputFileMap.json -use-frontend-parseable-output -save-temps -no-color-diagnostics -explicit-module-build -module-cache-path /tmp/dd/Build/Intermediates.noindex/SwiftExplicitPrecompiledModules -clang-scanner-module-cache-path /tmp/dd/ModuleCache.noindex -sdk-module-cache-path /tmp/dd/ModuleCache.noindex -serialize-diagnostics -emit-dependencies -emit-module -emit-module-path /tmp/dd/Build/Intermediates.noindex/Reelborn.build/Debug-iphonesimulator/Reelborn.build/Objects-normal/x86_64/Reelborn.swiftmodule -validate-clang-modules-once -clang-build-session-file /tmp/dd/ModuleCache.noindex/Session.modulevalidation -Xcc -I/tmp/dd/Build/Intermediates.noindex/Reelborn.build/Debug-iphonesimulator/Reelborn.build/swift-overrides.hmap -emit-const-values -Xfrontend -const-gather-protocols-file -Xfrontend /tmp/dd/Build/Intermediates.noindex/Reelborn.build/Debug-iphonesimulator/Reelborn.build/Objects-normal/x86_64/Reelborn_const_extract_protocols.json -Xcc -iquote -Xcc /tmp/dd/Build/Intermediates.noindex/Reelborn.build/Debug-iphonesimulator/Reelborn.build/Reelborn-generated-files.hmap -Xcc -I/tmp/dd/Build/Intermediates.noindex/Reelborn.build/Debug-iphonesimulator/Reelborn.build/Reelborn-own-target-headers.hmap -Xcc -I/tmp/dd/Build/Intermediates.noindex/Reelborn.build/Debug-iphonesimulator/Reelborn.build/Reelborn-all-non-framework-target-headers.hmap -Xcc -ivfsoverlay -Xcc /tmp/dd/Build/Intermediates.noindex/Reelborn.build/Debug-iphonesimulator/Reelborn-bc0cd0e0a759492935247f219fd1d790-VFS-iphonesimulator/all-product-headers.yaml -Xcc -iquote -Xcc /tmp/dd/Build/Intermediates.noindex/Reelborn.build/Debug-iphonesimulator/Reelborn.build/Reelborn-project-headers.hmap -Xcc -I/tmp/dd/Build/Products/Debug-iphonesimulator/include -Xcc -I/tmp/dd/Build/Intermediates.noindex/Reelborn.build/Debug-iphonesimulator/Reelborn.build/DerivedSources-normal/x86_64 -Xcc -I/tmp/dd/Build/Intermediates.noindex/Reelborn.build/Debug-iphonesimulator/Reelborn.build/DerivedSources/x86_64 -Xcc -I/tmp/dd/Build/Intermediates.noindex/Reelborn.build/Debug-iphonesimulator/Reelborn.build/DerivedSources -Xcc -DDEBUG\=1 -emit-objc-header -emit-objc-header-path /tmp/dd/Build/Intermediates.noindex/Reelborn.build/Debug-iphonesimulator/Reelborn.build/Objects-normal/x86_64/Reelborn-Swift.h -working-directory /Users/runner/work/reelborn/reelborn/Reelborn -experimental-emit-module-separately -disable-cmo
+
+Ld /tmp/dd/Build/Products/Debug-iphonesimulator/Reelborn.app/Reelborn.debug.dylib normal (in target 'Reelborn' from project 'Reelborn' at path '/Users/runner/work/reelborn/reelborn/Reelborn/Reelborn.xcodeproj')
+    cd /Users/runner/work/reelborn/reelborn/Reelborn
+    /Applications/Xcode_26.3.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/clang -Xlinker -reproducible -target x86_64-apple-ios16.0-simulator -dynamiclib -isysroot /Applications/Xcode_26.3.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/SDKs/iPhoneSimulator26.2.sdk -O0 -L/tmp/dd/Build/Intermediates.noindex/EagerLinkingTBDs/Debug-iphonesimulator -L/tmp/dd/Build/Products/Debug-iphonesimulator -F/tmp/dd/Build/Intermediates.noindex/EagerLinkingTBDs/Debug-iphonesimulator -F/tmp/dd/Build/Products/Debug-iphonesimulator/PackageFrameworks -F/tmp/dd/Build/Products/Debug-iphonesimulator -filelist /tmp/dd/Build/Intermediates.noindex/Reelborn.build/Debug-iphonesimulator/Reelborn.build/Objects-normal/x86_64/Reelborn.LinkFileList -install_name @rpath/Reelborn.debug.dylib -Xlinker -rpath -Xlinker /usr/lib/swift -Xlinker -rpath -Xlinker /tmp/dd/Build/Products/Debug-iphonesimulator/PackageFrameworks -Xlinker -rpath -Xlinker @executable_path/Frameworks -dead_strip -Xlinker -object_path_lto -Xlinker /tmp/dd/Build/Intermediates.noindex/Reelborn.build/Debug-iphonesimulator/Reelborn.build/Objects-normal/x86_64/Reelborn_lto.o -rdynamic -Xlinker -no_deduplicate -Xlinker -objc_abi_version -Xlinker 2 -Xlinker -dependency_info -Xlinker /tmp/dd/Build/Intermediates.noindex/Reelborn.build/Debug-iphonesimulator/Reelborn.build/Objects-normal/x86_64/Reelborn_dependency_info.dat -fobjc-link-runtime -L/Applications/Xcode_26.3.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/lib/swift/iphonesimulator -L/usr/lib/swift -Xlinker -add_ast_path -Xlinker /tmp/dd/Build/Intermediates.noindex/Reelborn.build/Debug-iphonesimulator/Reelborn.build/Objects-normal/x86_64/Reelborn.swiftmodule @/tmp/dd/Build/Intermediates.noindex/Reelborn.build/Debug-iphonesimulator/Reelborn.build/Objects-normal/x86_64/Reelborn-linker-args.resp -Wl,-no_warn_duplicate_libraries -Xlinker -alias -Xlinker _main -Xlinker ___debug_main_executable_dylib_entry_point -o /tmp/dd/Build/Products/Debug-iphonesimulator/Reelborn.app/Reelborn.debug.dylib -Xlinker -add_ast_path -Xlinker /tmp/dd/Build/Intermediates.noindex/Reelborn.build/Debug-iphonesimulator/ReelbornCore.build/Objects-normal/x86_64/ReelbornCore.swiftmodule @/tmp/dd/Build/Intermediates.noindex/Reelborn.build/Debug-iphonesimulator/ReelbornCore.build/Objects-normal/x86_64/ReelbornCore-linker-args.resp
+
+ConstructStubExecutorLinkFileList /tmp/dd/Build/Intermediates.noindex/Reelborn.build/Debug-iphonesimulator/Reelborn.build/Reelborn-ExecutorLinkFileList-normal-x86_64.txt (in target 'Reelborn' from project 'Reelborn' at path '/Users/runner/work/reelborn/reelborn/Reelborn/Reelborn.xcodeproj')
+    cd /Users/runner/work/reelborn/reelborn/Reelborn
+    construct-stub-executor-link-file-list /tmp/dd/Build/Products/Debug-iphonesimulator/Reelborn.app/Reelborn.debug.dylib /Applications/Xcode_26.3.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/usr/lib/libPreviewsJITStubExecutor_no_swift_entry_point.a /Applications/Xcode_26.3.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/usr/lib/libPreviewsJITStubExecutor.a --output /tmp/dd/Build/Intermediates.noindex/Reelborn.build/Debug-iphonesimulator/Reelborn.build/Reelborn-ExecutorLinkFileList-normal-x86_64.txt
+note: Using stub executor library with Swift entry point. (in target 'Reelborn' from project 'Reelborn' at path '/Users/runner/work/reelborn/reelborn/Reelborn/Reelborn.xcodeproj')
+
+Ld /tmp/dd/Build/Products/Debug-iphonesimulator/Reelborn.app/Reelborn normal (in target 'Reelborn' from project 'Reelborn' at path '/Users/runner/work/reelborn/reelborn/Reelborn/Reelborn.xcodeproj')
+    cd /Users/runner/work/reelborn/reelborn/Reelborn
+    /Applications/Xcode_26.3.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/clang -Xlinker -reproducible -target x86_64-apple-ios16.0-simulator -isysroot /Applications/Xcode_26.3.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/SDKs/iPhoneSimulator26.2.sdk -O0 -L/tmp/dd/Build/Products/Debug-iphonesimulator -F/tmp/dd/Build/Products/Debug-iphonesimulator/PackageFrameworks -F/tmp/dd/Build/Products/Debug-iphonesimulator -Xlinker -rpath -Xlinker @executable_path -Xlinker -rpath -Xlinker /tmp/dd/Build/Products/Debug-iphonesimulator/PackageFrameworks -Xlinker -rpath -Xlinker @executable_path/Frameworks -rdynamic -Xlinker -no_deduplicate -Xlinker -objc_abi_version -Xlinker 2 -e ___debug_blank_executor_main -Xlinker -sectcreate -Xlinker __TEXT -Xlinker __debug_dylib -Xlinker /tmp/dd/Build/Intermediates.noindex/Reelborn.build/Debug-iphonesimulator/Reelborn.build/Reelborn-DebugDylibPath-normal-x86_64.txt -Xlinker -sectcreate -Xlinker __TEXT -Xlinker __debug_instlnm -Xlinker /tmp/dd/Build/Intermediates.noindex/Reelborn.build/Debug-iphonesimulator/Reelborn.build/Reelborn-DebugDylibInstallName-normal-x86_64.txt -Xlinker -filelist -Xlinker /tmp/dd/Build/Intermediates.noindex/Reelborn.build/Debug-iphonesimulator/Reelborn.build/Reelborn-ExecutorLinkFileList-normal-x86_64.txt /tmp/dd/Build/Products/Debug-iphonesimulator/Reelborn.app/Reelborn.debug.dylib -o /tmp/dd/Build/Products/Debug-iphonesimulator/Reelborn.app/Reelborn
+
+ExtractAppIntentsMetadata (in target 'Reelborn' from project 'Reelborn' at path '/Users/runner/work/reelborn/reelborn/Reelborn/Reelborn.xcodeproj')
+    cd /Users/runner/work/reelborn/reelborn/Reelborn
+    /Applications/Xcode_26.3.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/appintentsmetadataprocessor --toolchain-dir /Users/runner/Library/Developer/DVTDownloads/MetalToolchain/mounts/058e1b31129b642e40598a87b55aa54b2a29e538/Metal.xctoolchain --module-name Reelborn --sdk-root /Applications/Xcode_26.3.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/SDKs/iPhoneSimulator26.2.sdk --xcode-version 17C529 --platform-family iOS --deployment-target 16.0 --bundle-identifier com.dawnwell.reelborn --output /tmp/dd/Build/Products/Debug-iphonesimulator/Reelborn.app --target-triple x86_64-apple-ios16.0-simulator --binary-file /tmp/dd/Build/Products/Debug-iphonesimulator/Reelborn.app/Reelborn --dependency-file /tmp/dd/Build/Intermediates.noindex/Reelborn.build/Debug-iphonesimulator/Reelborn.build/Objects-normal/x86_64/Reelborn_dependency_info.dat --stringsdata-file /tmp/dd/Build/Intermediates.noindex/Reelborn.build/Debug-iphonesimulator/Reelborn.build/Objects-normal/x86_64/ExtractedAppShortcutsMetadata.stringsdata --source-file-list /tmp/dd/Build/Intermediates.noindex/Reelborn.build/Debug-iphonesimulator/Reelborn.build/Objects-normal/x86_64/Reelborn.SwiftFileList --metadata-file-list /tmp/dd/Build/Intermediates.noindex/Reelborn.build/Debug-iphonesimulator/Reelborn.build/Reelborn.DependencyMetadataFileList --static-metadata-file-list /tmp/dd/Build/Intermediates.noindex/Reelborn.build/Debug-iphonesimulator/Reelborn.build/Reelborn.DependencyStaticMetadataFileList --swift-const-vals-list /tmp/dd/Build/Intermediates.noindex/Reelborn.build/Debug-iphonesimulator/Reelborn.build/Objects-normal/x86_64/Reelborn.SwiftConstValuesFileList --compile-time-extraction --deployment-aware-processing --validate-assistant-intents --no-app-shortcuts-localization
+2026-12-26 19:42:07.181 appintentsmetadataprocessor[17680:45283] Starting appintentsmetadataprocessor export
+2026-12-26 19:42:07.188 appintentsmetadataprocessor[17680:45283] warning: Metadata extraction skipped. No AppIntents.framework dependency found.
+
+CopySwiftLibs /tmp/dd/Build/Products/Debug-iphonesimulator/Reelborn.app (in target 'Reelborn' from project 'Reelborn' at path '/Users/runner/work/reelborn/reelborn/Reelborn/Reelborn.xcodeproj')
+    cd /Users/runner/work/reelborn/reelborn/Reelborn
+    builtin-swiftStdLibTool --copy --verbose --scan-executable /tmp/dd/Build/Products/Debug-iphonesimulator/Reelborn.app/Reelborn.debug.dylib --scan-folder /tmp/dd/Build/Products/Debug-iphonesimulator/Reelborn.app/Frameworks --scan-folder /tmp/dd/Build/Products/Debug-iphonesimulator/Reelborn.app/PlugIns --scan-folder /tmp/dd/Build/Products/Debug-iphonesimulator/Reelborn.app/SystemExtensions --scan-folder /tmp/dd/Build/Products/Debug-iphonesimulator/Reelborn.app/Extensions --platform iphonesimulator --toolchain /Users/runner/Library/Developer/DVTDownloads/MetalToolchain/mounts/058e1b31129b642e40598a87b55aa54b2a29e538/Metal.xctoolchain --toolchain /Applications/Xcode_26.3.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain --destination /tmp/dd/Build/Products/Debug-iphonesimulator/Reelborn.app/Frameworks --strip-bitcode --strip-bitcode-tool /Applications/Xcode_26.3.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/bitcode_strip --emit-dependency-info /tmp/dd/Build/Intermediates.noindex/Reelborn.build/Debug-iphonesimulator/Reelborn.build/SwiftStdLibToolInputDependencies.dep --filter-for-swift-os
+Ignoring --strip-bitcode because --sign was not passed
+
+AppIntentsSSUTraining (in target 'Reelborn' from project 'Reelborn' at path '/Users/runner/work/reelborn/reelborn/Reelborn/Reelborn.xcodeproj')
+    cd /Users/runner/work/reelborn/reelborn/Reelborn
+    /Applications/Xcode_26.3.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/appintentsnltrainingprocessor --infoplist-path /tmp/dd/Build/Products/Debug-iphonesimulator/Reelborn.app/Info.plist --temp-dir-path /tmp/dd/Build/Intermediates.noindex/Reelborn.build/Debug-iphonesimulator/Reelborn.build/ssu --bundle-id com.dawnwell.reelborn --product-path /tmp/dd/Build/Products/Debug-iphonesimulator/Reelborn.app --extracted-metadata-path /tmp/dd/Build/Products/Debug-iphonesimulator/Reelborn.app/Metadata.appintents --metadata-file-list /tmp/dd/Build/Intermediates.noindex/Reelborn.build/Debug-iphonesimulator/Reelborn.build/Reelborn.DependencyMetadataFileList --archive-ssu-assets
+2026-12-26 19:42:07.273 appintentsnltrainingprocessor[17681:45287] Parsing options for appintentsnltrainingprocessor
+2026-12-26 19:42:07.277 appintentsnltrainingprocessor[17681:45287] No AppShortcuts found - Skipping.
+
+RegisterExecutionPolicyException /tmp/dd/Build/Products/Debug-iphonesimulator/Reelborn.app (in target 'Reelborn' from project 'Reelborn' at path '/Users/runner/work/reelborn/reelborn/Reelborn/Reelborn.xcodeproj')
+    cd /Users/runner/work/reelborn/reelborn/Reelborn
+    builtin-RegisterExecutionPolicyException /tmp/dd/Build/Products/Debug-iphonesimulator/Reelborn.app
+
+Validate /tmp/dd/Build/Products/Debug-iphonesimulator/Reelborn.app (in target 'Reelborn' from project 'Reelborn' at path '/Users/runner/work/reelborn/reelborn/Reelborn/Reelborn.xcodeproj')
+    cd /Users/runner/work/reelborn/reelborn/Reelborn
+    builtin-validationUtility /tmp/dd/Build/Products/Debug-iphonesimulator/Reelborn.app -shallow-bundle -infoplist-subpath Info.plist
+
+Touch /tmp/dd/Build/Products/Debug-iphonesimulator/Reelborn.app (in target 'Reelborn' from project 'Reelborn' at path '/Users/runner/work/reelborn/reelborn/Reelborn/Reelborn.xcodeproj')
+    cd /Users/runner/work/reelborn/reelborn/Reelborn
+    /usr/bin/touch -c /tmp/dd/Build/Products/Debug-iphonesimulator/Reelborn.app
+
+** BUILD SUCCEEDED **
+

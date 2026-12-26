@@ -1,0 +1,108 @@
+lang_ru/event/02: OVERLAP "60%: случайный символ: редкий, +20 судь~" × "+ Проклятая цепь" 63×6 pt
+se_squad_boss/07: OVERLAP "3★" × "Adds curses to your bag" 18×9 pt  [also 07,07,08,08,08,09,09,09]
+lang_de/codex/01: BUTTON "Zurück" × button "button" 26×7 pt  [also 02,03,04]
+lang_fi/codex/01: BUTTON "Takaisin" × button "button" 29×7 pt  [also 02,03,04]
+lang_ja/codex/01: BUTTON "戻る" × button "button" 18×7 pt  [also 02,03,04,05]
+lang_ja/strike/05: BUTTON "攻撃" × button "button" 29×3 pt
+lang_ru/codex/01: BUTTON "Назад" × button "button" 23×7 pt  [also 02,03,04,05]
+lang_th/codex/01: BUTTON "กลับ" × button "button" 17×8 pt  [also 02,03,04]
+lang_zh-Hant/codex/01: BUTTON "返回" × button "button" 18×8 pt  [also 02,03,04,05]
+se_codex/01: BUTTON "Back" × button "button" 19×7 pt  [also 02,03,04,05]
+lang_de/event/05: EDGE "Schicksal 0" 6 pt from the left edge
+lang_fi/strike/06: EDGE "ISKU" 7 pt from the bottom edge  [also 07,t_blockpop_02,t_blockpop_03]
+lang_th/event/06: EDGE "โจมตี" 7 pt from the bottom edge
+lang_th/strike/05: EDGE "โจมตี" 7 pt from the bottom edge
+lang_zh-Hant/strike/04: EDGE "出擊" 7 pt from the bottom edge
+forge/01: SMALL "Turn a symbol into a random" 11.7 pt
+forge/01: SMALL "one of higher rarity." 11.7 pt
+lang_de/end_practice/02: SMALL "+344 Sternenstaub" 10.7 pt
+lang_de/end_practice/04: SMALL "Neuer Held: Hexe" 11.6 pt
+lang_fi/shop/01: SMALL "50" 11.9 pt
+lang_fi/shop/01: SMALL "Kevennä pussia" 11.3 pt
+lang_fi/shop/01: SMALL "Paranna 20 HP" 11.7 pt
+lang_ru/event/02: SMALL "+ Проклятая цепь" 7.7 pt
+lang_ru/shop/01: SMALL "56" 11.6 pt
+lang_ru/shop/01: SMALL "Лечение 2." 10.9 pt
+lang_ru/shop/02: SMALL "1 брони." 11.8 pt
+lang_ru/shop/02: SMALL "1 судьбы" 10.9 pt
+lang_ru/shop/02: SMALL "2 урона. +2 урона" 11.4 pt
+lang_ru/shop/02: SMALL "55" 11.6 pt
+lang_ru/shop/02: SMALL "за каждого" 11.4 pt
+lang_ru/shop/02: SMALL "соседа: Кинжал." 11.4 pt
+lang_th/event/02: SMALL "+ โซ่ต้องสาป" 11.7 pt
+lang_th/shop/01: SMALL "ลดของในถุง" 11.9 pt
+lang_zh-Hant/event/02: SMALL "+ 詛咒鎖鏈" 9.0 pt
+lang_zh-Hant/shop/01: SMALL "33" 11.7 pt
+lang_zh-Hant/shop/01: SMALL "恢復20生命" 11.1 pt
+lang_zh-Hant/shop/01: SMALL "每回合攻擊。連成刀刃" 11.5 pt
+lang_zh-Hant/shop/01: SMALL "線時攻擊兩次。" 11.5 pt
+lang_zh-Hant/shop/01: SMALL "背包不超過14個時：全" 11.9 pt
+lang_zh-Hant/shop/01: SMALL "部 ×1.25。" 11.9 pt
+promo/01: SMALL "+10 block, less damage" 11.3 pt
+promo/01: SMALL "Double damage, costs you 2 HP" 10.9 pt
+se_shop/01: SMALL "1 block." 10.8 pt
+se_shop/01: SMALL "1 gold, 1 fate. +2 gold" 11.2 pt
+se_shop/01: SMALL "34" 11.9 pt
+se_shop/01: SMALL "54" 11.4 pt
+se_shop/01: SMALL "Heal 2." 11.6 pt
+se_shop/01: SMALL "for each" 11.2 pt
+se_shop/01: SMALL "neighbouring Luck" 11.2 pt
+se_shop/02: SMALL "1 fate" 11.9 pt
+se_shop/02: SMALL "112" 11.7 pt
+se_shop/02: SMALL "Bag of 14 or fewer:" 11.5 pt
+se_shop/02: SMALL "Strikes every turn. A" 11.1 pt
+se_shop/02: SMALL "everything ×1.25." 11.5 pt
+se_shop/02: SMALL "line of Blade makes it" 11.1 pt
+se_shop/02: SMALL "strike twice." 11.1 pt
+shop/02: SMALL "1 block. Neighbouring" 11.5 pt
+shop/02: SMALL "1 gold, 1 fate. +2 gold for" 11.9 pt
+shop/02: SMALL "2 damage." 11.1 pt
+shop/02: SMALL "Blade get +2 damage." 11.5 pt
+shop/02: SMALL "each neighbouring Luck" 11.9 pt
+treasure/03: SMALL "The Hermit" 9.6 pt
+
+Notes (not counted):
+note boss/01: ONBUTTON "Reweave" lies on button "button" without being its child  [also 02,03,04]
+note boss2/01: ONBUTTON "Reweave" lies on button "button" without being its child  [also 02,03,04,05]
+note codex/01: ONBUTTON "Back" lies on button "button" without being its child  [also 02,03]
+note hall_records/01: ONBUTTON "Back" lies on button "Back" without being its child  [also 02,03,04]
+note ipad_boss/01: ONBUTTON "Reweave" lies on button "button" without being its child  [also 02,03]
+note ipad_boss2/01: ONBUTTON "Reweave" lies on button "button" without being its child  [also 02,03]
+note ipad_squad/01: ONBUTTON "Reweave" lies on button "button" without being its child  [also 02,03,04]
+note ipad_squad_boss/01: ONBUTTON "Reweave" lies on button "button" without being its child  [also 02,03,04]
+note ipad_strike/04: ONBUTTON "Reweave" lies on button "button" without being its child  [also 05]
+note lang_de/event/05: ONBUTTON "Neu weben" lies on button "button" without being its child
+note lang_de/hall_records/01: ONBUTTON "Zurück" lies on button "Zurück" without being its child  [also 02,03,04,05]
+note lang_fi/hall_records/01: ONBUTTON "Takaisin" lies on button "Takaisin" without being its child  [also 02,03,04,05]
+note lang_fi/strike/02: ONBUTTON "Kudo uudelleen" lies on button "button" without being its child  [also 03,04,05,06,07,08,t_blockpop_02,t_blockpop_03]…
+note lang_ja/hall_records/01: ONBUTTON "戻る" lies on button "戻る" without being its child  [also 02,03,04,05,06]
+note lang_ja/strike/04: ONBUTTON "織り直し" lies on button "button" without being its child  [also 05,06,t_tally_01]
+note lang_ru/hall_records/01: ONBUTTON "Назад" lies on button "Назад" without being its child  [also 02,03,04,05]
+note lang_ru/strike/04: ONBUTTON "Переплести" lies on button "button" without being its child  [also 05]
+note lang_th/event/06: ONBUTTON "ถักใหม่" lies on button "button" without being its child
+note lang_th/hall_records/01: ONBUTTON "กลับ" lies on button "กลับ" without being its child  [also 02,03,04,05,06]
+note lang_th/strike/05: ONBUTTON "ถักใหม่" lies on button "button" without being its child
+note lang_zh-Hant/event/02: ONBUTTON "+ 詛咒鎖鏈" lies on button "凝視星辰" without being its child
+note lang_zh-Hant/hall_records/01: ONBUTTON "返回" lies on button "返回" without being its child  [also 02,03,04,05,06]
+note lang_zh-Hant/strike/04: ONBUTTON "重織" lies on button "button" without being its child
+note se_boss2/01: ONBUTTON "Reweave" lies on button "button" without being its child  [also 02,03,04,05,06,07,08,09]
+note se_hall_records/01: ONBUTTON "Back" lies on button "Back" without being its child  [also 02,03,04,05,06]
+note se_squad/01: ONBUTTON "Reweave" lies on button "button" without being its child  [also 02,03,04,05,06,07,08,09]…
+note se_squad_boss/01: ONBUTTON "Reweave" lies on button "button" without being its child  [also 02,03,04,05,06,07,08,09]
+note se_strike/07: ONBUTTON "Reweave" lies on button "button" without being its child
+note squad/01: ONBUTTON "Reweave" lies on button "button" without being its child  [also 02,03,04,05,06,07,08]
+note squad_boss/01: ONBUTTON "Reweave" lies on button "button" without being its child  [also 02,03,04,05,06]
+note strike/05: ONBUTTON "Reweave" lies on button "button" without being its child
+
+Busiest screens (largest node tree, most nodes with running actions):
+  codex                          522 nodes     0 acting
+  lang_de/codex                  522 nodes     0 acting
+  lang_fi/codex                  522 nodes     0 acting
+  lang_ja/codex                  522 nodes     0 acting
+  lang_ru/codex                  522 nodes     0 acting
+  lang_th/codex                  522 nodes     0 acting
+  lang_zh-Hant/codex             522 nodes     0 acting
+  se_codex                       522 nodes     0 acting
+
+691 dumps checked, 0 allowed by layout_allow.txt; OVERLAP 2, BUTTON 8, EDGE 5, SMALL 47
+LAYOUT ISSUES: 62
