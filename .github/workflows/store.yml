@@ -13,8 +13,15 @@ permissions:
   contents: write
 jobs:
   shots:
+    # Four short jobs (device x half of the languages) instead of one 4-hour job: a runner that drops out
+    # ("lost communication") then costs one quarter, and every finished language is already on store-raw.
+    strategy:
+      fail-fast: false
+      matrix:
+        dev: [phone, pad]
+        part: [0, 1]
     runs-on: ${{ inputs.runner || 'macos-15-intel' }}
-    timeout-minutes: 330
+    timeout-minutes: 200
     steps:
       - uses: actions/checkout@v4
       - name: Xcode
@@ -34,7 +41,19 @@ jobs:
           if [ "${{ github.event_name }}" = push ]; then cat tools/store/run.txt >> $GITHUB_ENV
           else { echo "LANGS=${{ inputs.langs }}"; echo "JOBS=${{ inputs.jobs }}"; echo "DEVICES=${{ inputs.devices }}"; } >> $GITHUB_ENV; fi
       - name: Shots
+        env: { TOKEN: "${{ github.token }}", DEV: "${{ matrix.dev }}", PART: "${{ matrix.part }}" }
         run: |
+          case " $DEVICES " in *" $DEV "*) ;; *) echo "$DEV not asked for"; exit 0;; esac
+          n=0; MINE=""; for L in $LANGS; do [ $((n % 2)) = $PART ] && MINE="$MINE $L"; n=$((n+1)); done
+          LANGS=$MINE; DEVICES=$DEV; echo "this job: $DEV /$LANGS"
+          [ -z "$LANGS" ] && exit 0
+          # store-raw is added to, never reset: each language is pushed as soon as it is shot.
+          R="https://x-access-token:${TOKEN}@github.com/${GITHUB_REPOSITORY}"
+          git clone -q --depth 1 --branch store-raw "$R" /tmp/out || { mkdir -p /tmp/out && git -C /tmp/out init -q && git -C /tmp/out checkout -qb store-raw; }
+          git -C /tmp/out config user.name ci; git -C /tmp/out config user.email ci@users.noreply.github.com
+          git -C /tmp/out config http.postBuffer 524288000
+          pub() { ( cd /tmp/out && git add "$1" && git commit -qm "raw $1 ${GITHUB_SHA}" || exit 0
+                    for i in 1 2 3 4 5 6; do git pull -q --rebase "$R" store-raw 2>/dev/null || true; git push -q "$R" HEAD:store-raw && exit 0; sleep $((i*7)); done; echo "push of $1 failed" ); }
           APP=$(find /tmp/dd/Build/Products -name "Reelborn.app" -maxdepth 3 | head -1)
           BID=$(/usr/libexec/PlistBuddy -c "Print CFBundleIdentifier" "$APP/Info.plist")
           # Same guards as ios.yml: wait for the first frame (Intel starts slowly), every simctl call has its own limit.
@@ -68,27 +87,13 @@ jobs:
                 elif [ "${FRAME#t_}" != "$FRAME" ]; then cp "$(ls "$D"/Documents/shots/${FRAME}*.png | sort | head -1)" "$O/${SHOT}.png" 2>/dev/null || echo "no $FRAME for $DEV/$L/$SHOT (the English frame stands in)"
                 else F=$(printf %02d $FRAME); cp "$D/Documents/shots/$F.png" "$O/${SHOT}.png" 2>/dev/null || cp "$(ls "$D"/Documents/shots/*.png | sort | tail -1)" "$O/${SHOT}.png"; fi
               done
+              pub "$DEV/$L"
             done
             xcrun simctl shutdown "$SIM" || true
           done
-      - name: Publish
-        if: always()
-        env: { TOKEN: "${{ github.token }}" }
-        run: |
-          mkdir -p /tmp/out; cd /tmp/out
-          echo "${GITHUB_SHA} $(date -u)" > commit.txt
-          git init -q && git checkout -qb store-raw
-          git config user.name ci && git config user.email ci@users.noreply.github.com
-          git config http.postBuffer 524288000
-          R="https://x-access-token:${TOKEN}@github.com/${GITHUB_REPOSITORY}"
-          # One big push of 260 full-size PNGs hit HTTP 500: push one language folder at a time.
-          git add commit.txt && git commit -qm "store raw ${GITHUB_SHA}" && git push -qf "$R" store-raw
-          for d in */*/; do
-            git add "$d" && git commit -qm "raw $d" || continue
-            for i in 1 2 3 4; do git push -q "$R" store-raw && break; sleep $((i*10)); done
-          done
   compose:
     needs: shots
+    if: ${{ !cancelled() }}   # compose whatever reached store-raw, also when one quarter failed
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
