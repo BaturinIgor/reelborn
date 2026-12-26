@@ -1,0 +1,12 @@
+Building for production...
+[0/5] Write sources
+[2/5] Write swift-version-24593BA9C3E375BF.txt
+[4/6] Compiling ReelbornCore Achievements.swift
+/__w/reelborn/reelborn/Sources/ReelbornCore/Meta.swift:245:50: warning: trailing closure in this context is confusable with the body of the statement; pass as a parenthesized argument to silence this warning
+              stardust >= t.cost, t.requires.map { talents.contains($0) } ?? true else { return false }
+                                                ~^
+                                                (                        )
+[5/7] Compiling reelsim main.swift
+[5/7] Write Objects.LinkFileList
+[6/7] Linking reelsim
+Build complete! (23.24s)

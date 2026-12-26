@@ -1,0 +1,477 @@
+Building for production...
+[0/2] Write swift-version-24593BA9C3E375BF.txt
+Build complete! (0.08s)
+TRIAL (act 1 only, 3 stars per hero): 200 players per tier and hero, 6 runs each
+clear = cleared act 1 in this run; byNow = cleared it in this run or an earlier one (reached the paywall)
+tier     hero    run  clear  byNow  stars  turns/fight  enraged  died at node         killed by
+novice   knight  1    36%    36%    0.9    7.1          13%      node 14 ×31, node 6 ×23 bone_guard ×29, spider ×27, self_damage ×18
+novice   knight  2    39%    66%    1.7    7.2          10%      node 14 ×28, node 5 ×24 bone_guard ×22, slime ×22, spider ×20
+novice   knight  3    44%    80%    2.3    7.6          13%      node 14 ×28, node 6 ×25 spider ×31, boss_grave_bellringer ×17, bone_guard ×16
+novice   knight  4    39%    87%    2.7    7.7          13%      node 14 ×39, node 5 ×19 boss_grave_bellringer ×26, self_damage ×21, bone_guard ×18
+novice   knight  5    37%    91%    2.9    7.4          13%      node 14 ×31, node 5 ×24 spider ×33, boss_grave_bellringer ×21, bone_guard ×17
+novice   knight  6    38%    93%    2.9    7.4          12%      node 14 ×35, node 5 ×21 bone_guard ×23, spider ×22, self_damage ×18
+
+novice   witch   1    46%    46%    1.3    4.0          0%       node 14 ×38, node 6 ×14 bone_guard ×20, boss_bone_oracle ×20, skeleton_archer ×18
+novice   witch   2    58%    78%    1.9    4.1          0%       node 14 ×21, node 5 ×15 bone_guard ×27, boss_bone_oracle ×12, self_damage ×10
+novice   witch   3    57%    89%    2.6    4.1          0%       node 14 ×25, node 6 ×14 boss_bone_oracle ×15, bone_guard ×14, elite_lich ×10
+novice   witch   4    55%    95%    2.9    4.1          0%       node 8 ×18, node 14 ×17 bone_guard ×25, elite_ogre ×13, skeleton_archer ×10
+novice   witch   5    58%    98%    2.9    4.1          0%       node 8 ×16, node 14 ×15 bone_guard ×17, elite_ogre ×13, boss_bone_oracle ×10
+novice   witch   6    52%    99%    3.0    4.0          0%       node 14 ×25, node 6 ×14 bone_guard ×23, skeleton_archer ×13, boss_bone_oracle ×12
+
+regular  knight  1    67%    67%    1.5    5.1          3%       node 5 ×15, node 6 ×15 bone_guard ×20, self_damage ×18, boss_bone_oracle ×12
+regular  knight  2    72%    90%    2.4    5.1          3%       node 14 ×14, node 5 ×11 bone_guard ×16, elite_lich ×11, self_damage ×10
+regular  knight  3    75%    96%    2.8    5.1          3%       node 5 ×12, node 14 ×9 self_damage ×16, bone_guard ×9, elite_lich ×9
+regular  knight  4    70%    99%    2.9    5.2          4%       node 5 ×20, node 14 ×10 self_damage ×17, bone_guard ×16, elite_lich ×13
+regular  knight  5    75%    100%   3.0    5.2          3%       node 5 ×15, node 8 ×9 self_damage ×19, bone_guard ×15, spider ×6
+regular  knight  6    77%    100%   3.0    5.1          3%       node 6 ×15, node 5 ×12 self_damage ×19, bone_guard ×12, elite_lich ×10
+
+regular  witch   1    87%    87%    1.8    3.0          0%       node 14 ×6, node 5 ×5 bone_guard ×5, boss_bone_oracle ×5, elite_lich ×4
+regular  witch   2    88%    98%    2.7    2.9          0%       node 8 ×6, node 5 ×5 elite_lich ×6, bone_guard ×5, bat ×3
+regular  witch   3    92%    99%    2.9    3.0          0%       node 9 ×5, node 5 ×4 bone_guard ×5, elite_lich ×4, self_damage ×3
+regular  witch   4    89%    100%   3.0    3.0          0%       node 14 ×5, node 9 ×5 bone_guard ×7, elite_lich ×4, boss_bone_oracle ×3
+regular  witch   5    89%    100%   3.0    3.0          0%       node 14 ×6, node 5 ×4 self_damage ×4, bone_guard ×3, boss_bone_oracle ×3
+regular  witch   6    90%    100%   3.0    3.0          0%       node 8 ×5, node 14 ×4 bone_guard ×8, elite_lich ×4, boss_bone_oracle ×2
+
+strong   knight  1    81%    81%    1.7    5.5          5%       node 6 ×10, node 5 ×9 bone_guard ×17, elite_lich ×6, self_damage ×6
+strong   knight  2    79%    94%    2.6    5.5          5%       node 5 ×13, node 8 ×10 bone_guard ×24, elite_lich ×5, self_damage ×5
+strong   knight  3    76%    99%    2.9    5.5          5%       node 5 ×12, node 6 ×12 bone_guard ×14, elite_lich ×11, boss_bone_oracle ×7
+strong   knight  4    77%    99%    2.9    5.5          5%       node 5 ×21, node 14 ×5 bone_guard ×19, elite_lich ×10, self_damage ×10
+strong   knight  5    78%    100%   3.0    5.6          5%       node 6 ×11, node 14 ×7 bone_guard ×15, self_damage ×8, spider ×7
+strong   knight  6    81%    100%   3.0    5.5          4%       node 5 ×11, node 6 ×9 bone_guard ×13, self_damage ×7, elite_lich ×6
+
+strong   witch   1    83%    83%    1.8    3.0          0%       node 14 ×13, node 12 ×4 boss_bone_oracle ×10, bone_guard ×8, elite_ogre ×4
+strong   witch   2    94%    99%    2.7    3.0          0%       node 14 ×4, node 10 ×2 bone_guard ×2, elite_lich ×2, skeleton_archer ×2
+strong   witch   3    90%    99%    2.9    3.0          0%       node 14 ×6, node 5 ×3 elite_lich ×7, skeleton_archer ×5, bone_guard ×2
+strong   witch   4    91%    100%   3.0    3.0          0%       node 11 ×4, node 14 ×4 boss_bone_oracle ×3, elite_lich ×3, elite_ogre ×2
+strong   witch   5    92%    100%   3.0    3.1          0%       node 11 ×4, node 14 ×4 bone_guard ×5, boss_bone_oracle ×3, self_damage ×3
+strong   witch   6    92%    100%   3.0    3.0          0%       node 14 ×6, node 9 ×3 boss_bone_oracle ×4, goblin ×2, skeleton_archer ×2
+
+expert   knight  1    80%    80%    1.7    4.7          3%       node 14 ×9, node 6 ×9 self_damage ×13, bone_guard ×10, boss_bone_oracle ×8
+expert   knight  2    87%    97%    2.6    4.6          2%       node 5 ×8, node 14 ×5 bone_guard ×9, self_damage ×5, boss_bone_oracle ×4
+expert   knight  3    86%    100%   2.9    4.7          3%       node 5 ×8, node 14 ×6 elite_lich ×8, boss_bone_oracle ×6, bone_guard ×5
+expert   knight  4    82%    100%   3.0    4.8          3%       node 5 ×16, node 6 ×6 self_damage ×12, elite_lich ×9, bone_guard ×5
+expert   knight  5    82%    100%   3.0    4.9          3%       node 14 ×10, node 5 ×10 bone_guard ×10, self_damage ×9, boss_bone_oracle ×7
+expert   knight  6    84%    100%   3.0    4.7          2%       node 5 ×10, node 14 ×8 self_damage ×15, boss_bone_oracle ×8, bone_guard ×6
+
+expert   witch   1    97%    97%    1.9    2.7          0%       node 6 ×2, node 14 ×1 rat ×2, boss_bone_oracle ×1, elite_ogre ×1
+expert   witch   2    98%    100%   2.9    2.7          0%       node 12 ×1, node 14 ×1 bone_guard ×1, boss_bone_oracle ×1, elite_lich ×1
+expert   witch   3    96%    100%   3.0    2.8          0%       node 14 ×3, node 11 ×2 bone_guard ×3, skeleton_archer ×3, elite_ogre ×1
+expert   witch   4    95%    100%   3.0    2.8          0%       node 11 ×4, node 12 ×1 bone_guard ×4, boss_bone_oracle ×1, ghoul ×1
+expert   witch   5    97%    100%   3.0    2.8          0%       node 10 ×3, node 11 ×1 self_damage ×2, bone_guard ×1, elite_lich ×1
+expert   witch   6    98%    100%   3.0    2.8          0%       node 11 ×1, node 12 ×1 elite_ogre ×2, bone_guard ×1, skeleton_archer ×1
+
+PAYWALL REACHED WITHIN 3 RUNS (target for the regular player: 70% or more): novice knight 80% | novice witch 89% | regular knight 96% | regular witch 99% | strong knight 99% | strong witch 99% | expert knight 100% | expert witch 100%
+
+TRIAL HP SWEEP: 200 players, 3 runs each. clear1 = cleared act 1 in the first run; by3 = within three runs
+tier     hero    hpOffset  clear1  by3
+novice   knight  -8        32%     77%
+novice   knight  -4        34%     78%
+novice   knight  0         36%     80%
+novice   knight  4         40%     83%
+novice   knight  8         40%     84%
+novice   witch   -8        37%     82%
+novice   witch   -4        43%     88%
+novice   witch   0         46%     89%
+novice   witch   4         52%     91%
+novice   witch   8         55%     94%
+regular  knight  -8        62%     96%
+regular  knight  -4        65%     96%
+regular  knight  0         67%     96%
+regular  knight  4         67%     96%
+regular  knight  8         67%     96%
+regular  witch   -8        78%     98%
+regular  witch   -4        81%     99%
+regular  witch   0         87%     99%
+regular  witch   4         91%     100%
+regular  witch   8         94%     100%
+
+FULL GAME (every star can be bought): 100 players per tier and hero, 10 runs each
+tier     hero         run  win   act1  died1 died2 died3  stars  dust/run  min/run
+novice   knight       1    4%    32%   68%   27%   1%     1.3    82        16
+novice   knight       2    5%    40%   60%   34%   1%     2.6    87        16
+novice   knight       3    6%    42%   58%   33%   3%     3.6    102       17
+novice   knight       4    4%    36%   64%   30%   2%     4.2    73        16
+novice   knight       5    5%    33%   67%   27%   1%     4.8    64        16
+novice   knight       6    11%   38%   62%   25%   2%     5.2    72        17
+novice   knight       7    9%    53%   47%   39%   5%     5.8    87        20
+novice   knight       8    7%    48%   52%   37%   4%     6.3    73        19
+novice   knight       9    9%    53%   47%   42%   2%     6.6    72        20
+novice   knight       10   6%    42%   58%   33%   3%     7.0    83        17
+
+novice   witch        1    3%    43%   57%   34%   6%     1.6    99        13
+novice   witch        2    6%    65%   35%   49%   10%    3.1    114       16
+novice   witch        3    3%    61%   39%   49%   9%     4.1    104       15
+novice   witch        4    1%    63%   37%   53%   9%     4.8    93        15
+novice   witch        5    3%    54%   46%   43%   8%     5.4    81        14
+novice   witch        6    4%    58%   42%   46%   8%     5.8    76        15
+novice   witch        7    2%    64%   36%   54%   8%     6.3    69        15
+novice   witch        8    8%    62%   38%   45%   9%     6.7    87        16
+novice   witch        9    5%    61%   39%   50%   6%     6.9    65        15
+novice   witch        10   3%    60%   40%   48%   9%     7.4    91        15
+
+novice   rogue        1    6%    23%   77%   14%   3%     1.4    91        13
+novice   rogue        2    11%   35%   65%   20%   4%     2.7    107       15
+novice   rogue        3    2%    29%   71%   22%   5%     3.6    75        13
+novice   rogue        4    4%    31%   69%   25%   2%     4.2    74        13
+novice   rogue        5    4%    29%   71%   21%   4%     4.7    62        13
+novice   rogue        6    3%    29%   71%   20%   6%     5.2    56        13
+novice   rogue        7    4%    25%   75%   15%   6%     5.6    59        13
+novice   rogue        8    5%    32%   68%   20%   7%     5.9    60        15
+novice   rogue        9    2%    27%   73%   19%   6%     6.3    50        14
+novice   rogue        10   3%    31%   69%   21%   7%     6.6    72        14
+
+novice   necromancer  1    10%   47%   53%   36%   1%     1.9    123       15
+novice   necromancer  2    8%    51%   49%   40%   3%     3.1    102       16
+novice   necromancer  3    3%    46%   54%   39%   4%     4.0    85        14
+novice   necromancer  4    3%    37%   63%   30%   4%     4.6    72        14
+novice   necromancer  5    7%    37%   63%   28%   2%     5.2    73        13
+novice   necromancer  6    5%    38%   62%   30%   3%     5.6    67        14
+novice   necromancer  7    4%    24%   76%   20%   0%     5.9    46        12
+novice   necromancer  8    5%    38%   62%   28%   5%     6.3    61        14
+novice   necromancer  9    5%    37%   63%   27%   5%     6.5    59        14
+novice   necromancer  10   7%    42%   58%   31%   4%     6.9    84        15
+
+novice   alchemist    1    14%   54%   46%   38%   2%     2.0    140       23
+novice   alchemist    2    12%   50%   50%   35%   3%     3.3    115       22
+novice   alchemist    3    15%   53%   47%   33%   5%     4.4    123       24
+novice   alchemist    4    10%   49%   51%   33%   6%     5.1    84        22
+novice   alchemist    5    9%    56%   44%   39%   8%     5.7    85        24
+novice   alchemist    6    13%   55%   45%   36%   6%     6.1    80        25
+novice   alchemist    7    10%   53%   47%   38%   5%     6.5    73        23
+novice   alchemist    8    11%   65%   35%   48%   6%     6.9    84        25
+novice   alchemist    9    10%   59%   41%   44%   5%     7.2    74        25
+novice   alchemist    10   14%   61%   39%   39%   8%     7.8    105       26
+
+regular  knight       1    36%   66%   34%   26%   4%     3.1    246       21
+regular  knight       2    41%   78%   22%   33%   4%     5.0    205       23
+regular  knight       3    41%   75%   25%   32%   2%     6.1    164       22
+regular  knight       4    39%   72%   28%   32%   1%     6.8    132       22
+regular  knight       5    44%   77%   23%   32%   1%     7.4    134       23
+regular  knight       6    46%   80%   20%   32%   2%     7.9    127       23
+regular  knight       7    51%   86%   14%   31%   4%     8.4    137       25
+regular  knight       8    48%   88%   12%   38%   2%     8.9    133       25
+regular  knight       9    58%   86%   14%   23%   5%     9.4    148       25
+regular  knight       10   65%   96%   4%    29%   2%     9.9    187       27
+
+regular  witch        1    57%   88%   12%   18%   13%    4.2    347       23
+regular  witch        2    72%   96%   4%    12%   12%    6.1    251       24
+regular  witch        3    69%   98%   2%    13%   16%    7.1    193       25
+regular  witch        4    72%   92%   8%    12%   8%     7.7    180       24
+regular  witch        5    79%   94%   6%    7%    8%     8.5    175       24
+regular  witch        6    83%   100%  0%    10%   7%     9.1    181       25
+regular  witch        7    80%   96%   4%    7%    9%     9.7    177       24
+regular  witch        8    84%   97%   3%    7%    6%     10.2   195       24
+regular  witch        9    90%   98%   2%    3%    5%     10.8   191       25
+regular  witch        10   94%   99%   1%    4%    1%     11.3   217       25
+
+regular  rogue        1    13%   36%   64%   17%   6%     2.2    153       14
+regular  rogue        2    23%   57%   43%   29%   5%     4.0    170       17
+regular  rogue        3    29%   58%   42%   20%   9%     5.3    168       18
+regular  rogue        4    28%   60%   40%   21%   11%    6.1    133       18
+regular  rogue        5    18%   58%   42%   33%   7%     6.7    96        18
+regular  rogue        6    23%   59%   41%   28%   8%     7.1    90        18
+regular  rogue        7    11%   55%   45%   34%   10%    7.4    74        16
+regular  rogue        8    27%   60%   40%   26%   7%     7.8    95        18
+regular  rogue        9    26%   65%   35%   32%   7%     8.1    93        19
+regular  rogue        10   26%   63%   37%   28%   9%     8.6    124       19
+
+regular  necromancer  1    54%   78%   22%   24%   0%     3.8    305       21
+regular  necromancer  2    58%   84%   16%   23%   3%     5.7    223       22
+regular  necromancer  3    48%   77%   23%   26%   3%     6.6    154       21
+regular  necromancer  4    41%   67%   33%   24%   2%     7.1    130       19
+regular  necromancer  5    44%   72%   28%   26%   2%     7.6    124       20
+regular  necromancer  6    55%   78%   22%   22%   1%     8.1    134       22
+regular  necromancer  7    52%   77%   23%   23%   2%     8.6    131       21
+regular  necromancer  8    57%   82%   18%   20%   5%     9.1    140       22
+regular  necromancer  9    58%   81%   19%   21%   2%     9.6    144       23
+regular  necromancer  10   64%   86%   14%   17%   5%     10.1   184       23
+
+regular  alchemist    1    38%   71%   29%   28%   5%     3.3    267       28
+regular  alchemist    2    38%   75%   25%   30%   7%     5.2    195       29
+regular  alchemist    3    39%   79%   21%   31%   9%     6.2    162       30
+regular  alchemist    4    40%   71%   29%   19%   12%    6.9    134       30
+regular  alchemist    5    39%   80%   20%   32%   9%     7.4    126       31
+regular  alchemist    6    44%   79%   21%   24%   11%    8.0    127       34
+regular  alchemist    7    43%   80%   20%   30%   7%     8.4    120       32
+regular  alchemist    8    52%   87%   13%   26%   9%     8.9    142       35
+regular  alchemist    9    50%   82%   18%   25%   7%     9.4    140       34
+regular  alchemist    10   55%   85%   15%   18%   12%    9.9    173       35
+
+strong   knight       1    42%   80%   20%   32%   6%     3.6    288       27
+strong   knight       2    39%   79%   21%   37%   3%     5.2    194       25
+strong   knight       3    44%   80%   20%   30%   6%     6.3    168       26
+strong   knight       4    38%   76%   24%   33%   5%     7.0    132       25
+strong   knight       5    40%   84%   16%   41%   3%     7.6    127       27
+strong   knight       6    54%   88%   12%   32%   2%     8.0    139       29
+strong   knight       7    46%   87%   13%   37%   4%     8.6    130       27
+strong   knight       8    56%   93%   7%    30%   7%     9.1    151       31
+strong   knight       9    58%   93%   7%    29%   6%     9.6    157       29
+strong   knight       10   56%   95%   5%    37%   2%     10.1   174       29
+
+strong   witch        1    42%   85%   15%   22%   21%    3.8    304       21
+strong   witch        2    44%   93%   7%    21%   28%    5.8    235       23
+strong   witch        3    34%   92%   8%    24%   34%    6.6    166       23
+strong   witch        4    46%   90%   10%   13%   31%    7.4    155       23
+strong   witch        5    48%   97%   3%    22%   27%    8.0    154       23
+strong   witch        6    47%   97%   3%    22%   28%    8.5    146       24
+strong   witch        7    52%   95%   5%    18%   25%    9.1    149       23
+strong   witch        8    51%   99%   1%    19%   29%    9.5    156       23
+strong   witch        9    55%   98%   2%    19%   24%    10.0   162       24
+strong   witch        10   64%   100%  0%    11%   25%    10.6   198       25
+
+strong   rogue        1    30%   59%   41%   21%   8%     3.0    233       20
+strong   rogue        2    37%   67%   33%   22%   8%     4.9    201       22
+strong   rogue        3    43%   70%   30%   20%   7%     5.9    162       23
+strong   rogue        4    36%   62%   38%   18%   8%     6.7    129       20
+strong   rogue        5    43%   79%   21%   29%   7%     7.3    139       24
+strong   rogue        6    40%   73%   27%   18%   15%    7.8    119       24
+strong   rogue        7    41%   70%   30%   21%   8%     8.3    116       23
+strong   rogue        8    41%   76%   24%   24%   11%    8.7    123       24
+strong   rogue        9    50%   79%   21%   22%   7%     9.1    132       25
+strong   rogue        10   48%   80%   20%   26%   6%     9.6    156       25
+
+strong   necromancer  1    40%   81%   19%   36%   5%     3.5    275       22
+strong   necromancer  2    31%   77%   23%   38%   8%     5.1    188       21
+strong   necromancer  3    30%   75%   25%   35%   10%    6.1    154       22
+strong   necromancer  4    27%   69%   31%   31%   11%    6.7    114       20
+strong   necromancer  5    36%   78%   22%   37%   5%     7.3    127       21
+strong   necromancer  6    28%   75%   25%   39%   8%     7.8    104       21
+strong   necromancer  7    32%   70%   30%   29%   9%     8.2    108       21
+strong   necromancer  8    30%   81%   19%   40%   11%    8.6    113       22
+strong   necromancer  9    38%   76%   24%   32%   6%     8.9    121       22
+strong   necromancer  10   45%   84%   16%   33%   6%     9.5    158       24
+
+strong   alchemist    1    43%   84%   16%   36%   5%     3.7    298       31
+strong   alchemist    2    44%   90%   10%   38%   8%     5.6    213       33
+strong   alchemist    3    39%   90%   10%   40%   11%    6.5    164       32
+strong   alchemist    4    40%   84%   16%   31%   13%    7.1    139       32
+strong   alchemist    5    42%   92%   8%    33%   17%    7.7    143       33
+strong   alchemist    6    44%   94%   6%    31%   19%    8.3    144       34
+strong   alchemist    7    46%   94%   6%    29%   19%    8.8    145       35
+strong   alchemist    8    63%   93%   7%    21%   9%     9.3    164       36
+strong   alchemist    9    58%   92%   8%    24%   10%    9.9    156       35
+strong   alchemist    10   64%   94%   6%    20%   10%    10.4   192       36
+
+expert   knight       1    48%   82%   18%   29%   5%     3.8    312       25
+expert   knight       2    54%   88%   12%   32%   2%     5.7    225       25
+expert   knight       3    44%   89%   11%   39%   6%     6.6    159       25
+expert   knight       4    43%   88%   12%   40%   5%     7.2    143       25
+expert   knight       5    52%   94%   6%    41%   1%     7.9    145       26
+expert   knight       6    60%   94%   6%    30%   4%     8.5    154       27
+expert   knight       7    45%   94%   6%    39%   10%    9.0    137       26
+expert   knight       8    65%   94%   6%    25%   4%     9.4    165       27
+expert   knight       9    64%   98%   2%    28%   6%     10.0   169       27
+expert   knight       10   59%   98%   2%    34%   5%     10.5   183       27
+
+expert   witch        1    64%   99%   1%    18%   17%    4.5    377       24
+expert   witch        2    70%   96%   4%    7%    19%    6.2    241       24
+expert   witch        3    69%   98%   2%    8%    21%    7.2    195       25
+expert   witch        4    71%   98%   2%    9%    18%    7.8    174       24
+expert   witch        5    71%   98%   2%    5%    22%    8.6    177       25
+expert   witch        6    73%   100%  0%    9%    18%    9.1    172       25
+expert   witch        7    81%   100%  0%    3%    16%    9.7    184       25
+expert   witch        8    77%   100%  0%    2%    21%    10.3   200       25
+expert   witch        9    77%   99%   1%    7%    15%    10.8   182       24
+expert   witch        10   86%   100%  0%    5%    9%     11.3   208       25
+
+expert   rogue        1    62%   86%   14%   18%   6%     4.3    364       25
+expert   rogue        2    63%   85%   15%   17%   5%     6.1    227       25
+expert   rogue        3    59%   83%   17%   21%   3%     6.8    155       26
+expert   rogue        4    63%   85%   15%   14%   8%     7.4    153       26
+expert   rogue        5    58%   89%   11%   22%   9%     8.2    150       26
+expert   rogue        6    73%   90%   10%   12%   5%     8.6    164       28
+expert   rogue        7    66%   89%   11%   14%   9%     9.3    157       27
+expert   rogue        8    75%   92%   8%    12%   5%     9.8    178       28
+expert   rogue        9    76%   93%   7%    13%   4%     10.4   176       28
+expert   rogue        10   79%   98%   2%    15%   4%     10.8   202       29
+
+expert   necromancer  1    79%   92%   8%    12%   1%     4.6    396       25
+expert   necromancer  2    72%   92%   8%    18%   2%     6.3    214       25
+expert   necromancer  3    71%   91%   9%    19%   1%     7.2    179       25
+expert   necromancer  4    56%   88%   12%   26%   6%     7.6    148       23
+expert   necromancer  5    62%   90%   10%   21%   7%     8.3    155       25
+expert   necromancer  6    58%   83%   17%   22%   3%     8.8    139       23
+expert   necromancer  7    62%   92%   8%    20%   10%    9.3    155       25
+expert   necromancer  8    69%   89%   11%   17%   3%     9.8    168       25
+expert   necromancer  9    74%   89%   11%   11%   4%     10.3   168       25
+expert   necromancer  10   82%   99%   1%    12%   5%     10.8   208       27
+
+expert   alchemist    1    71%   90%   10%   15%   4%     4.4    381       33
+expert   alchemist    2    76%   97%   3%    17%   4%     6.4    244       34
+expert   alchemist    3    78%   92%   8%    10%   4%     7.2    182       33
+expert   alchemist    4    79%   96%   4%    11%   6%     7.8    178       35
+expert   alchemist    5    82%   95%   5%    11%   2%     8.5    177       34
+expert   alchemist    6    83%   98%   2%    10%   5%     9.2    181       36
+expert   alchemist    7    88%   98%   2%    6%    4%     9.8    196       36
+expert   alchemist    8    92%   97%   3%    3%    2%     10.4   201       36
+expert   alchemist    9    91%   97%   3%    5%    1%     10.8   190       35
+expert   alchemist    10   95%   98%   2%    1%    2%     11.4   218       36
+
+
+FULL GAME, CLIMBING OMENS (highest open omen every run): 100 players per tier and hero, 10 runs each
+tier     hero         run  win   act1  omen  stars  dust/run
+regular  knight       1    36%   66%   0.0   3.1    246
+regular  knight       2    40%   76%   0.3   4.9    207
+regular  knight       3    42%   73%   0.7   6.1    175
+regular  knight       4    37%   67%   1.1   6.8    144
+regular  knight       5    44%   76%   1.5   7.5    159
+regular  knight       6    37%   75%   1.9   8.1    145
+regular  knight       7    49%   81%   2.3   8.8    172
+regular  knight       8    51%   81%   2.8   9.4    181
+regular  knight       9    43%   71%   3.3   9.9    171
+regular  knight       10   46%   86%   3.7   10.5   226
+
+regular  witch        1    57%   88%   0.0   4.2    347
+regular  witch        2    66%   93%   0.5   6.0    252
+regular  witch        3    59%   96%   1.2   7.1    211
+regular  witch        4    66%   89%   1.8   8.0    210
+regular  witch        5    70%   86%   2.4   8.8    215
+regular  witch        6    64%   94%   3.1   9.5    229
+regular  witch        7    65%   91%   3.8   10.2   245
+regular  witch        8    71%   97%   4.4   11.0   289
+regular  witch        9    57%   92%   5.1   11.6   264
+regular  witch        10   72%   95%   5.7   12.3   338
+
+regular  rogue        1    13%   36%   0.0   2.2    153
+regular  rogue        2    22%   55%   0.1   4.0    169
+regular  rogue        3    29%   57%   0.3   5.3    169
+regular  rogue        4    29%   61%   0.6   6.2    144
+regular  rogue        5    18%   55%   0.9   6.7    102
+regular  rogue        6    20%   53%   1.1   7.2    93
+regular  rogue        7    15%   51%   1.3   7.5    85
+regular  rogue        8    21%   56%   1.4   8.0    99
+regular  rogue        9    23%   60%   1.6   8.4    105
+regular  rogue        10   24%   64%   1.9   8.9    142
+
+regular  necromancer  1    54%   78%   0.0   3.8    305
+regular  necromancer  2    54%   79%   0.5   5.7    223
+regular  necromancer  3    42%   74%   1.0   6.5    167
+regular  necromancer  4    37%   64%   1.5   7.2    144
+regular  necromancer  5    44%   71%   1.8   7.8    152
+regular  necromancer  6    43%   72%   2.3   8.5    154
+regular  necromancer  7    41%   73%   2.7   9.0    158
+regular  necromancer  8    60%   82%   3.1   9.7    209
+regular  necromancer  9    45%   73%   3.7   10.2   186
+regular  necromancer  10   50%   73%   4.2   10.8   230
+
+regular  alchemist    1    38%   71%   0.0   3.3    267
+regular  alchemist    2    35%   73%   0.3   5.2    193
+regular  alchemist    3    36%   80%   0.7   6.2    172
+regular  alchemist    4    34%   68%   1.0   6.9    144
+regular  alchemist    5    38%   74%   1.4   7.5    143
+regular  alchemist    6    40%   75%   1.8   8.1    147
+regular  alchemist    7    35%   78%   2.2   8.7    141
+regular  alchemist    8    41%   82%   2.5   9.3    169
+regular  alchemist    9    35%   74%   2.9   9.7    159
+regular  alchemist    10   49%   81%   3.3   10.4   221
+
+strong   knight       1    42%   80%   0.0   3.6    288
+strong   knight       2    40%   76%   0.4   5.2    197
+strong   knight       3    40%   78%   0.8   6.3    173
+strong   knight       4    38%   76%   1.2   7.0    148
+strong   knight       5    33%   80%   1.6   7.6    137
+strong   knight       6    50%   85%   1.9   8.3    169
+strong   knight       7    32%   87%   2.4   8.9    149
+strong   knight       8    36%   87%   2.7   9.4    167
+strong   knight       9    45%   84%   3.1   10.0   185
+strong   knight       10   46%   88%   3.5   10.6   225
+
+strong   witch        1    42%   85%   0.0   3.8    304
+strong   witch        2    41%   92%   0.4   5.8    240
+strong   witch        3    36%   87%   0.8   6.7    178
+strong   witch        4    39%   90%   1.1   7.5    165
+strong   witch        5    44%   96%   1.5   8.2    176
+strong   witch        6    36%   94%   2.0   8.8    167
+strong   witch        7    43%   91%   2.3   9.3    176
+strong   witch        8    40%   92%   2.8   9.9    182
+strong   witch        9    49%   95%   3.2   10.5   216
+strong   witch        10   50%   96%   3.7   11.1   258
+
+strong   rogue        1    30%   59%   0.0   3.0    233
+strong   rogue        2    35%   67%   0.3   4.9    204
+strong   rogue        3    37%   69%   0.6   5.9    164
+strong   rogue        4    31%   56%   1.0   6.6    130
+strong   rogue        5    41%   73%   1.3   7.4    151
+strong   rogue        6    38%   70%   1.7   8.0    144
+strong   rogue        7    28%   61%   2.1   8.4    118
+strong   rogue        8    42%   74%   2.4   9.0    158
+strong   rogue        9    34%   70%   2.8   9.5    150
+strong   rogue        10   38%   65%   3.1   10.0   177
+
+strong   necromancer  1    40%   81%   0.0   3.5    275
+strong   necromancer  2    30%   79%   0.4   5.1    192
+strong   necromancer  3    37%   76%   0.7   6.2    171
+strong   necromancer  4    24%   67%   1.0   6.8    123
+strong   necromancer  5    34%   78%   1.3   7.5    144
+strong   necromancer  6    31%   69%   1.6   8.0    127
+strong   necromancer  7    24%   65%   1.9   8.5    118
+strong   necromancer  8    27%   77%   2.2   8.9    134
+strong   necromancer  9    36%   72%   2.4   9.4    151
+strong   necromancer  10   37%   77%   2.8   10.0   191
+
+strong   alchemist    1    43%   84%   0.0   3.8    300
+strong   alchemist    2    41%   88%   0.4   5.6    217
+strong   alchemist    3    38%   89%   0.8   6.5    173
+strong   alchemist    4    37%   87%   1.2   7.3    159
+strong   alchemist    5    34%   91%   1.5   8.0    157
+strong   alchemist    6    35%   92%   1.9   8.5    160
+strong   alchemist    7    40%   89%   2.2   9.1    172
+strong   alchemist    8    43%   88%   2.6   9.7    188
+strong   alchemist    9    34%   87%   3.1   10.2   178
+strong   alchemist    10   47%   94%   3.4   10.8   238
+
+expert   knight       1    48%   82%   0.0   3.8    312
+expert   knight       2    51%   88%   0.4   5.7    233
+expert   knight       3    41%   87%   0.9   6.5    170
+expert   knight       4    39%   86%   1.4   7.3    159
+expert   knight       5    42%   91%   1.7   8.1    164
+expert   knight       6    48%   90%   2.2   8.7    179
+expert   knight       7    31%   88%   2.6   9.2    155
+expert   knight       8    52%   92%   3.0   9.9    204
+expert   knight       9    49%   92%   3.5   10.4   217
+expert   knight       10   47%   95%   4.0   11.0   238
+
+expert   witch        1    64%   99%   0.0   4.5    377
+expert   witch        2    71%   96%   0.6   6.3    258
+expert   witch        3    63%   96%   1.3   7.3    216
+expert   witch        4    58%   97%   1.9   8.2    204
+expert   witch        5    67%   95%   2.5   9.0    226
+expert   witch        6    66%   100%  3.2   9.7    245
+expert   witch        7    71%   97%   3.8   10.4   264
+expert   witch        8    64%   97%   4.6   11.2   289
+expert   witch        9    65%   97%   5.2   11.9   300
+expert   witch        10   68%   98%   5.8   12.6   337
+
+expert   rogue        1    62%   86%   0.0   4.3    364
+expert   rogue        2    60%   86%   0.6   6.1    234
+expert   rogue        3    56%   77%   1.2   6.8    170
+expert   rogue        4    54%   73%   1.7   7.5    166
+expert   rogue        5    48%   84%   2.3   8.2    172
+expert   rogue        6    58%   85%   2.8   9.0    198
+expert   rogue        7    51%   80%   3.3   9.6    194
+expert   rogue        8    46%   79%   3.8   10.2   199
+expert   rogue        9    53%   79%   4.3   10.8   224
+expert   rogue        10   51%   78%   4.8   11.4   254
+
+expert   necromancer  1    79%   92%   0.0   4.6    396
+expert   necromancer  2    74%   94%   0.7   6.4    236
+expert   necromancer  3    63%   83%   1.5   7.2    200
+expert   necromancer  4    50%   79%   2.1   7.8    169
+expert   necromancer  5    56%   81%   2.6   8.5    191
+expert   necromancer  6    50%   83%   3.2   9.2    188
+expert   necromancer  7    52%   87%   3.7   9.9    211
+expert   necromancer  8    62%   90%   4.2   10.6   251
+expert   necromancer  9    58%   77%   4.8   11.2   239
+expert   necromancer  10   64%   93%   5.4   11.9   316
+
+expert   alchemist    1    71%   90%   0.0   4.4    381
+expert   alchemist    2    74%   96%   0.7   6.4    259
+expert   alchemist    3    73%   92%   1.4   7.3    210
+expert   alchemist    4    74%   93%   2.1   8.2    224
+expert   alchemist    5    72%   92%   2.9   9.0    230
+expert   alchemist    6    74%   97%   3.6   9.8    263
+expert   alchemist    7    75%   95%   4.3   10.6   294
+expert   alchemist    8    69%   96%   5.1   11.4   303
+expert   alchemist    9    63%   90%   5.8   12.0   297
+expert   alchemist    10   74%   97%   6.4   12.9   373
+

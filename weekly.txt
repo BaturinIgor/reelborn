@@ -1,0 +1,21 @@
+Building for production...
+[0/2] Write swift-version-24593BA9C3E375BF.txt
+Build complete! (0.08s)
+WEEKLY TRIAL, equal start (first 3 stars for everyone): 26 weeks, 40 players per week
+tier     omen      act1   act2   won
+novice   week      44%    8%     3%
+novice   week-2    52%    12%    6%
+novice   week-4    62%    17%    9%
+novice   week-6    67%    21%    11%
+regular  week      75%    48%    37%
+regular  week-2    77%    55%    45%
+regular  week-4    83%    63%    52%
+regular  week-6    85%    68%    57%
+strong   week      84%    54%    28%
+strong   week-2    90%    62%    41%
+strong   week-4    93%    69%    52%
+strong   week-6    93%    72%    60%
+expert   week      96%    71%    53%
+expert   week-2    96%    67%    56%
+expert   week-4    96%    62%    49%
+expert   week-6    96%    75%    65%
