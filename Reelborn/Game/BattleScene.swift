@@ -2004,6 +2004,10 @@ final class BattleScene: SKScene {
                         let numAt = CGPoint(x: p.x - v.height * 0.42, y: p.y)
                         FX.number("\(amount)", in: self.stage, at: numAt, size: size, color: Self.tierColor(tier), z: 85, rise: 34,
                                   maxY: self.stage.convert(CGPoint(x: 0, y: self.area.maxY - 50 * self.u), from: self).y)
+                        // CI only: the App Store battle shot is the moment a hit lands (the timer's frames fall between hits).
+                        if Director.shared.shot?.hasPrefix("store_") == true {
+                            self.run(.wait(forDuration: 0.22)) { Director.shared.snapshot("hit") }
+                        }
                         if blocked > 0 { self.blockedPop("e\(id)", add: blocked, at: numAt + CGPoint(x: 0, y: -size * 0.9), leftAligned: false) }
                         FX.burst(in: self.stage, at: p, count: min(14, 4 + rel / 3), radius: v.height * 0.5, size: 22 * self.u, z: 62)
                         let shakes: [CGFloat] = [3, 5, 8, 12, 18], times = [0.2, 0.25, 0.3, 0.4, 0.55]

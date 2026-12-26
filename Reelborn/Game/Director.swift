@@ -439,13 +439,11 @@ final class Director {
         shotDir = dir
         var n = 0
         PerfProbe.shared.start()
-        // App Store battle shots are picked by eye from a dense run (the hit lands between two 1.5 s frames).
-        let dense = shot == "store_battle" || shot == "store_boss"
-        Timer.scheduledTimer(withTimeInterval: dense ? 0.5 : 1.5, repeats: true) { [weak self] t in
+        Timer.scheduledTimer(withTimeInterval: 1.5, repeats: true) { [weak self] t in
             let perf = dir.appendingPathComponent("perf.txt")
             guard let self, let v = self.view, let scene = v.scene else { PerfProbe.shared.write(to: perf); return }
             n += 1
-            if n > (dense ? 44 : 16) { t.invalidate(); PerfProbe.shared.write(to: perf); return }
+            if n > 16 { t.invalidate(); PerfProbe.shared.write(to: perf); return }
             self.capture(scene, in: v, name: String(format: "%02d", n), to: dir)
             PerfProbe.shared.write(to: perf)
         }

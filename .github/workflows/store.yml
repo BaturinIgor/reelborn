@@ -62,6 +62,7 @@ jobs:
                 O=/tmp/out/$DEV/$L; mkdir -p $O
                 if [ "$FRAME" = 0 ]; then for f in "$D"/Documents/shots/*.png; do cp "$f" "$O/${SHOT}_$(basename $f)"; done
                 elif [ "$FRAME" = last ]; then cp "$(ls "$D"/Documents/shots/*.png | sort | tail -1)" "$O/${SHOT}.png"
+                elif [ "${FRAME#t_}" != "$FRAME" ]; then cp "$(ls "$D"/Documents/shots/${FRAME}*.png | sort | head -1)" "$O/${SHOT}.png" 2>/dev/null || cp "$(ls "$D"/Documents/shots/*.png | sort | tail -1)" "$O/${SHOT}.png"   # a named moment, e.g. t_hit
                 else F=$(printf %02d $FRAME); cp "$D/Documents/shots/$F.png" "$O/${SHOT}.png" 2>/dev/null || cp "$(ls "$D"/Documents/shots/*.png | sort | tail -1)" "$O/${SHOT}.png"; fi
               done
             done
