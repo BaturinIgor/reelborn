@@ -21,6 +21,25 @@ def font_for(loc, size):
     path = os.path.join(FONTS, f)
     return ImageFont.truetype(path, size, index=idx if f.endswith(".ttc") else 0)
 
+def runs(text, loc, size):
+    """Thai: the Thai face has no digits or colon (they came out as empty boxes), those are set in the Latin serif."""
+    if loc != "th": return [(text, font_for(loc, size))]
+    out = []
+    for ch in text:
+        latin = ch.isascii() and not ch.isspace()
+        if out and out[-1][2] == latin: out[-1][0] += ch
+        else: out.append([ch, None, latin])
+    return [(t, font_for("vi" if latin else "th", size)) for t, _, latin in out]
+
+def width(d, text, loc, size):
+    return sum(d.textlength(t, font=f) for t, f in runs(text, loc, size))
+
+def centred(d, cx, cy, text, loc, size, fill):
+    x = cx - width(d, text, loc, size) / 2
+    for t, f in runs(text, loc, size):
+        d.text((x, cy), t, font=f, fill=fill, anchor="lm", stroke_width=max(2, size // 14), stroke_fill=INK)
+        x += d.textlength(t, font=f)
+
 def compose(src, text, loc, tag=None, sub=None):
     shot = Image.open(src).convert("RGB")
     W, H = shot.size
@@ -42,17 +61,15 @@ def compose(src, text, loc, tag=None, sub=None):
     # A second line (what the purchase adds) sits under the headline, both inside the band.
     size = int(band * (0.36 if sub or tag else 0.46))
     while size > 20:
-        f = font_for(loc, size)
-        if d.textlength(text, font=f) <= W * 0.9: break
+        if width(d, text, loc, size) <= W * 0.9: break
         size -= 2
-    d.text((W / 2, band * (0.34 if sub or tag else 0.52)), text, font=f, fill=GOLD, anchor="mm", stroke_width=max(2, size // 14), stroke_fill=INK)
+    centred(d, W / 2, band * (0.34 if sub or tag else 0.52), text, loc, size, GOLD)
     if sub:
         s2 = int(band * 0.26)
         while s2 > 16:
-            f2 = font_for(loc, s2)
-            if d.textlength(sub, font=f2) <= W * 0.9: break
+            if width(d, sub, loc, s2) <= W * 0.9: break
             s2 -= 2
-        d.text((W / 2, band * 0.76), sub, font=f2, fill=(232, 222, 200), anchor="mm", stroke_width=max(2, s2 // 14), stroke_fill=INK)
+        centred(d, W / 2, band * 0.76, sub, loc, s2, (232, 222, 200))
     if tag:
         # Guideline 2.3.2: content that needs the purchase is marked with the purchase's own name (no price words).
         # In the caption band under the headline (R16: at the shot's corner it covered the Strike label in five languages).
