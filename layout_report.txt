@@ -1,0 +1,93 @@
+lang_fi/event/04: OVERLAP "60 %: satunnainen harvinainen-symboli, ~" × "+ Kirottu ketju" 53×6 pt
+lang_ru/sphinx/04: OVERLAP "«Золото»." × "-10 здоровья" 43×5 pt
+lang_th/sphinx/05: OVERLAP ""ทองคำ"" × "-10 HP" 28×8 pt
+lang_de/codex/01: BUTTON "Zurück" × button "button" 26×7 pt  [also 02,03,04]
+lang_fi/codex/01: BUTTON "Takaisin" × button "button" 29×7 pt  [also 02,03,04,05]
+lang_fi/strike/06: BUTTON "Kudo uudelleen" × button "button" 56×12 pt
+lang_ja/codex/01: BUTTON "戻る" × button "button" 18×7 pt  [also 02,03,04]
+lang_ja/strike/05: BUTTON "攻撃" × button "button" 29×4 pt  [also 06,07]
+lang_ru/codex/01: BUTTON "Назад" × button "button" 23×7 pt  [also 02,03,04,05]
+lang_th/codex/01: BUTTON "กลับ" × button "button" 17×8 pt  [also 02,03,04,05]
+lang_zh-Hant/codex/01: BUTTON "返回" × button "button" 18×8 pt  [also 02,03,04,05,06]
+lang_zh-Hant/strike/05: BUTTON "出擊" × button "button" 29×3 pt
+se_codex/01: BUTTON "Back" × button "button" 19×7 pt  [also 02,03,04]
+lang_th/strike/04: EDGE "โจมตี" 7 pt from the bottom edge  [also 05,06]
+lang_zh-Hant/strike/05: EDGE "出擊" 7 pt from the bottom edge
+lang_de/event/05: SMALL "+ Fluchkette" 10.4 pt
+lang_de/shop/01: SMALL "1 Block." 11.6 pt
+lang_de/shop/01: SMALL "1 Schicksal" 10.8 pt
+lang_de/shop/01: SMALL "2 Schaden." 11.2 pt
+lang_de/shop/01: SMALL "36" 11.8 pt
+lang_de/shop/01: SMALL "55" 11.4 pt
+lang_de/shop/01: SMALL "Ruf: Bogenschützin" 10.8 pt
+lang_fi/event/04: SMALL "+ Kirottu ketju" 7.7 pt
+lang_fi/strike/06: SMALL "50" 9.6 pt
+lang_ja/shop/02: SMALL "袋を軽くする" 11.6 pt
+lang_ru/shop/01: SMALL "1 брони." 11.8 pt
+lang_ru/shop/01: SMALL "1 судьбы" 11.0 pt
+lang_ru/shop/01: SMALL "2 урона. +2 урона" 11.4 pt
+lang_ru/shop/01: SMALL "55" 11.6 pt
+lang_ru/shop/01: SMALL "за каждого" 11.4 pt
+lang_ru/shop/01: SMALL "соседа: Кинжал." 11.4 pt
+lang_ru/sphinx/04: SMALL "-10 здоровья" 9.0 pt
+lang_th/shop/01: SMALL "240" 11.5 pt
+lang_th/shop/01: SMALL "ความเสียหาย 2." 11.7 pt
+lang_th/shop/01: SMALL "ชะตา 1" 11.3 pt
+lang_th/sphinx/05: SMALL "-10 HP" 8.3 pt
+lang_th/strike/06: SMALL "30" 9.6 pt
+lang_zh-Hant/shop/02: SMALL "55" 11.6 pt
+lang_zh-Hant/shop/02: SMALL "傷害2. 每個相鄰匕" 11.4 pt
+lang_zh-Hant/shop/02: SMALL "命運1" 11.0 pt
+lang_zh-Hant/shop/02: SMALL "器獲得+傷害2" 11.8 pt
+lang_zh-Hant/shop/02: SMALL "得+傷害2. 相鄰鈍" 11.8 pt
+lang_zh-Hant/shop/02: SMALL "格擋1. 相鄰刀刃獲" 11.8 pt
+lang_zh-Hant/shop/02: SMALL "運旁3回合後進化" 11.4 pt
+lang_zh-Hant/shop/02: SMALL "首：+傷害2. → 在幸" 11.4 pt
+reward_elite/02: SMALL "+1 nudge every turn." 10.7 pt  [also 02]
+reward_elite/02: SMALL "Blades ×1.3." 11.2 pt
+reward_elite/02: SMALL "Wheel of Fortune" 9.7 pt
+settings/02: SMALL "On" 11.3 pt  [also 02]
+treasure/03: SMALL "The Hermit" 10.0 pt
+
+Notes (not counted):
+note boss/01: ONBUTTON "Reweave" lies on button "button" without being its child  [also 02,03,04]
+note boss2/01: ONBUTTON "Reweave" lies on button "button" without being its child  [also 02,03,04]
+note codex/01: ONBUTTON "Back" lies on button "button" without being its child  [also 02,03]
+note hall_records/01: ONBUTTON "Back" lies on button "Back" without being its child  [also 02,03]
+note ipad_boss/01: ONBUTTON "Reweave" lies on button "button" without being its child  [also 02,03,04]
+note ipad_boss2/01: ONBUTTON "Reweave" lies on button "button" without being its child  [also 02,03]
+note ipad_squad/01: ONBUTTON "Reweave" lies on button "button" without being its child  [also 02,03,04]
+note ipad_squad_boss/01: ONBUTTON "Reweave" lies on button "button" without being its child  [also 02,03,04]
+note lang_de/hall_records/01: ONBUTTON "Zurück" lies on button "Zurück" without being its child  [also 02,03,04,05,06]
+note lang_fi/hall_records/01: ONBUTTON "Takaisin" lies on button "Takaisin" without being its child  [also 02,03,04,05]
+note lang_fi/strike/04: ONBUTTON "Kudo uudelleen" lies on button "button" without being its child  [also 05,06,07,t_tally_01]
+note lang_fi/strike/06: ONBUTTON "ISKU" lies on button "button" without being its child
+note lang_ja/hall_records/01: ONBUTTON "戻る" lies on button "戻る" without being its child  [also 02,03,04,05,06]
+note lang_ja/strike/05: ONBUTTON "織り直し" lies on button "button" without being its child  [also 06,07]
+note lang_ru/hall_records/01: ONBUTTON "Назад" lies on button "Назад" without being its child  [also 02,03,04,05]
+note lang_ru/sphinx/04: ONBUTTON "-10 здоровья" lies on button "«Золото»." without being its child
+note lang_ru/strike/06: ONBUTTON "Переплести" lies on button "button" without being its child  [also 07]
+note lang_th/hall_records/01: ONBUTTON "กลับ" lies on button "กลับ" without being its child  [also 02,03,04,05]
+note lang_th/sphinx/05: ONBUTTON "-10 HP" lies on button ""ทองคำ"" without being its child
+note lang_th/strike/04: ONBUTTON "ถักใหม่" lies on button "button" without being its child  [also 05,06]
+note lang_zh-Hant/hall_records/01: ONBUTTON "返回" lies on button "返回" without being its child  [also 02,03,04,05]
+note lang_zh-Hant/strike/05: ONBUTTON "重織" lies on button "button" without being its child
+note se_boss2/01: ONBUTTON "Reweave" lies on button "button" without being its child  [also 02,03,04,05,06,07,08]
+note se_hall_records/01: ONBUTTON "Back" lies on button "Back" without being its child  [also 02,03,04]
+note se_squad/01: ONBUTTON "Reweave" lies on button "button" without being its child  [also 02,03,04,05,06,07,08]
+note se_squad_boss/01: ONBUTTON "Reweave" lies on button "button" without being its child  [also 02,03,04,05,06,07,08,09]
+note squad/01: ONBUTTON "Reweave" lies on button "button" without being its child  [also 02,03,04,05,06,07,08]
+note squad_boss/01: ONBUTTON "Reweave" lies on button "button" without being its child  [also 02,03,04,05,06]
+
+Busiest screens (largest node tree, most nodes with running actions):
+  codex                          522 nodes     0 acting
+  lang_de/codex                  522 nodes     0 acting
+  lang_fi/codex                  522 nodes     0 acting
+  lang_ja/codex                  522 nodes     0 acting
+  lang_ru/codex                  522 nodes     0 acting
+  lang_th/codex                  522 nodes     0 acting
+  lang_zh-Hant/codex             522 nodes     0 acting
+  se_codex                       522 nodes     0 acting
+
+668 dumps checked, 0 allowed by layout_allow.txt; OVERLAP 3, BUTTON 10, EDGE 2, SMALL 35
+LAYOUT ISSUES: 50
