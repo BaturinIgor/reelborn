@@ -1,4 +1,4 @@
-LANGS=en ru de fr es pt it nl pl tr sv da nb fi uk ja ko zh-Hans zh-Hant th id vi
+LANGS=en ru de fr es pt it nl tr sv da nb fi uk ja ko zh-Hans zh-Hant th id vi pl
 JOBS=reward:5:8:t_ready finale:1:12:t_ready
 PAD_JOBS=reward:5:8:t_ready finale:1:20:t_ready
 DEVICES=phone pad
