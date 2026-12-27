@@ -195,6 +195,7 @@ final class ActFinaleScene: MenuScene {
             Sound.shared.play(.coinRain)
             if !quiet, !Director.shared.calm { self.coinRain() }   // decoration: not on a hot phone
         }
+        run(.wait(forDuration: rainAt + 2.4)) { Director.shared.snapshot("ready") }   // CI and store shots: the settled screen
         line.position = CGPoint(x: colX, y: lineY)
         line.zPosition = 12; line.alpha = 0
         stage.addChild(line)

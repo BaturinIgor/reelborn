@@ -366,6 +366,7 @@ final class RewardScene: SKScene {
         }
         Haptics.tick()
         if Director.shared.shot != nil {
+            run(.wait(forDuration: 1.3)) { Director.shared.snapshot("ready") }   // store shot: all three cards have landed
             run(.wait(forDuration: 2.0)) { [weak self] in self?.choose(self?.cards.first?.1) }
         }
     }

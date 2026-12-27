@@ -63,15 +63,24 @@ def compose(src, text, loc, tag=None, sub=None):
         d.text((px + pw / 2, py + ph / 2), tag, font=ft, fill=GOLD, anchor="mm")
     return bg.convert("RGB")
 
+def sheet(pics, width, cols):
+    """Small JPEG contact sheet: the way to look over 300 full-size shots without downloading them."""
+    a = [p.resize((width, p.size[1] * width // p.size[0])) for p in pics]
+    h = max(x.size[1] for x in a); rows = (len(a) + cols - 1) // cols
+    s = Image.new("RGB", (width * cols, h * rows))
+    for k, x in enumerate(a): s.paste(x, ((k % cols) * width, (k // cols) * h))
+    return s
+
 n = 0
 for dev, kind in DEV.items():
+    strips = []
     for loc, lines in caps.items():
         if ONLY and loc not in ONLY: continue
         lang = GAME.get(loc, loc)
         src_dir = os.path.join(RAW, dev, lang)
         if not os.path.isdir(src_dir): continue
         out = os.path.join(OUT, loc, kind); os.makedirs(out, exist_ok=True)
-        i = 0
+        i = 0; made = []
         for o, text in zip(order, lines):
             shot = o["shot"]
             src = os.path.join(src_dir, shot + ".png")
@@ -82,5 +91,15 @@ for dev, kind in DEV.items():
                 if not os.path.exists(alt): continue
                 src = alt
             i += 1; n += 1
-            compose(src, text, loc, TAG[loc] if o.get("tag") else None, SUB[loc] if o.get("sub") else None).save(os.path.join(out, f"{i:02d}.png"))
+            pic = compose(src, text, loc, TAG[loc] if o.get("tag") else None, SUB[loc] if o.get("sub") else None)
+            pic.save(os.path.join(out, f"{i:02d}.png")); made.append(pic)
+        if made:
+            sd = os.path.join(OUT, "_sheets", kind); os.makedirs(sd, exist_ok=True)
+            sheet(made, 640, 4).save(os.path.join(sd, loc + ".jpg"), quality=80)
+            strips.append(sheet(made, 300, 7))
+    for k in range(0, len(strips), 8):   # every locale of a device on three pages
+        page = Image.new("RGB", (2100, sum(x.size[1] for x in strips[k:k + 8])))
+        y = 0
+        for x in strips[k:k + 8]: page.paste(x, (0, y)); y += x.size[1]
+        page.save(os.path.join(OUT, "_sheets", f"{kind}_all_{k // 8 + 1}.jpg"), quality=78)
 print("composed", n)
