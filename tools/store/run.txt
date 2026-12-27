@@ -1,4 +1,4 @@
-LANGS=ru pl ko
+LANGS=pl
 JOBS=store_boss:12:26:t_hit boss2:12:8:1 store_select:1:4:2 reward:5:8:3 store_battle:3:26:t_hit map:1:4:1 finale:1:12:last
 PAD_JOBS=store_boss:12:26:t_hit boss2:12:8:1 store_select:1:4:1 reward:5:8:3 store_battle:3:26:t_hit map:1:4:1 finale:1:20:last
 DEVICES=phone
