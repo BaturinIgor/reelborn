@@ -49,16 +49,20 @@ jobs:
           [ -z "$LANGS" ] && exit 0
           # store-raw is added to, never reset: each language is pushed as soon as it is shot.
           R="https://x-access-token:${TOKEN}@github.com/${GITHUB_REPOSITORY}"
-          git clone -q --depth 1 --branch store-raw "$R" /tmp/out || { mkdir -p /tmp/out && git -C /tmp/out init -q && git -C /tmp/out checkout -qb store-raw; }
+          # Only the tree is cloned, no pictures: the branch holds ~3 GB of full-size PNGs, and cloning all of it
+          # is what hung three quarters before their first language (the hangs grew with the branch).
+          lim() { perl -e 'alarm shift; exec @ARGV' "$@"; }
+          ok=0; for i in 1 2 3; do rm -rf /tmp/out
+            lim 300 git clone -q --depth 1 --filter=blob:none --sparse --branch store-raw "$R" /tmp/out && { ok=1; break; }; sleep 10; done
+          [ $ok = 1 ] || { echo "::error::could not clone store-raw"; exit 1; }
           git -C /tmp/out config user.name ci; git -C /tmp/out config user.email ci@users.noreply.github.com
           git -C /tmp/out config http.postBuffer 524288000
-          pub() { ( cd /tmp/out && git add "$1" && git commit -qm "raw $1 ${GITHUB_SHA}" || exit 0
-                    for i in 1 2 3 4 5 6; do git pull -q --rebase "$R" store-raw 2>/dev/null || true; git push -q "$R" HEAD:store-raw && exit 0; sleep $((i*7)); done; echo "push of $1 failed" ); }
+          pub() { ( cd /tmp/out && git add --sparse "$1" && git commit -qm "raw $1 ${GITHUB_SHA}" || exit 0
+                    for i in 1 2 3 4 5 6; do lim 300 git pull -q --rebase "$R" store-raw 2>/dev/null || true; lim 600 git push -q "$R" HEAD:store-raw && { echo "$(date +%T) pushed $1"; exit 0; }; sleep $((i*7)); done; echo "push of $1 failed" ); }
           APP=$(find /tmp/dd/Build/Products -name "Reelborn.app" -maxdepth 3 | head -1)
           BID=$(/usr/libexec/PlistBuddy -c "Print CFBundleIdentifier" "$APP/Info.plist")
           # Same guards as ios.yml: wait for the first frame (Intel starts slowly), every simctl call has its own limit.
           wait_shots() { local i=0; while [ $i -lt $(($2*12)) ] && ! ls "$1"/Documents/shots/*.png >/dev/null 2>&1; do sleep 2; i=$((i+2)); done; sleep $2; }
-          lim() { perl -e 'alarm shift; exec @ARGV' "$@"; }
           xcrun() { if [ "$1" = "simctl" ]; then lim 240 /usr/bin/xcrun "$@"; else /usr/bin/xcrun "$@"; fi; }
           pick() { xcrun simctl list devices available -j | python3 -c "import json,sys; d=json.load(sys.stdin)['devices']; c=[x for k,v in sorted(d.items(), reverse=True) if 'iOS' in k for x in v if '$1' in x['name']]; print(c[0]['udid'] if c else '')"; }
           for DEV in $DEVICES; do
@@ -69,6 +73,8 @@ jobs:
             xcrun simctl install "$SIM" "$APP"
             xcrun simctl launch "$SIM" "$BID" -seed 1; sleep 10
             for L in $LANGS; do
+              echo "$(date +%T) $DEV/$L"
+              lim 300 git -C /tmp/out sparse-checkout add "$DEV/$L" || true   # brings this language's old frames only
               JL=$JOBS; [ $DEV = pad ] && [ -n "$PAD_JOBS" ] && JL=$PAD_JOBS
               [ $DEV = phone ] && [ $L = en ] && JL="$JL $REVIEW_JOBS"   # App Review shot of the purchase screen
               for job in $JL; do
