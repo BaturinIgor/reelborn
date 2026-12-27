@@ -21,7 +21,7 @@ jobs:
         dev: [phone, pad]
         part: [0, 1]
     runs-on: ${{ inputs.runner || 'macos-15-intel' }}
-    timeout-minutes: 200
+    timeout-minutes: 120
     steps:
       - uses: actions/checkout@v4
       - name: Xcode
